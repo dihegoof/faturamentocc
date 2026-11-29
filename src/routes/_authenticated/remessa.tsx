@@ -11,7 +11,7 @@ import { ImportTextDialog } from "@/components/cargo/ImportTextDialog";
 import { ImportMBDialog } from "@/components/cargo/ImportMBDialog";
 import { Button } from "@/components/ui/button";
 import { useLoadsRange, useNow } from "@/hooks/use-loads";
-import { countsTime, isAgendaLocked, isAwaitingRemessa, isFutureLoad, lockReason, matchesSearch, showsInToday, sortByReadiness, todayISO, type CargoLoad } from "@/lib/cargo";
+import { countsTime, isAgendaLocked, isAwaitingRemessa, isFutureLoad, lockReason, matchesSearch, showsInToday, sortByReadiness, todayISO, sortByStatusOrder, type CargoLoad } from "@/lib/cargo";
 import { cn } from "@/lib/utils";
 import { ListFilter } from "@/components/cargo/ListFilter";
 import { AwaitingButton, AwaitingDialog } from "@/components/cargo/AwaitingDialog";
@@ -65,10 +65,11 @@ function Remessa() {
   }, [perDay, days]);
   const searching = !!q.trim();
   /** Cargas de hoje prontas para faturar: no topo da lista. */
-  const todays = sortByReadiness(
-    range.filter((l) => showsInToday(l, today) && !isAwaitingRemessa(l)),
-    today,
-  );
+  const todays = sortByStatusOrder(
+    sortByReadiness(
+      range.filter((l) => showsInToday(l, today) && !isAwaitingRemessa(l)),
+      today,
+    ),);
   /**
    * Pendências da REMESSA: cargas aguardando sincronia cujo dia já passou
    * (ou chegou). Só a Remessa vê esta lista.
@@ -78,14 +79,18 @@ function Remessa() {
     today,
   );
   /** Previstas para depois de hoje: aparecem, mas bloqueadas. */
-  const upcoming = range.filter((l) => isFutureLoad(l, today));
+  const upcoming = sortByStatusOrder(
+    range.filter((l) => isFutureLoad(l, today)),
+  );
   /** Lista do dia já com os filtros do funil aplicados.
    *  Declarada depois de todays e waiting de propósito: usa os dois. */
   const dayList = todays.filter(byStatus);
   /** As futuras também respeitam o funil. */
   const upcomingVisible = upcoming.filter(byStatus);
   const pendingsVisible = pendingsRemessa;
-  const results = range.filter((l) => matchesSearch(l, q));
+  const results = sortByStatusOrder(
+    range.filter((l) => matchesSearch(l, q)),
+  );
   const dayLoads = range.filter((l) => l.load_date === date);
   const tile = (l: CargoLoad) => {
     /** Carga de outro dia, ou ainda esperando confirmação: não abre. */
@@ -120,16 +125,16 @@ function Remessa() {
         {(searching || todays.length > 0) && (
           <section>
             <div className="mb-2 flex items-center gap-2">
-            <h2 className="font-display text-lg font-bold uppercase">
-              {searching ? `Resultados (${results.length})` : `Cargas de hoje (${dayList.length})`}
-            </h2>
-            {!searching && (
-              <ListFilter
-                selectedStatuses={selectedStatuses}
-                onSelectedStatusesChange={setSelectedStatuses}
-              />
-            )}
-            <AwaitingButton loads={pendingsVisible} onOpen={() => setAwaitingOpen(true)} />
+              <h2 className="font-display text-lg font-bold uppercase">
+                {searching ? `Resultados (${results.length})` : `Cargas de hoje (${dayList.length})`}
+              </h2>
+              {!searching && (
+                <ListFilter
+                  selectedStatuses={selectedStatuses}
+                  onSelectedStatusesChange={setSelectedStatuses}
+                />
+              )}
+              <AwaitingButton loads={pendingsVisible} onOpen={() => setAwaitingOpen(true)} />
             </div>
             {(searching ? results : dayList).length ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -152,42 +157,42 @@ function Remessa() {
           </section>
         )}
         {!searching && (
-        <section className="rounded-lg border bg-card p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold uppercase">Histórico por data prevista</h2>
-            <span className="text-xs text-muted-foreground">{range.length} cargas no período</span>
-          </div>
-          <div className="flex gap-1 overflow-x-auto pb-1">
-            {barDays.map((d) => {
-              const n = perDay.get(d) ?? 0;
-              return (
-                <button
-                  key={d}
-                  onClick={() => setDate(d)}
-                  className={cn(
-                    "flex w-10 shrink-0 flex-col items-center gap-1 rounded p-1 text-[10px] transition-colors",
-                    d === date ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-                  )}
-                  title={`${n} carga(s)`}
-                >
-                  <span className="flex h-12 w-3 items-end rounded-sm bg-muted">
-                    <span
-                      className={cn("w-full rounded-sm", d === date ? "bg-primary-foreground" : "bg-primary")}
-                      style={{ height: `${(n / max) * 100}%` }}
-                    />
-                  </span>
-                  <span className="font-mono">{d.slice(8, 10)}/{d.slice(5, 7)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+          <section className="rounded-lg border bg-card p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold uppercase">Histórico por data prevista</h2>
+              <span className="text-xs text-muted-foreground">{range.length} cargas no período</span>
+            </div>
+            <div className="flex gap-1 overflow-x-auto pb-1">
+              {barDays.map((d) => {
+                const n = perDay.get(d) ?? 0;
+                return (
+                  <button
+                    key={d}
+                    onClick={() => setDate(d)}
+                    className={cn(
+                      "flex w-10 shrink-0 flex-col items-center gap-1 rounded p-1 text-[10px] transition-colors",
+                      d === date ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                    )}
+                    title={`${n} carga(s)`}
+                  >
+                    <span className="flex h-12 w-3 items-end rounded-sm bg-muted">
+                      <span
+                        className={cn("w-full rounded-sm", d === date ? "bg-primary-foreground" : "bg-primary")}
+                        style={{ height: `${(n / max) * 100}%` }}
+                      />
+                    </span>
+                    <span className="font-mono">{d.slice(8, 10)}/{d.slice(5, 7)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
         {!searching && (
           <HistoryStrip
             title={`Histórico — previstas para ${date.slice(8, 10)}/${date.slice(5, 7)} (${dayLoads.length})`}
             empty="Nenhuma carga prevista para este dia"
-            items={sortByReadiness(dayLoads, today)}
+            items={sortByStatusOrder(sortByReadiness(dayLoads, today))}
             render={tile}
           />
         )}

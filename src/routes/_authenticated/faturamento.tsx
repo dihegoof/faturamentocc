@@ -48,6 +48,7 @@ import {
   minutesSince,
   statusLabel,
   todayISO,
+  sortByStatusOrder,
   type CargoLoad,
 } from "@/lib/cargo";
 
@@ -82,7 +83,7 @@ function Faturamento() {
   /** Carga MB aberta que ainda está sem DT: dispara o mini modal. */
   const [mbDtFor, setMbDtFor] = useState<CargoLoad | null>(null);
   const meName = me?.display_name ?? me?.email ?? "Faturamento";
-  
+
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "pendente",
     "faturado",
@@ -109,11 +110,20 @@ function Faturamento() {
 
   /** Cargas de hoje: pela data prevista da carga, não pela data de importação. */
   const todays = useMemo(
-    () => sortByReadiness(range.filter((l) => showsInToday(l, today)), today),
+    () =>
+      sortByStatusOrder(
+        sortByReadiness(
+          range.filter((l) => showsInToday(l, today)),
+          today,
+        ),
+      ),
     [range, today],
   );
   /** Previstas para depois de hoje. */
-  const future = useMemo(() => range.filter((l) => isFutureLoad(l, today)), [range, today]);
+  const future = useMemo(
+    () => sortByStatusOrder(range.filter((l) => isFutureLoad(l, today))),
+    [range, today],
+  );
   /**
    * Aguardando Remessa: NÃO aparece em lista nenhuma. Só pela busca por DT
    * ou pelo botão de histórico (caderno).
@@ -126,10 +136,13 @@ function Faturamento() {
    * NÃO entram aqui — elas são pendência da Remessa.
    */
   const pendings = useMemo(
-    () => sortByReadiness(
-      range.filter((l) => isOverdue(l, today) && !isAgendaLocked(l)),
-      today,
-    ),
+    () =>
+      sortByStatusOrder(
+        sortByReadiness(
+          range.filter((l) => isOverdue(l, today) && !isAgendaLocked(l)),
+          today,
+        ),
+      ),
     [range, today],
   );
   const carrierOf = (l: CargoLoad) =>
@@ -139,22 +152,28 @@ function Faturamento() {
     () => [...todays, ...future].filter((load) => !isAgendaLocked(load)),
     [todays, future],
   );
-    const visibleToday = useMemo(
-    () => filterLoads.filter((load) => selectedStatuses.includes(load.status)),
+  const visibleToday = useMemo(
+    () =>
+      sortByStatusOrder(
+        filterLoads.filter((load) => selectedStatuses.includes(load.status)),
+      ),
     [filterLoads, selectedStatuses],
   );
 
-  /** Histórico: sincronizadas antes, aguardando Remessa por último. */
-  const historySorted = useMemo(() => sortByReadiness(range, today), [range, today]);
- 
+  const historySorted = useMemo(
+    () => sortByStatusOrder(sortByReadiness(range, today)),
+    [range, today],
+  );
   const results = useMemo(
     () =>
       q.trim()
-        ? range.filter(
-              (load) =>
+        ? sortByStatusOrder(
+          range.filter(
+            (load) =>
               matchesSearch(load, q) &&
               (selectedStatuses.includes(load.status) || isAgendaLocked(load)),
-          )
+          ),
+        )
         : visibleToday,
     [range, q, visibleToday, selectedStatuses],
   );
@@ -181,31 +200,30 @@ function Faturamento() {
     /** Alguém com a carga aberta, ou carga da agenda ainda não liberada. */
     const locked = !!locks[l.id] || isAgendaLocked(l) || isFutureLoad(l, today);
     return (
-    <div className="flex items-start gap-1.5">
-      <LoadTile
-        load={l}
-        profile="faturamento"
-        now={now}
-        lockedBy={locks[l.id]}
-        colored={importedToday(l, today)}
-        showTime={countsTime(l, today)}
-        onOpen={() => { if (!locked) openLoad(l); }}
-        className={cn("min-w-0 flex-1", locked && "cursor-not-allowed opacity-55 saturate-50")}
-        aria-disabled={locked}
-        title={lockReason(l, today) ?? undefined}
-      />
-      {inDayList && l.status === "finalizada" && l.has_exit === false && (
-        <button
-          type="button"
-          onClick={() => registerExit(l)}
-          title="Registrar saída da unidade"
-          aria-label={`Registrar saída de ${l.plate ?? l.load_number}`}
-          className="mt-1 shrink-0 rounded-full bg-tone-fin-com p-2 text-tone-fin-com-foreground shadow transition hover:scale-110"
-        >
-          <Truck className="h-4 w-4" />
-        </button>
-      )}
-    </div>
+      <div className="flex items-start gap-1.5">
+        <LoadTile
+          load={l}
+          profile="faturamento"
+          now={now}
+          lockedBy={locks[l.id]}
+          colored={importedToday(l, today)}
+          showTime={countsTime(l, today)}
+          onOpen={() => { if (!locked) openLoad(l); }}
+          className={cn("min-w-0 flex-1", locked && "cursor-not-allowed opacity-55 saturate-50")}
+          aria-disabled={locked}
+        />
+        {inDayList && l.status === "finalizada" && l.has_exit === false && (
+          <button
+            type="button"
+            onClick={() => registerExit(l)}
+            title="Registrar saída da unidade"
+            aria-label={`Registrar saída de ${l.plate ?? l.load_number}`}
+            className="mt-1 shrink-0 rounded-full bg-tone-fin-com p-2 text-tone-fin-com-foreground shadow transition hover:scale-110"
+          >
+            <Truck className="h-4 w-4" />
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -248,8 +266,8 @@ function Faturamento() {
       <main className="mx-auto max-w-[1500px] space-y-6 p-4 md:p-6">
         <SearchBox value={q} onChange={setQ} />
         <LiquidationPending user={meName} />
-        
-                <section>
+
+        <section>
           <div className="mb-2 flex items-center gap-2">
             <h2 className="font-display text-lg font-bold uppercase">
               {q.trim()
@@ -331,7 +349,7 @@ function Faturamento() {
       <AgendaImportDialog
         open={agendaOpen}
         onOpenChange={setAgendaOpen}
-        uploadedBy={me?.display_name ?? me?.email ?? undefined}
+        uploadedBy={meName}
       />
       {dtSwap && (
         <DtSwapDialog
