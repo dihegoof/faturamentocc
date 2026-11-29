@@ -25,7 +25,8 @@ export function ImportTextDialog({
 }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
-  const [review, setReview] = useState<(ParsedLoad & { duplicate: boolean })[] | null>(null);
+  type Linha = ParsedLoad & { duplicate: boolean; linked: boolean; ehVinculo: boolean };
+  const [review, setReview] = useState<Linha[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const { data: contacts = [] } = useQuery({ queryKey: ["contacts"], queryFn: fetchContacts });
@@ -35,17 +36,32 @@ export function ImportTextDialog({
     setErrors(errors);
     if (!loads.length) return setReview([]);
     const { data } = await supabase
-      .from("cargo_loads")
-      .select("load_date, load_number")
-      .in(
-        "load_number",
-        loads.map((l) => l.load_number),
-      );
+  .from("cargo_loads")
+  .select("load_date, load_number, dt")
+  .in("load_number", loads.map((l) => l.load_number))
+  .is("deleted_at", null);
     const catalog = await fetchCatalog().catch(() => []);
     loads.forEach((l) => l.warnings.push(...checkBoxes(l.products, catalog.map((c) => ({ ...c, boxes_per_pallet: Number(c.boxes_per_pallet) })))));
-    const existing = new Set((data ?? []).map((d) => `${d.load_date}|${d.load_number}`));
+    const dtsDaRemessa = new Set(
+  (data ?? []).filter((d) => (d as { dt?: string | null }).dt).map((d) => d.dt as string),
+);
+const existing = new Set(
+  (data ?? [])
+    // Carga da agenda (tem DT, ainda sem placa) não bloqueia: vira vínculo.
+    .filter((d) => !dtsDaRemessa.has((d as { dt?: string | null }).dt ?? ""))
+    .map((d) => `${d.load_date}|${d.load_number}`),
+);
+    const agendaDts = new Set(
+      (data ?? [])
+        .filter((d) => (d as { dt?: string | null }).dt)
+        .map((d) => d.dt as string),
+    );
     setReview(
-      loads.map((l) => ({ ...l, duplicate: existing.has(`${l.load_date}|${l.load_number}`) })),
+      loads.map((l) => {
+        const duplicate = existing.has(`${l.load_date}|${l.load_number}`);
+        const ehVinculo = !duplicate && !!l.dt && agendaDts.has(l.dt);
+        return { ...l, duplicate, ehVinculo, linked: ehVinculo };
+      }),
     );
   };
 
@@ -53,18 +69,35 @@ export function ImportTextDialog({
     if (!review) return;
     setSaving(true);
     try {
-      const { inserted, skipped } = await importLoads(
-        review.filter((l) => !l.duplicate),
-        "texto",
-      );
+      const pendentes = review.filter((l) => !l.duplicate);
+      const result = await importLoads(pendentes, "texto");
+      const { inserted, linked, skipped, warnings } = result;
       toast.success(
-        `${inserted} carga(s) importada(s) como Pendente${skipped.length ? ` · ${skipped.length} duplicada(s) ignorada(s)` : ""}`,
+        `${inserted} importada(s)` +
+          (linked ? ` · ${linked} vinculada(s) à agenda` : "") +
+          (skipped.length ? ` · ${skipped.length} ignorada(s)` : ""),
       );
+      warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));
       // E-mail de importação: Faturamento no Para, conferentes em Cópia.
-      const fresh = review.filter((l) => !l.duplicate);
-      if (inserted && fresh.length) {
+      const fresh = pendentes;
+      if ((inserted || linked) && fresh.length) {
         const { to, cc } = importRecipients(contacts);
-        const mail = buildImportEmail(fresh);
+        // Caixas do e-mail: mesma correção que sobe para o app.
+        const catalogo = await fetchCatalog().catch(() => []);
+        const porPallet = (code: string) => {
+          const n = (v: string | null | undefined) => (v ?? "").trim().toUpperCase();
+          const c = catalogo.find((x) => n(x.code) === n(code) || n(x.sap_code) === n(code));
+          return Number(c?.boxes_per_pallet ?? 0);
+        };
+        const paraEmail = fresh.map((l) => ({
+          ...l,
+          products: l.products.map((p) => {
+            const per = porPallet(p.code);
+            const pal = Number(p.pallets ?? 0);
+            return per > 0 && pal > 0 ? { ...p, boxes: Math.round(pal * per) } : p;
+          }),
+        }));
+        const mail = buildImportEmail(paraEmail);
         if (!to.length) {
           toast.warning("Nenhum e-mail do Faturamento marcado com \"imp\" — cadastre no Painel.");
         } else {
@@ -128,7 +161,17 @@ export function ImportTextDialog({
                     </div>
                     {l.duplicate && (
                       <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">
-                        Já existe — será ignorada
+                        Ignorada por já existir!
+                      </span>
+                    )}
+                    {l.ehVinculo && (
+                      <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                        Vinculada à agenda
+                      </span>
+                    )}
+                    {!l.duplicate && !l.ehVinculo && (
+                      <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                        Nova
                       </span>
                     )}
                   </div>

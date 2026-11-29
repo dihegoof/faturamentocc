@@ -59,7 +59,7 @@ function Remessa() {
   const searching = !!q.trim();
   /** Cargas de hoje prontas para faturar: no topo da lista. */
   const todays = sortByReadiness(
-    range.filter((l) => showsInToday(l, today)),
+    range.filter((l) => showsInToday(l, today) && !isAwaitingRemessa(l, today)),
     today,
   );
   /**
@@ -74,9 +74,9 @@ function Remessa() {
   const upcoming = range.filter((l) => isFutureLoad(l, today));
   /** Lista do dia já com os filtros do funil aplicados.
    *  Declarada depois de todays e waiting de propósito: usa os dois. */
-  const dayList = applyFilters(todays, filters, today);
+  const dayList = applyFilters(todays, filters);
   /** As futuras também respeitam o funil. */
-  const upcomingVisible = applyFilters(upcoming, filters, today);
+  const upcomingVisible = applyFilters(upcoming, filters);
   const pendingsVisible = pendingsRemessa;
   const results = range.filter((l) => matchesSearch(l, q));
   const dayLoads = range.filter((l) => l.load_date === date);
@@ -125,7 +125,7 @@ function Remessa() {
                 {(searching ? results : dayList).map((l) => <div key={l.id}>{tile(l)}</div>)}
               </div>
             ) : (
-              <p className="py-6 text-center text-muted-foreground">Nenhuma carga encontrada nos últimos 30 dias.</p>
+              <p className="py-6 text-center text-muted-foreground">Nenhuma carga disponível para hoje!</p>
             )}
           </section>
         )}

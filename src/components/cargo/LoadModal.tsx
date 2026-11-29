@@ -129,8 +129,12 @@ export function LoadModal({
                   <Correctable load={load} field="plate" editable={fat} />
                 </Field>
                 {/* A Remessa vê o DT para conferir e copiar; só o Faturamento edita. */}
-                <Field label="DT">
-                  <Correctable load={load} field="dt" editable={fat} onChanged={onDtChanged} />
+                <Field label="DT">  
+                  <Correctable
+                    load={load}
+                    field="dt"
+                    editable={fat}
+                    {...(onDtChanged ? { onChanged: onDtChanged } : {})}/>
                 </Field>
                 <Field label="Cód. cliente">
                   <CopyValue value={client?.customer_code} label="Código do cliente" />
@@ -140,7 +144,9 @@ export function LoadModal({
                 </Field>
                 <Field label="Transportadora">{load.carrier || "—"}</Field>
                 <Field label="Origem">{load.origin || "—"}</Field>
-                <Field label="Notas">{load.invoice_numbers || "—"}</Field>
+                <Field label="Notas">
+                  <CopyValue value={load.invoice_numbers ?? undefined} label="Notas fiscais" />
+                </Field>
                 {client && <Field label="Cliente">{client.name}</Field>}
               </dl>
 
@@ -445,6 +451,17 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
   const [errorMode, setErrorMode] = useState(false);
   const [other, setOther] = useState("");
 
+  const canLeavePending = () => {
+    if (load.status !== "pendente") return true;
+    const hasProductOrder = Boolean(load.product_order?.trim());
+    const hasPalletOrder = Boolean(load.pallet_order?.trim());
+    if (hasProductOrder && hasPalletOrder) return true;
+    toast.error(
+      "Para alterar o status de Pendente, informe a Ordem produto e a Ordem palete.",
+    );
+    return false;
+  };
+
   const setExit = (exit: boolean) => {
     setErrorMode(false);
     setOther("");
@@ -455,7 +472,8 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
   };
 
   const apply = (c: Choice, reason?: string) => {
-    if (c === "pendente") return; // não é uma escolha manual
+    if (c === "pendente") return;
+    if (!canLeavePending()) return;
     if (c === current && c !== "corte") return;
     if (c === "finalizada") return setExit(false);
     if (c !== "corte") {
@@ -482,7 +500,15 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
           <button
             key={c.key}
             type="button"
-            onClick={() => (c.key === "corte" ? setErrorMode(true) : void apply(c.key))}
+             
+            onClick={() => {
+              if (c.key === "corte") {
+                if (canLeavePending()) setErrorMode(true);
+                return;
+              }
+              void apply(c.key);
+            }}
+
             className={cn(
               "min-w-[8.5rem] rounded-md px-3 py-2 text-sm font-semibold transition",
               c.tone,

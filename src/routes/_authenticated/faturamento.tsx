@@ -34,7 +34,6 @@ import {
   mailtoHref,
   downloadCSV,
   formatPlateLine,
-  applyFilters,
   countsTime,
   importedToday,
   isAgendaLocked,
@@ -42,11 +41,9 @@ import {
   isFutureLoad,
   isOverdue,
   lockReason,
-  NO_FILTERS,
   needsMbDt,
   showsInToday,
   sortByReadiness,
-  type ListFilters,
   matchesSearch,
   minutesSince,
   statusLabel,
@@ -85,9 +82,15 @@ function Faturamento() {
   /** Carga MB aberta que ainda está sem DT: dispara o mini modal. */
   const [mbDtFor, setMbDtFor] = useState<CargoLoad | null>(null);
   const meName = me?.display_name ?? me?.email ?? "Faturamento";
-  /** Filtros do funil. */
-  const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
-  /** O botão da agenda só existe quando o sistema está ligado no Painel. */
+  
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
+    "pendente",
+    "faturado",
+    "impressa",
+    "finalizada",
+    "corte",
+  ]);
+
   const { data: agendaOn = false } = useQuery({ queryKey: ["agenda-sync"], queryFn: agendaSyncOn });
   /** Troca de DT formalizada por e-mail: DT antigo x novo. */
   const [dtSwap, setDtSwap] = useState<{
@@ -132,16 +135,32 @@ function Faturamento() {
   const carrierOf = (l: CargoLoad) =>
     l.carrier ?? clients.find((c) => c.center_code === (l.destination_code ?? "").toUpperCase())?.name ?? "";
 
-  /** Só o que entrou na operação: as aguardando Remessa vivem nas Pendências. */
-  const visibleToday = useMemo(
-    () => applyFilters([...todays, ...future], filters, today).filter((l) => !isAgendaLocked(l)),
-    [todays, future, filters, today],
+  const filterLoads = useMemo(
+    () => [...todays, ...future].filter((load) => !isAgendaLocked(load)),
+    [todays, future],
   );
+    const visibleToday = useMemo(
+    () => filterLoads.filter((load) => selectedStatuses.includes(load.status)),
+    [filterLoads, selectedStatuses],
+  );
+
   /** Histórico: sincronizadas antes, aguardando Remessa por último. */
   const historySorted = useMemo(() => sortByReadiness(range, today), [range, today]);
+ 
   const results = useMemo(
-    () => (q.trim() ? range.filter((l) => matchesSearch(l, q)) : visibleToday),
-    [range, q, visibleToday],
+    () =>
+      q.trim()
+        ? range.filter(
+              (load) =>
+              matchesSearch(load, q) &&
+              (selectedStatuses.includes(load.status) || isAgendaLocked(load)),
+          )
+        : visibleToday,
+    [range, q, visibleToday, selectedStatuses],
+  );
+  const visiblePendings = useMemo(
+    () => pendings.filter((load) => selectedStatuses.includes(load.status)),
+    [pendings, selectedStatuses],
   );
 
   /** Abre o card; se for MB sem DT, o mini modal aparece por cima. */
@@ -229,36 +248,58 @@ function Faturamento() {
       <main className="mx-auto max-w-[1500px] space-y-6 p-4 md:p-6">
         <SearchBox value={q} onChange={setQ} />
         <LiquidationPending user={meName} />
-        {(q.trim() || todays.length > 0) && (
-          <section>
-            <div className="mb-2 flex items-center gap-2">
-              <h2 className="font-display text-lg font-bold uppercase">
-                {q.trim() ? `Resultados (${results.length})` : `Cargas de hoje (${visibleToday.length})`}
-              </h2>
-              {!q.trim() && <ListFilter filters={filters} onChange={setFilters} />}
-              <AwaitingButton loads={awaiting} onOpen={() => setAwaitingOpen(true)} />
-            </div>
-            {results.length ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                {results.map((l) => <div key={l.id}>{tile(l, true)}</div>)}
-              </div>
-            ) : (
-              <p className="py-6 text-center text-muted-foreground">Nenhuma carga encontrada nos últimos 30 dias.</p>
+        
+                <section>
+          <div className="mb-2 flex items-center gap-2">
+            <h2 className="font-display text-lg font-bold uppercase">
+              {q.trim()
+                ? `Resultados (${results.length})`
+                : `Cargas de hoje (${results.length})`}
+            </h2>
+
+            {!q.trim() && (
+              <ListFilter
+                loads={range}
+                selectedStatuses={selectedStatuses}
+                onSelectedStatusesChange={setSelectedStatuses}
+              />
             )}
-          </section>
-        )}
+
+            <AwaitingButton
+              loads={awaiting}
+              onOpen={() => setAwaitingOpen(true)}
+            />
+          </div>
+
+          {results.length ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {results.map((l) => (
+                <div key={l.id}>{tile(l, true)}</div>
+              ))}
+            </div>
+          ) : (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {q.trim()
+                ? "Nenhuma carga encontrada nos últimos 30 dias."
+                : selectedStatuses.length === 0
+                  ? "Todos os status estão ocultos."
+                  : "Nenhuma carga para exibir hoje."}
+            </p>
+          )}
+        </section>
+
         {isLoading && <p className="text-muted-foreground">Carregando cargas…</p>}
 
-        {pendings.length > 0 && (
+        {visiblePendings.length > 0 && (
           <section className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
             <h2 className="mb-1 font-display text-lg font-bold uppercase text-destructive">
-              Pendências — verificar ({applyFilters(pendings, filters, today).length})
+              Pendências — verificar ({visiblePendings.length})
             </h2>
             <p className="mb-3 text-sm text-muted-foreground">
               Cargas que viraram o dia sem finalizar. Confira o que aconteceu e finalize.
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {applyFilters(pendings, filters, today).map((l) => (
+              {visiblePendings.map((l) => (
                 <div key={l.id}>{tile(l)}</div>
               ))}
             </div>

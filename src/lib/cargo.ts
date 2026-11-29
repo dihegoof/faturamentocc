@@ -353,6 +353,7 @@ export function parsePositionalRows(lines: string[], fallbackDate = todayISO()):
     const raw = splitRow(line);
     if (blank(raw[0]) === "" && toISODate(blank(raw[1])) && raw.length > 12) raw.shift();
     const c = raw.map(blank);
+    console.log("linha:", c);
     const [
       date = "",
       loadNumber = "",
@@ -574,18 +575,13 @@ export function cteRecipients(
     cc: contacts.filter((c) => c.kind === "cc_fixed").map((c) => c.email),
   };
 }
-/* ------------------------------------------------------------------ */
-/* Filtros do funil e ordenação das listas                             */
-/* ------------------------------------------------------------------ */
 
 export type ListFilters = {
-  /** Esconde as cargas já finalizadas. */
-  hideFinished: boolean;
-  /** Esconde as cargas previstas para depois de hoje. */
-  hideFuture: boolean;
+  /** Status ocultos na lista (pode marcar vários). */
+  hideStatuses: CargoStatus[];
 };
 
-export const NO_FILTERS: ListFilters = { hideFinished: false, hideFuture: false };
+export const NO_FILTERS: ListFilters = { hideStatuses: [] };
 
 /** Cargas previstas para hoje (pela data prevista, não pela importação). */
 export const showsInToday = (l: Pick<CargoLoad, "load_date">, today: string) => l.load_date === today;
@@ -602,7 +598,7 @@ export const isOverdue = (l: Pick<CargoLoad, "load_date" | "status" | "has_exit"
 
 /** O cronômetro só faz sentido em carga do dia que ainda está em andamento. */
 export const countsTime = (l: Pick<CargoLoad, "load_date" | "status">, today: string) =>
-  l.load_date === today && l.status !== "finalizada";
+  l.load_date === today && l.status !== "finalizada" && l.status !== "pendente_remessa";
 
 /** Motivo do card bloqueado, para o title. */
 export function lockReason(l: Pick<CargoLoad, "plate" | "carrier" | "load_date">, today: string): string | null {
@@ -611,17 +607,10 @@ export function lockReason(l: Pick<CargoLoad, "plate" | "carrier" | "load_date">
   return null;
 }
 
-/** Aplica os filtros do funil. */
-export function applyFilters<T extends Pick<CargoLoad, "load_date" | "status" | "has_exit">>(
-  loads: T[],
-  filters: ListFilters,
-  today: string,
-): T[] {
-  return loads.filter((l) => {
-    if (filters.hideFinished && l.status === "finalizada") return false;
-    if (filters.hideFuture && isFutureLoad(l, today)) return false;
-    return true;
-  });
+/** Aplica o filtro do funil: esconde o status escolhido. */
+export function applyFilters<T extends Pick<CargoLoad, "status">>(loads: T[], filters: ListFilters): T[] {
+  if (!filters.hideStatuses.length) return loads;
+  return loads.filter((l) => !filters.hideStatuses.includes(l.status as CargoStatus));
 }
 
 /** Ordena: prontas primeiro, aguardando Remessa por último. */
@@ -721,12 +710,6 @@ export function importRecipients(
   };
 }
 
-/**
- * E-mail de importação. Assunto "Carregamento".
- * Cada produto de cada carga vira uma linha, no mesmo formato da planilha:
- * data, carga, origem, sigla destino, destino, código, descrição, caixas,
- * pallets, transportadora, placa e DT.
- */
 export function buildImportEmail(loads: ParsedLoad[]) {
   const subject = "Carregamento";
   const body: string[] = ["Segue dados para faturamento:", ""];
@@ -734,25 +717,30 @@ export function buildImportEmail(loads: ParsedLoad[]) {
     const [y, m, d] = (iso || "").split("-");
     return d && m && y ? `${d}/${m}/${y}` : iso || "—";
   };
+
   for (const l of loads) {
-    for (const p of l.products) {
-      body.push(
-        [
-          brDate(l.load_date),
-          l.load_number,
-          l.origin || "—",
-          l.destination_code || "—",
-          l.destination || "—",
-          p.sap_code || p.code || "—",
-          p.description || "—",
-          fmtNum(p.boxes),
-          fmtNum(p.pallets ?? 0),
-          l.carrier || "—",
-          normalizePlate(l.plate || "") || "—",
-          l.dt || "—",
-        ].join("\t"),
-      );
-    }
+    const cab = [
+      brDate(l.load_date),
+      l.load_number,
+      l.origin || "—",
+      l.destination_code || "—",
+      l.destination || "—",
+      l.carrier || "—",
+      normalizePlate(l.plate || "") || "—",
+      l.dt || "—",
+    ].join("\t");
+
+    l.products.forEach((p, i) => {
+      const prod = [
+        p.sap_code || p.code || "—",
+        p.description || "—",
+        fmtNum(p.boxes),
+        fmtNum(p.pallets ?? 0),
+      ].join("\t");
+      // Cabeçalho só na 1ª linha. As seguintes pulam as 8 colunas do
+      // cabeçalho (8 tabs) para o produto cair na MESMA coluna do de cima.
+      body.push(i === 0 ? `${cab}\t${prod}` : `\t\t\t\t\t\t\t\t${prod}`);
+    });
   }
   return { subject, body: body.join("\n").trimEnd() };
 }
@@ -765,6 +753,7 @@ export interface ParsedAgenda {
   load_date: string;
   load_number: string;
   dt: string;
+  origin: string;
   destination: string;
   destination_code: string;
   pallets: number;
@@ -772,55 +761,79 @@ export interface ParsedAgenda {
   warnings: string[];
 }
 
-/**
- * Lê as linhas da aba "Programação" e agrupa por carga.
- * O DT é a chave que liga a carga à Remessa: sem ele a linha é descartada
- * com aviso, e o Dialog já filtra as sem DT antes de importar.
- */
-export function parseAgenda(rows: (string | number | null | undefined)[][]): {
-  loads: ParsedAgenda[];
-  errors: string[];
-} {
+const AG = {
+  date: 1, loadNumber: 2, origin: 3, destCode: 4, destName: 5,
+  code: 6, description: 7, boxes: 8, pallets: 9, dt: 13,
+} as const;
+
+export function parseAgenda(rows: unknown[][]): { loads: ParsedAgenda[]; errors: string[] } {
   const errors: string[] = [];
   const byNumber = new Map<string, ParsedAgenda>();
-  for (const row of rows) {
-    const c = (row ?? []).map((v) => String(v ?? "").trim());
-    if (!c.some(Boolean)) continue;
-    const [date = "", loadNumber = "", origin = "", destCode = "", destName = "", code = "", description = "", boxes = "", pallets = "", carrier = "", plate = "", dt = ""] = c;
-    const numero = loadNumber.replace(/\s/g, "");
+
+  // Acha a linha do cabeçalho pela célula "N° da Carga".
+  let start = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const linha = rows[i] ?? [];
+    if (linha.some((v) => String(v ?? "").trim() === "N° da Carga")) {
+      start = i + 1;
+      break;
+    }
+  }
+
+  for (let i = start; i < rows.length; i++) {
+    const c = rows[i] ?? [];
+    const cell = (idx: number) => c[idx] ?? null;
+    const txt = (idx: number) => String(cell(idx) ?? "").trim();
+
+    const numero = txt(AG.loadNumber).replace(/\s/g, "");
     if (!numero || !/^[\w./-]+$/.test(numero)) continue;
-    const dia = toISODate(date) || todayISO();
+
+    // O leitor devolve Date; se vier número/texto, converte.
+    const rawDate = cell(AG.date);
+    const dia =
+      rawDate instanceof Date
+        ? rawDate.toISOString().slice(0, 10)
+        : toISODate(txt(AG.date)) || todayISO();
+
     let load = byNumber.get(numero);
     if (!load) {
       load = {
         load_date: dia,
         load_number: numero,
-        dt: dt.replace(/\D/g, ""),
-        destination: destName || origin,
-        destination_code: destCode.toUpperCase(),
+        dt: "",
+        origin: txt(AG.origin).toUpperCase(),
+        destination: txt(AG.destName) || txt(AG.destCode),
+        destination_code: txt(AG.destCode).toUpperCase(),
         pallets: 0,
         products: [],
         warnings: [],
       };
       byNumber.set(numero, load);
-    } else if (dt && !load.dt) {
-      load.dt = dt.replace(/\D/g, "");
     }
-    if (!load.dt) load.warnings.push("DT ausente na agenda");
-    if (carrier && plate) load.warnings.push(`Agenda trouxe ${carrier} ${plate} — a Remessa confirma`);
-    const nPallets = num(pallets);
+
+    const dt = txt(AG.dt).replace(/\D/g, "");
+    if (dt) load.dt = dt;
+
+    const nPallets = num(txt(AG.pallets));
+    const code = txt(AG.code);
+    const description = txt(AG.description);
     if (code || description) {
       load.products.push({
         code,
         description,
-        boxes: num(boxes),
+        boxes: num(txt(AG.boxes)),
         pallets: nPallets,
-        raw_line: c.join(" | "),
+        raw_line: [dia, numero, txt(AG.origin), txt(AG.destCode), txt(AG.destName), code, description].join(" | "),
       });
     }
     load.pallets += nPallets;
   }
+
   const loads = [...byNumber.values()];
+  for (const l of loads) {
+    if (!l.dt) l.warnings.push("DT ausente na agenda");
+    if (!l.destination_code) l.warnings.push("Sigla de destino ausente");
+  }
   if (!loads.length) errors.push("Nenhuma carga reconhecida na agenda");
   return { loads, errors };
 }

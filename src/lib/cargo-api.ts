@@ -174,63 +174,122 @@ export async function updateLoad(
   ).catch(() => undefined);
 }
 
-/** Inserts parsed loads, skipping those already present (same date + carga). */
+/**
+ * Importa as cargas da Remessa.
+ *
+ * Com o agenda_sync LIGADO, a carga pode já ter sido criada pela agenda
+ * (source "agenda", status "pendente_remessa"). Ela é casada pelo DT e
+ * VINCULADA: recebe placa e transportadora e passa para "pendente".
+ *
+ * As caixas da agenda são RECALCULADAS com base nos pallets que a Remessa
+ * importou (pallets × caixas por pallet): se divergirem, o valor calculado
+ * sobrescreve o da agenda e a diferença vira aviso.
+ */
 export async function importLoads(loads: ParsedLoad[], source: string, profile: Profile = "remessa") {
   let inserted = 0;
+  let linked = 0;
   const skipped: string[] = [];
+  const warnings: string[] = [];
+
+  const agendaOn = await agendaSyncOn().catch(() => false);
+  const catalog = await fetchCatalog().catch(() => [] as CatalogRow[]);
+  const norm = (v: string | null | undefined) => (v ?? "").trim().toUpperCase();
+  const porPallet = (code: string) => {
+    const c = catalog.find((x) => norm(x.code) === norm(code) || norm(x.sap_code) === norm(code));
+    return Number(c?.boxes_per_pallet ?? 0);
+  };
+  const caixasDe = (code: string, pallets: number, boxes: number) => {
+    const per = porPallet(code);
+    return per > 0 && pallets > 0 ? Math.round(pallets * per) : boxes;
+  };
+
   for (const l of loads) {
-    const { data: existing } = await supabase
-      .from("cargo_loads")
-      .select("id")
-      .eq("load_date", l.load_date)
-      .eq("load_number", l.load_number)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (existing) {
-      skipped.push(l.load_number);
-      continue;
-    }
-    const { data, error } = await supabase
-      .from("cargo_loads")
-      .insert({
-        load_date: l.load_date,
-        load_number: l.load_number,
-        origin: l.origin,
-        destination: l.destination,
-        destination_code: l.destination_code || null,
-        carrier: l.carrier,
-        plate: l.plate,
-        dt: l.dt || null,
-        pallets: l.pallets,
-        status: "pendente",
-        source,
-      })
-      .select("id")
-      .single();
-    if (error) {
-      if (error.code === "23505") {
-        skipped.push(l.load_number);
+    if (agendaOn && l.dt) {
+      const { data: fromAgenda } = await supabase
+        .from("cargo_loads").select("id")
+        .eq("dt", l.dt).eq("source", "agenda").eq("status", "pendente_remessa")
+        .is("deleted_at", null).maybeSingle();
+
+      if (fromAgenda) {
+        const agora = new Date().toISOString();
+        const palletsRemessa = l.products.reduce((n, p) => n + Number(p.pallets ?? 0), 0) || l.pallets;
+        const { error: ue } = await supabase.from("cargo_loads").update({
+          plate: l.plate || null,
+          carrier: l.carrier || null,
+          ...(l.origin ? { origin: l.origin } : {}),
+          pallets: palletsRemessa,
+          status: "pendente",
+          wait_started_at: agora,     // o tempo só conta a partir do vínculo
+          status_changed_at: agora,
+        }).eq("id", fromAgenda.id);
+        if (ue) throw ue;
+
+        const { data: gravados } = await supabase
+          .from("cargo_products").select("id, code, boxes").eq("load_id", fromAgenda.id);
+        const daAgenda = gravados ?? [];
+
+        // Produtos: vale o da agenda. Divergência só gera aviso.
+        for (const p of l.products) {
+          const alvo = daAgenda.find((g) => norm(g.code) === norm(p.code));
+          if (!alvo) {
+            warnings.push(`Carga ${l.load_number}: produto ${p.code} da Remessa não está na agenda (mantido o da agenda)`);
+            continue;
+          }
+          // Caixas: recalcula pelos pallets da Remessa, corrige e avisa.
+          const pallets = Number(p.pallets ?? 0);
+          const calculado = caixasDe(p.code, pallets, p.boxes);
+          if (calculado !== p.boxes) {
+            warnings.push(`Carga ${l.load_number}: ${p.code} veio com ${p.boxes} cx, corrigido para ${calculado} cx (${pallets} pal)`);
+          }
+          if (Number(alvo.boxes ?? 0) !== calculado) {
+            const { error: pe } = await supabase.from("cargo_products").update({ boxes: calculado }).eq("id", alvo.id);
+            if (pe) throw pe;
+          }
+        }
+        for (const g of daAgenda) {
+          if (g.code && !l.products.some((p) => norm(p.code) === norm(g.code))) {
+            warnings.push(`Carga ${l.load_number}: produto ${g.code} está na agenda e não veio na Remessa`);
+          }
+        }
+
+        await logEvent(fromAgenda.id, "Carga vinculada à agenda", profile,
+          `DT ${l.dt} · placa ${l.plate ?? "—"} · ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
+        linked++;
         continue;
       }
+    }
+
+    const { data: existing } = await supabase
+      .from("cargo_loads").select("id")
+      .eq("load_date", l.load_date).eq("load_number", l.load_number)
+      .is("deleted_at", null).maybeSingle();
+    if (existing) { skipped.push(l.load_number); continue; }
+
+    const { data, error } = await supabase.from("cargo_loads").insert({
+      load_date: l.load_date, load_number: l.load_number, origin: l.origin,
+      destination: l.destination, destination_code: l.destination_code || null,
+      carrier: l.carrier, plate: l.plate, dt: l.dt || null, pallets: l.pallets,
+      status: "pendente", source,
+    }).select("id").single();
+    if (error) {
+      if (error.code === "23505") { skipped.push(l.load_number); continue; }
       throw error;
     }
     if (l.products.length) {
-      const { error: pe } = await supabase
-        .from("cargo_products")
-        .insert(l.products.map((p) => ({ code: p.code, description: p.description, boxes: p.boxes, load_id: data.id })));
+      const { error: pe } = await supabase.from("cargo_products").insert(
+        l.products.map((p) => ({
+          code: p.code, description: p.description,
+          boxes: caixasDe(p.code, Number(p.pallets ?? 0), p.boxes), load_id: data.id,
+        })),
+      );
       if (pe) throw pe;
     }
-    await logEvent(
-      data.id,
-      "Carga importada",
-      profile,
-      `Origem: ${source}${l.warnings.length ? ` · Avisos: ${l.warnings.join("; ")}` : ""}`,
-      undefined,
-      "pendente",
-    );
+    await logEvent(data.id, "Carga importada", profile,
+      `Origem: ${source}${l.warnings.length ? ` · Avisos: ${l.warnings.join("; ")}` : ""}`, undefined, "pendente");
     inserted++;
   }
-  return { inserted, skipped };
+
+  return { inserted, linked, skipped, warnings };
 }
 
 export type CatalogRow = Database["public"]["Tables"]["products"]["Row"];

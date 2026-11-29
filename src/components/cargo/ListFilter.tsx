@@ -1,89 +1,132 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Filter } from "lucide-react";
+import { Filter } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import type { ListFilters } from "@/lib/cargo";
 
-/**
- * Funil de filtro da lista: clica, abre uma caixinha e as opções marcadas
- * ganham um check. Mesmo padrão visual dos outros cards do app.
- */
+type FilterLoad = {
+  status: string;
+};
+const STATUS_OPTIONS = [
+  { key: "pendente", label: "Pendente" },
+  { key: "faturado", label: "Faturada" },
+  { key: "impressa", label: "Impressa / aguardando CT-e" },
+  { key: "finalizada", label: "Finalizada" },
+  { key: "corte", label: "Erro (corte)" },
+] as const;
+
 export function ListFilter({
-  filters,
-  onChange,
+  loads,
+  selectedStatuses,
+  onSelectedStatusesChange,
 }: {
-  filters: ListFilters;
-  onChange: (f: ListFilters) => void;
+   loads: FilterLoad[];
+  selectedStatuses: string[];
+  onSelectedStatusesChange: (statuses: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const activeCount = STATUS_OPTIONS.filter(
+    (option) => !selectedStatuses.includes(option.key),
+  ).length;
 
-  // Fecha ao clicar fora ou apertar Esc.
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+
+    const away = (event: MouseEvent) => {
+      if (box.current && !box.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
     };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
     };
+
     document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
+    document.addEventListener("keydown", escape);
+
     return () => {
       document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
+      document.removeEventListener("keydown", escape);
     };
   }, [open]);
 
-  const ativos = Number(filters.hideFinalized) + Number(filters.hideFuture);
-
-  const opcoes: { key: keyof ListFilters; label: string }[] = [
-    { key: "hideFinalized", label: "Ocultar cargas finalizadas" },
-    { key: "hideFuture", label: "Ocultar cargas futuras" },
-  ];
+   function toggleStatus(status: string, checked: boolean) {
+    const next = checked
+      ? [...new Set([...selectedStatuses, status])]
+      : selectedStatuses.filter((selected) => selected !== status);
+    onSelectedStatusesChange(next);
+  }
+  function clearFilters() {
+    onSelectedStatusesChange(STATUS_OPTIONS.map((option) => option.key));
+  }
 
   return (
     <div className="relative" ref={box}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((value) => !value)}
         aria-label="Filtrar lista"
         aria-expanded={open}
         className={cn(
           "relative grid h-8 w-8 place-items-center rounded-md border bg-card transition hover:bg-muted",
-          ativos > 0 && "border-primary text-primary",
+          activeCount > 0 && "border-primary text-primary",
         )}
       >
         <Filter className="h-4 w-4" />
-        {ativos > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-            {ativos}
+        {activeCount > 0 && (
+          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+            {activeCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute left-0 top-9 z-30 w-60 rounded-lg border bg-card p-1 shadow-lg">
-          {opcoes.map((o) => {
-            const on = filters[o.key];
-            return (
+        <div className="absolute left-0 top-9 z-30 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border bg-card p-1 shadow-lg">
+          
+                    <div className="max-h-80 overflow-y-auto px-2 pb-1 pt-2">
+            <p className="mb-1 px-1 text-xs font-semibold text-muted-foreground">
+              Mostrar cargas por status
+            </p>
+
+            <div className="space-y-0.5">
+              {STATUS_OPTIONS.map((option) => {
+                const count = loads.filter(
+                  (load) => load.status === option.key,
+                ).length;
+
+                return (
+                  <label
+                    key={option.key}
+                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm transition hover:bg-muted"
+                  >
+                    <Checkbox
+                      checked={selectedStatuses.includes(option.key)}
+                      onCheckedChange={(value) =>
+                        toggleStatus(option.key, value === true)
+                      }
+                      aria-label={`Mostrar cargas com status ${option.label}`}
+                    />
+                    <span>{option.label}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {count}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {activeCount > 0 && (
+            <div className="border-t px-2 py-1.5">
               <button
-                key={o.key}
                 type="button"
-                onClick={() => onChange({ ...filters, [o.key]: !on })}
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition hover:bg-muted"
+                onClick={clearFilters}
+                className="text-xs font-medium text-primary hover:underline"
               >
-                <span
-                  className={cn(
-                    "grid h-4 w-4 shrink-0 place-items-center rounded border",
-                    on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
-                  )}
-                >
-                  {on && <Check className="h-3 w-3" />}
-                </span>
-                {o.label}
+                Limpar filtros
               </button>
-            );
-          })}
+            </div>
+          )}
         </div>
       )}
     </div>
