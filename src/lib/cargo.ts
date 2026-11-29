@@ -883,3 +883,25 @@ export function liquidationLabel(criterios: LiquidationCriteria): string {
 
 /** Aguardando Remessa: mesma regra do bloqueio da agenda. */
 export const isAwaitingRemessa = (l: Pick<CargoLoad, "plate" | "carrier">) => isAgendaLocked(l);
+
+/** Ordem da lista: pendente > erro > faturada > imp. ag. CT-e > finalizada sem saída > finalizada com saída > liquidada. */
+export function statusOrderRank(
+  l: Pick<CargoLoad, "status" | "has_exit"> & { liquidated_at?: string | null },
+): number {
+  if (l.status === "pendente") return 0;
+  if (l.status === "corte") return 1;
+  if (l.status === "faturado") return 2;
+  if (l.status === "impressa") return 3;
+  if (l.status === "finalizada") {
+    if (l.liquidated_at) return 6;
+    return l.has_exit === false ? 4 : 5;
+  }
+  return 7;
+}
+
+/** Ordena por status, mantendo a ordem original dentro de cada grupo. */
+export function sortByStatusOrder<
+  T extends Pick<CargoLoad, "status" | "has_exit"> & { liquidated_at?: string | null },
+>(loads: T[]): T[] {
+  return [...loads].sort((a, b) => statusOrderRank(a) - statusOrderRank(b));
+}

@@ -4,10 +4,13 @@ import { toast } from "sonner";
 import {
   cleanDestination,
   cteTimer,
+  dtSuffix,
   findCatalog,
   fmtNum,
   formatElapsed,
   formatPlateLine,
+  isAgendaLocked,
+  normalizePlate,
   palletsFor,
   sapClipboard,
   statusLabel,
@@ -17,7 +20,7 @@ import {
 import { fetchCatalog } from "@/lib/cargo-api";
 import { cn } from "@/lib/utils";
 import { WaitTimer } from "./WaitTimer";
-import { toneFor } from "./tones";
+import { isLiquidated, toneFor } from "./tones";
 
 export function LoadTile({
   load,
@@ -44,7 +47,15 @@ export function LoadTile({
   const dest = fat
     ? [load.destination_code, load.destination].filter(Boolean).join(" ")
     : cleanDestination(load.destination);
-  const liquidated = !!load.liquidated_at;
+  const liquidated = isLiquidated(load);
+  const liquidatedAt = (load as { liquidated_at?: string | null }).liquidated_at ?? null;
+  // Ainda sem placa e transportadora: veio só da agenda e aguarda a Remessa.
+  const aguardando = isAgendaLocked(load);
+  const titulo = aguardando
+    ? `${load.dt || "—"} | ${cleanDestination(load.destination) || load.destination_code || "—"}`
+    : fat
+      ? formatPlateLine(load, profile)
+      : `${normalizePlate(load.plate ?? "") || "—"} - ${dtSuffix(load.dt)} | ${load.carrier || "—"}`;
   const finalLabel = liquidated
     ? "Liquidada"
     : load.status === "finalizada"
@@ -78,12 +89,12 @@ export function LoadTile({
         className,
       )}
     >
-      <div className="text-lg font-bold leading-tight tracking-tight">{formatPlateLine(load, profile)}</div>
+      <div className="text-lg font-bold leading-tight tracking-tight">{titulo}</div>
       <div className="mt-1 flex items-center justify-between gap-2 text-xs opacity-80">
         <span>Carga {load.load_number}</span>
         <span className="font-semibold uppercase">{finalLabel}</span>
       </div>
-      <div className="mt-1 truncate text-xs opacity-80">{dest || "—"}</div>
+      {(fat || !aguardando) && <div className="mt-1 truncate text-xs opacity-80">{dest || "—"}</div>}
 
       {fat && !!load.cargo_products?.length && (
         <ul className="mt-2 space-y-1 border-t border-current/15 pt-2 text-xs">
@@ -140,7 +151,7 @@ export function LoadTile({
       {liquidated && (
         <span className="absolute right-2 top-2 flex items-center gap-1 rounded bg-card/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
           <Check className="h-3 w-3" /> Liquidada
-          {load.liquidated_at ? ` · ${new Date(load.liquidated_at).toLocaleDateString("pt-BR")}` : ""}
+          {liquidatedAt ? ` · ${new Date(liquidatedAt).toLocaleDateString("pt-BR")}` : ""}
         </span>
       )}
       {lockedBy && (
