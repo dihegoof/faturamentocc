@@ -450,6 +450,7 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
   const current = currentChoice(load);
   const [errorMode, setErrorMode] = useState(false);
   const [other, setOther] = useState("");
+  const isLockedFinal = (c: Choice) => current === "finalizada" && c !== "finalizada"
 
   const canLeavePending = () => {
     if (load.status !== "pendente") return true;
@@ -474,6 +475,10 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
   const apply = (c: Choice, reason?: string) => {
     if (c === "pendente") return;
     if (!canLeavePending()) return;
+    if (isLockedFinal(c)) {
+      toast.error("Carga finalizada não pode voltar para outro status!");
+      return;
+    }
     if (c === current && c !== "corte") return;
     if (c === "finalizada") return setExit(false);
     if (c !== "corte") {
@@ -502,6 +507,10 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
             type="button"
              
             onClick={() => {
+              if (isLockedFinal(c.key)) {
+                toast.error("Carga finalizada não pode voltar para outro status.");
+                return;
+              }
               if (c.key === "corte") {
                 if (canLeavePending()) setErrorMode(true);
                 return;

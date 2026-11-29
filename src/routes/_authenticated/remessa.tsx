@@ -11,7 +11,7 @@ import { ImportTextDialog } from "@/components/cargo/ImportTextDialog";
 import { ImportMBDialog } from "@/components/cargo/ImportMBDialog";
 import { Button } from "@/components/ui/button";
 import { useLoadsRange, useNow } from "@/hooks/use-loads";
-import { applyFilters, countsTime, isAgendaLocked, isAwaitingRemessa, isFutureLoad, lockReason, matchesSearch, NO_FILTERS, showsInToday, sortByReadiness, todayISO, type CargoLoad, type ListFilters } from "@/lib/cargo";
+import { countsTime, isAgendaLocked, isAwaitingRemessa, isFutureLoad, lockReason, matchesSearch, showsInToday, sortByReadiness, todayISO, type CargoLoad } from "@/lib/cargo";
 import { cn } from "@/lib/utils";
 import { ListFilter } from "@/components/cargo/ListFilter";
 import { AwaitingButton, AwaitingDialog } from "@/components/cargo/AwaitingDialog";
@@ -44,7 +44,14 @@ function Remessa() {
   const [importText, setImportText] = useState(false);
   const [mb, setMb] = useState(false);
   /** Filtros do funil. */
-  const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
+    "pendente",
+    "faturado",
+    "impressa",
+    "corte",
+    "finalizada",
+  ]);
+  const byStatus = (l: CargoLoad) => selectedStatuses.includes(l.status);
   const [awaitingOpen, setAwaitingOpen] = useState(false);
   const perDay = useMemo(() => {
     const m = new Map<string, number>();
@@ -59,7 +66,7 @@ function Remessa() {
   const searching = !!q.trim();
   /** Cargas de hoje prontas para faturar: no topo da lista. */
   const todays = sortByReadiness(
-    range.filter((l) => showsInToday(l, today) && !isAwaitingRemessa(l, today)),
+    range.filter((l) => showsInToday(l, today) && !isAwaitingRemessa(l)),
     today,
   );
   /**
@@ -67,16 +74,16 @@ function Remessa() {
    * (ou chegou). Só a Remessa vê esta lista.
    */
   const pendingsRemessa = sortByReadiness(
-    range.filter((l) => isAwaitingRemessa(l, today)),
+    range.filter((l) => isAwaitingRemessa(l)),
     today,
   );
   /** Previstas para depois de hoje: aparecem, mas bloqueadas. */
   const upcoming = range.filter((l) => isFutureLoad(l, today));
   /** Lista do dia já com os filtros do funil aplicados.
    *  Declarada depois de todays e waiting de propósito: usa os dois. */
-  const dayList = applyFilters(todays, filters);
+  const dayList = todays.filter(byStatus);
   /** As futuras também respeitam o funil. */
-  const upcomingVisible = applyFilters(upcoming, filters);
+  const upcomingVisible = upcoming.filter(byStatus);
   const pendingsVisible = pendingsRemessa;
   const results = range.filter((l) => matchesSearch(l, q));
   const dayLoads = range.filter((l) => l.load_date === date);
@@ -93,7 +100,6 @@ function Remessa() {
         onOpen={() => { if (!locked) setOpenId(l.id); }}
         className={cn(locked && "cursor-not-allowed opacity-55 saturate-50")}
         aria-disabled={locked}
-        title={lockReason(l, today) ?? undefined}
       />
     );
   };
@@ -117,7 +123,12 @@ function Remessa() {
             <h2 className="font-display text-lg font-bold uppercase">
               {searching ? `Resultados (${results.length})` : `Cargas de hoje (${dayList.length})`}
             </h2>
-            {!searching && <ListFilter filters={filters} onChange={setFilters} />}
+            {!searching && (
+              <ListFilter
+                selectedStatuses={selectedStatuses}
+                onSelectedStatusesChange={setSelectedStatuses}
+              />
+            )}
             <AwaitingButton loads={pendingsVisible} onOpen={() => setAwaitingOpen(true)} />
             </div>
             {(searching ? results : dayList).length ? (
