@@ -251,6 +251,11 @@ function Faturamento() {
     })));
   };
 
+  const todayIds = new Set([...visibleToday, ...visiblePendings].map((l) => l.id));
+  const historyItems = q.trim()
+    ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q)), today))
+    : historySorted.filter((l) => !todayIds.has(l.id));
+
   return (
     <div className="min-h-screen">
       <AppHeader profile="faturamento">
@@ -324,9 +329,7 @@ function Faturamento() {
           </section>
         )}
 
-        {!q.trim() && (
-          <HistoryStrip title="Histórico de cargas" items={historySorted} render={tile} today={today} selector />
-        )}
+        <HistoryStrip title="Histórico de cargas" items={historyItems} render={tile} today={today} selector />
       </main>
       <MbDtDialog
         load={mbDtFor}

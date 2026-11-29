@@ -110,6 +110,11 @@ function Remessa() {
   };
   const open = range.find((l) => l.id === openId) ?? null;
 
+  const dayListIds = new Set(dayList.map((l) => l.id));
+  const historyItems = searching
+    ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q)), today))
+    : sortByStatusOrder(sortByReadiness(dayLoads.filter((l) => !dayListIds.has(l.id)), today));
+
   return (
     <div className="min-h-screen">
       <AppHeader profile="remessa">
@@ -188,14 +193,14 @@ function Remessa() {
             </div>
           </section>
         )}
-        {!searching && (
-          <HistoryStrip
-            title={`Histórico — previstas para ${date.slice(8, 10)}/${date.slice(5, 7)} (${dayLoads.length})`}
-            empty="Nenhuma carga prevista para este dia"
-            items={sortByStatusOrder(sortByReadiness(dayLoads, today))}
-            render={tile}
-          />
-        )}
+
+        <HistoryStrip
+          title={`Histórico — previstas para ${date.slice(8, 10)}/${date.slice(5, 7)} (${historyItems.length})`}
+          empty="Nenhuma carga prevista para este dia"
+          items={historyItems}
+          render={tile}
+        />
+
       </main>
       <AwaitingDialog
         open={awaitingOpen}

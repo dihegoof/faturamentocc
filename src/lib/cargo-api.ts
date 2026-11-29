@@ -742,3 +742,9 @@ export async function eraseAllLoads(): Promise<{ deleted: number }> {
   if (error) throw error;
   return { deleted: data?.length ?? 0 };
 }
+
+/** Exclusão definitiva: apaga a carga, seus produtos e seu histórico do banco. Só o admin, pelo Painel. */
+export async function hardDeleteLoad(id: string): Promise<void> {
+  const { error } = await supabase.rpc("hard_delete_load", { p_load_id: id });
+  if (error) throw error;
+}
