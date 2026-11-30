@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Plus, Trash2 } from "lucide-react";
+import { ptBR } from "date-fns/locale";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fmtNum, isValidPlate, normalizePlate, palletsFor, todayISO } from "@/lib/cargo";
 import { fetchCatalog, fetchClients, importLoads } from "@/lib/cargo-api";
 
@@ -13,6 +16,10 @@ type Row = { code: string; boxes: string };
 
 /** Origem de toda carga importada neste app: centro de Bauru. */
 const ORIGIN = "B0AC";
+
+const toISODia = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const fromISODia = (iso: string) => new Date(iso + "T12:00");
+const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** MB (franquia): Remessa imports without DT; products typed by boxes. Faturamento fills the DT later. */
 export function ImportMBDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -25,6 +32,7 @@ export function ImportMBDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const [form, setForm] = useState(empty);
   const [rows, setRows] = useState<Row[]>([{ code: "", boxes: "" }]);
   const [saving, setSaving] = useState(false);
+  const [dataAberta, setDataAberta] = useState(false);
   /** Destino escolhido no select (cliente do cadastro). */
   const destino = clientes.find((c) => c.name === form.destination);
 
@@ -37,9 +45,9 @@ export function ImportMBDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const totalPallets = Math.round(lines.reduce((s, l) => s + l.pallets, 0) * 100) / 100;
 
   const save = async (): Promise<void> => {
-    if (!form.load_number || !form.plate) { toast.error("Informe carga e placa"); return; }
+    if (!form.load_number || !form.plate) { toast.error("Por favor, informe a carga e placa"); return; }
     const valid = lines.filter((l) => l.product && l.boxes > 0);
-    if (!valid.length) { toast.error("Informe ao menos um produto com caixas"); return; }
+    if (!valid.length) { toast.error("Por favor, informe a quantidade de caixas"); return; }
     setSaving(true);
     try {
       const { inserted, skipped } = await importLoads([{
@@ -53,9 +61,9 @@ export function ImportMBDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         products: valid.map((l) => ({ code: l.product!.code, description: l.product!.short_name || l.product!.description, boxes: l.boxes })),
         warnings: isValidPlate(form.plate) ? [] : [`Placa fora do padrão: ${normalizePlate(form.plate)}`],
       }], "MB", "remessa");
-      if (skipped.length) toast.warning(`Carga ${form.load_number} já existe nesta data`);
+      if (skipped.length) toast.warning(`Por favor verificar, carga ${form.load_number} já existe nesta data!`);
       if (inserted) {
-        toast.success("Carga MB importada — o Faturamento informa o DT");
+        toast.success("1 carga(s) confirmada(s)");
         qc.invalidateQueries({ queryKey: ["loads"] });
         setForm(empty); setRows([{ code: "", boxes: "" }]); onOpenChange(false);
       }
@@ -71,14 +79,59 @@ export function ImportMBDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle className="font-display text-2xl">Importar carga MB</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {([["load_number", "Nº Carga"], ["plate", "Placa"], ["carrier", "Transportadora"], ["load_date", "Data"]] as const).map(([k, l]) => (
+          {([["load_number", "Nº Carga"], ["plate", "Placa"], ["carrier", "Transportadora"]] as const).map(([k, l]) => (
             <div key={k} className="space-y-1">
               <Label htmlFor={`mb-${k}`}>
                 {l}{(k === "load_number" || k === "plate") && <span className="text-destructive"> *</span>}
               </Label>
-              <Input id={`mb-${k}`} type={k === "load_date" ? "date" : "text"} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+              <Input id={`mb-${k}`} type="text" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
             </div>
           ))}
+          <div className="space-y-1">
+            <Label htmlFor="mb-load_date">Data</Label>
+            <Popover open={dataAberta} onOpenChange={setDataAberta}>
+              <PopoverTrigger asChild>
+                <Button id="mb-load_date" variant="outline" className="h-9 w-full justify-start text-sm font-normal">
+                  <CalendarDays className="mr-2 h-4 w-4" />
+                  {form.load_date ? br(form.load_date) : "Selecione a data"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-auto max-w-[calc(100vw-1.5rem)] p-0"
+                align="start"
+                sideOffset={6}
+                collisionPadding={12}
+              >
+                <Calendar
+                  mode="single"
+                  locale={ptBR}
+                  showOutsideDays={false}
+                  selected={form.load_date ? fromISODia(form.load_date) : undefined}
+                  onSelect={(d) => {
+                    if (!d) return;
+                    setForm({ ...form, load_date: toISODia(d) });
+                    setDataAberta(false);
+                  }}
+                />
+                <div className="flex items-center justify-between gap-2 border-t p-2 text-xs">
+                  <span className="text-muted-foreground">
+                    {form.load_date ? br(form.load_date) : "Nenhuma data"}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 text-xs"
+                    onClick={() => {
+                      setForm({ ...form, load_date: todayISO() });
+                      setDataAberta(false);
+                    }}
+                  >
+                    Hoje
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
           <div className="space-y-1">
             <Label htmlFor="mb-destination">Destino <span className="text-destructive">*</span></Label>
             <select

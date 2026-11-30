@@ -126,7 +126,7 @@ export function LoadTile({
                   onClick={(e) => {
                     e.stopPropagation();
                     void navigator.clipboard.writeText(sapClipboard(sap, boxes));
-                    toast.success(`${sap} · ${fmtNum(boxes)} cx copiado`, { duration: 1200 });
+                    toast.success(`${sap} · ${fmtNum(boxes)} cx(s) copiado com sucesso`, { duration: 1200 });
                   }}
                   className="rounded bg-background/70 px-1.5 py-0.5 font-mono font-semibold ring-1 ring-current/20 hover:bg-background"
                 >

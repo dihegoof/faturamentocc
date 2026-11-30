@@ -220,12 +220,9 @@ function Faturamento() {
 
   const registerExit = (l: CargoLoad) => {
     update(l, { has_exit: true }, "Saída registrada", "faturamento").catch((e: Error) => toast.error(e.message));
-    toast.success(`${l.plate ?? `Carga ${l.load_number}`}: saída registrada`);
+    toast.success(`${l.plate ?? `Carga ${l.load_number}`}: saída registrada com sucesso`);
   };
-  /**
-   * `inDayList` diz se o card está na lista do dia. O caminhão (registrar
-   * saída) e o checkbox de CT-e só aparecem lá — no histórico não fazem sentido.
-   */
+  
   const tile = (l: CargoLoad, inDayList = false) => {
     /** Alguém com a carga aberta, ou carga da agenda ainda não liberada. */
     const locked = !!locks[l.id] || isAgendaLocked(l) || isFutureLoad(l, today);
@@ -270,7 +267,7 @@ function Faturamento() {
   const exportLiquidacao = (): void => {
     const done = todays.filter((l) => l.status === "finalizada" && l.has_exit !== false);
     if (!done.length) {
-      toast.info("Nenhuma carga finalizada com saída hoje");
+      toast.info("Nenhuma carga finalizada com saída na data de hoje");
       return;
     }
     downloadCSV(`liquidacao_${today}.csv`, done.map((l) => ({
@@ -340,7 +337,7 @@ function Faturamento() {
                 type="button"
                 onClick={() => setPendingOpen(true)}
                 aria-label={`Pendências da virada: ${visiblePendings.length}`}
-                title="Pendências da virada: verificar"
+                title="Pendências: verificar"
                 className="relative grid h-8 w-8 place-items-center rounded-md border border-destructive bg-destructive/10 text-destructive transition hover:bg-destructive/20"
               >
                 <AlertTriangle className="h-4 w-4" />
@@ -441,12 +438,12 @@ function Faturamento() {
         <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl text-destructive">
-              Pendências da virada {visiblePendings.length > 0 && `(${visiblePendings.length})`}
+              Pendências {visiblePendings.length > 0 && `(${visiblePendings.length})`}
             </DialogTitle>
           </DialogHeader>
 
           <p className="text-sm text-muted-foreground">
-            Cargas que viraram o dia sem finalizar. Confira o que aconteceu e finalize.
+            Cargas pendentes de finalização, por favor verificar:
           </p>
 
           {visiblePendings.length === 0 ? (
@@ -590,7 +587,7 @@ function DtSwapDialog({
         "faturamento",
         `${swap.oldDt || "—"} → ${swap.newDt}`,
       );
-      toast.success(`DT alterado: ${swap.oldDt || "—"} → ${swap.newDt}`);
+      toast.success(`Transporte alterado com sucesso de ${swap.oldDt || "—"} para ${swap.newDt}`);
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
@@ -602,7 +599,7 @@ function DtSwapDialog({
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(`Assunto: ${subject}\n\n${body}`);
-      toast.success("Mensagem copiada");
+      toast.success("Mensagem copiada com sucesso");
     } catch {
       toast.error("Não foi possível copiar");
     }

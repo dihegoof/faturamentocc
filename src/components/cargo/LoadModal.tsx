@@ -479,7 +479,7 @@ function Correctable({
       "faturamento",
       `${load[field] || "—"} → ${next}`,
     ).then(
-      () => toast.success(`${label} corrigido`),
+      () => toast.success(`${label} corrigido com sucesso`),
       (e: Error) => toast.error(e.message),
     );
   };
@@ -588,7 +588,7 @@ function PillInput({
                 aria-label={`Copiar ${it}`}
                 onClick={() => {
                   void navigator.clipboard.writeText(it);
-                  toast.success(`${it} copiado`, { duration: 1200 });
+                  toast.success(`${it} copiado com sucesso`, { duration: 1200 });
                 }}
                 className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -655,7 +655,7 @@ function OrdersSection({ load }: { load: CargoLoad }) {
         onSave={save("pallet_order", "Ordem palete")}
         copyable
       />
-      <PillInput label="Notas (NF)" value={load.invoice_numbers} onSave={save("invoice_numbers", "Notas")} />
+      <PillInput label="Notas fiscais" value={load.invoice_numbers} onSave={save("invoice_numbers", "Notas")} />
     </section>
   );
 }
@@ -683,7 +683,7 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
     const hasProductOrder = Boolean(load.product_order?.trim());
     const hasPalletOrder = Boolean(load.pallet_order?.trim());
     if (hasProductOrder && hasPalletOrder) return true;
-    toast.error("Para alterar o status de Pendente, informe a Ordem produto e a Ordem palete.");
+    toast.error("A carga precisa conter dados relevantes para ter status alterados");
     return false;
   };
 
@@ -704,7 +704,7 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
     if (c === "pendente") return;
     if (!canLeavePending()) return;
     if (isLockedFinal(c)) {
-      toast.error("Carga finalizada não pode voltar para outro status!");
+      toast.error("Carga finalizada não pode ter retorno de estágio");
       return;
     }
     if (c === current && c !== "corte") return;
@@ -740,7 +740,7 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
             type="button"
             onClick={() => {
               if (isLockedFinal(c.key)) {
-                toast.error("Carga finalizada não pode voltar para outro status.");
+                toast.error("Carga finalizada não pode ter retorno de estágio");
                 return;
               }
               if (c.key === "corte") {
@@ -823,7 +823,7 @@ function DeleteDialog({
     setBusy(true);
     try {
       await softDeleteLoad(load.id, "faturamento", reason.trim() || undefined);
-      toast.success(`Carga ${load.load_number} excluída`);
+      toast.success(`Carga ${load.load_number} excluída com sucesso`);
       onDone();
     } catch (e) {
       toast.error((e as Error).message);
@@ -851,7 +851,6 @@ function DeleteDialog({
             id="del-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Ex: carga duplicada"
             className="h-9"
           />
         </div>

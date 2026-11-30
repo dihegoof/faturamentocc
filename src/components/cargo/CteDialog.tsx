@@ -68,7 +68,7 @@ export function CteDialog({
     Promise.all(
       list.map((l) => update(l, { cte_requested_at: now }, "CT-e manual solicitado", "faturamento", email.subject)),
     ).catch((e: Error) => toast.error(e.message));
-    toast.success("Solicitação registrada");
+    toast.success("Solicitação registrada com sucesso");
     onClose();
   };
 
@@ -119,7 +119,7 @@ export function CteDialog({
             variant="outline"
             onClick={() => {
               void navigator.clipboard.writeText(email.body);
-              toast.success("Mensagem copiada");
+              toast.success("Mensagem copiada com sucesso");
             }}
           >
             <Copy className="h-4 w-4" /> Copiar mensagem

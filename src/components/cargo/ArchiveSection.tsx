@@ -28,7 +28,7 @@ export function ArchiveSection() {
   const archive = useMutation({
     mutationFn: ({ start, end }: { start: string; end: string }) => archivePeriod(start, end),
     onSuccess: () => {
-      toast.success("Período exportado para o arquivo morto");
+      toast.success("Arquivo morto gerado com sucesso");
       qc.invalidateQueries({ queryKey: ["archive-exports"] });
       qc.invalidateQueries({ queryKey: ["pending-archive"] });
     },
@@ -46,7 +46,7 @@ export function ArchiveSection() {
 
   const exportAllPending = () => {
     if (!pending.length) {
-      toast.info("Nada passou dos 6 meses ainda");
+      toast.info("Tempo de histórico menor que o esperado");
       return;
     }
     const first = pending[0]!.first_date;

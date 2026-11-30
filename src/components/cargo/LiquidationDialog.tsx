@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download } from "lucide-react";
+import { CalendarDays, Download } from "lucide-react";
+import type { DateRange } from "react-day-picker";
+import { ptBR } from "date-fns/locale";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   downloadCSV,
   filterLiquidation,
   liquidationLabel,
-  pendingLiquidation,
   type CargoLoad,
   type LiquidationCriteria,
 } from "@/lib/cargo";
@@ -17,10 +20,10 @@ import { registerLiquidationExport } from "@/lib/cargo-api";
 
 type Modo = "pendentes" | "periodo" | "criterio";
 
-/**
- * Liquidação em lote. O arquivo exportado cria uma pendência que só o
- * autor pode confirmar — a confirmação vale para todos os DTs do arquivo.
- */
+const toISODia = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const fromISODia = (iso: string) => new Date(iso + "T12:00");
+const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
 export function LiquidationDialog({
   open,
   onOpenChange,
@@ -37,20 +40,35 @@ export function LiquidationDialog({
   const [modo, setModo] = useState<Modo>("pendentes");
   const [from, setFrom] = useState(initialDate ?? "");
   const [to, setTo] = useState(initialDate ?? "");
+  const [periodoAberto, setPeriodoAberto] = useState(false);
   const [productCode, setProductCode] = useState("");
   const [usuario, setUsuario] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const faixa: DateRange | undefined = from
+    ? { from: fromISODia(from), to: to ? fromISODia(to) : undefined }
+    : undefined;
+
   const criterios: LiquidationCriteria = useMemo(() => {
-    if (modo === "periodo") return { from: from || undefined, to: to || undefined };
-    if (modo === "criterio") {
+    if (modo === "periodo") {
       return {
-        from: from || undefined,
-        to: to || undefined,
-        productCode: productCode.trim() || undefined,
-        user: usuario.trim() || undefined,
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
       };
     }
+
+    if (modo === "criterio") {
+      const codigo = productCode.trim();
+      const nomeUsuario = usuario.trim();
+
+      return {
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+        ...(codigo ? { productCode: codigo } : {}),
+        ...(nomeUsuario ? { user: nomeUsuario } : {}),
+      };
+    }
+
     return {};
   }, [modo, from, to, productCode, usuario]);
 
@@ -97,7 +115,7 @@ export function LiquidationDialog({
       });
 
       toast.success(
-        `${elegiveis.length} DT(s) exportado(s) — confirme a liquidação para concluir`,
+        `${elegiveis.length} transporte(s) exportado(s), confirme a liquidação`,
       );
       onOpenChange(false);
     } catch (e) {
@@ -122,22 +140,64 @@ export function LiquidationDialog({
               onChange={(e) => setModo(e.target.value as Modo)}
               className="h-9 w-full rounded-md border bg-background px-2 text-sm"
             >
-              <option value="pendentes">Todos os DTs pendentes de liquidação</option>
-              <option value="periodo">DTs pendentes de um período específico</option>
-              <option value="criterio">DTs pendentes por critério</option>
+              <option value="pendentes">Todos transportes pendentes de liquidação</option>
+              <option value="periodo">Transportes de um período específico</option>
+              <option value="criterio">Transportes com critério</option>
             </select>
           </div>
 
           {modo !== "pendentes" && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label className="text-xs">De</Label>
-                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Até</Label>
-                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9" />
-              </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Período</Label>
+              <Popover open={periodoAberto} onOpenChange={setPeriodoAberto}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="h-9 w-full justify-start text-sm font-normal">
+                    <CalendarDays className="mr-2 h-4 w-4" />
+                    {from
+                      ? `${br(from)}${to && to !== from ? ` até ${br(to)}` : ""}`
+                      : "Data início e fim"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-auto max-w-[calc(100vw-1.5rem)] p-0"
+                  align="start"
+                  sideOffset={6}
+                  collisionPadding={12}
+                >
+                  <Calendar
+                    mode="range"
+                    locale={ptBR}
+                    numberOfMonths={2}
+                    showOutsideDays={false}
+                    selected={faixa}
+                    onSelect={(r) => {
+                      const ini = r?.from ? toISODia(r.from) : "";
+                      const fim = r?.to ? toISODia(r.to) : ini;
+                      setFrom(ini);
+                      setTo(fim);
+                      if (r?.from && r?.to) setPeriodoAberto(false);
+                    }}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs">
+                    <span className="text-muted-foreground">
+                      {from
+                        ? `${br(from)}${to && to !== from ? ` até ${br(to)}` : ""}`
+                        : "Selecione uma data ou intervalo"}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs"
+                      onClick={() => {
+                        setFrom("");
+                        setTo("");
+                      }}
+                    >
+                      Limpar
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           )}
 
@@ -167,7 +227,7 @@ export function LiquidationDialog({
           <div className="rounded-md border bg-muted/40 p-3 text-sm">
             <strong>{elegiveis.length}</strong> DT(s) pendente(s) · {totalPlt} pallets
             <span className="block text-xs text-muted-foreground">
-              {liquidationLabel(criterios)} — só entram cargas finalizadas com saída.
+              {liquidationLabel(criterios)}
             </span>
           </div>
         </div>

@@ -62,7 +62,7 @@ export function AgendaImportDialog({
       setFileName(f.name);
       const rows = await readAgendaSheet(await f.arrayBuffer());
       if (!rows.length) {
-        toast.error('A aba "Programação" não foi encontrada neste arquivo');
+        toast.error('O arquivo inserido é inválido');
         return;
       }
       const parsed = parseAgenda(rows);

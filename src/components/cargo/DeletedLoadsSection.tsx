@@ -89,7 +89,7 @@ export function DeletedLoadsSection() {
   const restore = useMutation({
     mutationFn: (id: string) => restoreLoad(id),
     onSuccess: () => {
-      toast.success("Carga restaurada");
+      toast.success("Carga restaurada com sucesso");
       qc.invalidateQueries({ queryKey: ["deleted-loads"] });
       qc.invalidateQueries({ queryKey: ["loads"] });
     },
@@ -99,7 +99,7 @@ export function DeletedLoadsSection() {
   const hardDelete = useMutation({
     mutationFn: (id: string) => hardDeleteLoad(id),
     onSuccess: () => {
-      toast.success(`Carga ${del?.load_number ?? ""} excluída do banco`);
+      toast.success(`Carga ${del?.load_number ?? ""} excluída do banco com sucesso`);
       cancelDelete();
       qc.invalidateQueries({ queryKey: ["deleted-loads"] });
       qc.invalidateQueries({ queryKey: ["loads"] });

@@ -26,7 +26,7 @@ export function CopyValue({
       onClick={(e) => {
         e.stopPropagation();
         void navigator.clipboard.writeText(copyText ?? text);
-        toast.success(`${label ?? "Valor"} copiado`, { duration: 1200 });
+        toast.success(`${label ?? "Valor"} copiado com sucesso`, { duration: 1200 });
       }}
       className={cn(
         "group inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-left transition-colors",

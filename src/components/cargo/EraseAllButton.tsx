@@ -17,7 +17,7 @@ export function EraseAllButton() {
     setBusy(true);
     try {
       const { deleted } = await eraseAllLoads();
-      toast.success(`${deleted} carga(s) apagada(s)`);
+      toast.success(`${deleted} carga(s) apagada(s) com sucesso`);
       qc.invalidateQueries();
     } catch (e) {
       toast.error((e as Error).message);

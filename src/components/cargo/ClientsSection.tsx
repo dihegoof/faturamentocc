@@ -41,7 +41,7 @@ export function ClientsSection() {
     if (!confirm(`Remover o cliente ${c.name}?`)) return;
     try {
       await deleteClient(c.id);
-      toast.success("Cliente removido");
+      toast.success("Cliente removido com sucesso");
       await refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -180,7 +180,7 @@ function ClientDialog({
     const value = (k: string) => form[k]?.trim() || null;
     const name = value("name");
     if (!name) {
-      toast.error("Informe o nome do cliente.");
+      toast.error("Por favor, informe o nome do cliente");
       return;
     }
     setBusy(true);
@@ -197,7 +197,7 @@ function ClientDialog({
         },
         client?.id,
       );
-      toast.success(client ? "Cliente atualizado" : "Cliente cadastrado");
+      toast.success(client ? "Cliente atualizado" : "Cliente cadastrado" + "com sucesso");
       onSaved();
     } catch (err) {
       toast.error((err as Error).message);

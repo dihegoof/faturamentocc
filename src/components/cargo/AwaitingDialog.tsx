@@ -60,8 +60,8 @@ export function AwaitingDialog({
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground">
-          Cargas que o Faturamento subiu e a Remessa ainda não importou. Elas ficam bloqueadas
-          até a sincronia — nada aqui pode ser alterado.
+          Cargas futuras incluidas a partir de uma agenda de programação, nenhum dado poderá ser
+          alterado nesse estágio!
         </p>
 
         {ordenadas.length === 0 ? (

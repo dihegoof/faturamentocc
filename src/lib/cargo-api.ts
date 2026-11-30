@@ -174,29 +174,6 @@ export async function updateLoad(
   ).catch(() => undefined);
 }
 
-/**
- * Importa as cargas da Remessa.
- *
- * REGRA: os produtos gravados na carga são SEMPRE os do texto importado pela Remessa.
- * A agenda é só referência: quando a Remessa traz produto diferente do previsto,
- * gera um aviso, mas não acrescenta nem mantém o produto previsto.
- *
- * Com o agenda_sync LIGADO, a carga pode já ter sido criada pela agenda
- * (source "agenda", status "pendente_remessa"). Ela é casada pelo DT e
- * VINCULADA: recebe placa e transportadora, passa para "pendente" e
- * tem os produtos substituídos pelos da Remessa.
- *
- * Os produtos previstos são apagados e a exclusão é CONFERIDA: se o banco não
- * remover as linhas, a carga não é vinculada e o aviso informa o motivo.
- *
- * As caixas são RECALCULADAS com base nos pallets importados
- * (pallets × caixas por pallet do cadastro): se divergirem, o valor calculado
- * é gravado e a diferença vira aviso.
- *
- * CONFERÊNCIA CÓDIGO x DESCRIÇÃO: se o código da Remessa aponta para um produto
- * do cadastro cujo volume ou tipo de gás não bate com a descrição enviada, gera
- * aviso (e sugere o código certo, quando houver um único candidato).
- */
 export async function importLoads(loads: ParsedLoad[], source: string, profile: Profile = "remessa") {
   let inserted = 0;
   let linked = 0;
@@ -602,7 +579,7 @@ export async function removerCargaTeste(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Pendências da virada: cargas que viraram o dia sem finalizar. Alimenta a placa de atenção. */
+
 export async function fetchPendenciasVirada(): Promise<CargoLoad[]> {
   const { data, error } = await supabase
     .from("cargo_loads")
@@ -703,11 +680,6 @@ export async function fetchAgendaImports(limit = 30) {
   return data;
 }
 
-/**
- * Sobe a agenda do Faturamento. Cria as cargas que ainda não existem, com
- * status 'pendente_remessa' (bloqueadas até a Remessa confirmar).
- * Nada é sobrescrito: carga que já existe é apenas contada.
- */
 export async function importAgenda(
   loads: ParsedAgenda[],
   opts: {

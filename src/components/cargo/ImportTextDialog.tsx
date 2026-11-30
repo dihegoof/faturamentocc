@@ -99,7 +99,7 @@ const existing = new Set(
         }));
         const mail = buildImportEmail(paraEmail);
         if (!to.length) {
-          toast.warning("Nenhum e-mail do Faturamento marcado com \"imp\" — cadastre no Painel.");
+          toast.warning("Reportar ao admistrador pois os endereços de email do faturamento não foi encontrado");
         } else {
           window.location.href = mailtoHref(to, cc, mail.subject, mail.body);
         }
@@ -120,17 +120,17 @@ const existing = new Set(
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Importar cargas (colar e-mail / planilha)
+            Importar cargas
           </DialogTitle>
         </DialogHeader>
         {!review ? (
           <>
-            <p className="text-sm text-muted-foreground">Insira as cargas — cole as linhas da planilha.</p>
+            <p className="text-sm text-muted-foreground">Insira as linhas de cargas para importação</p>
             <Textarea
               rows={12}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Insira as cargas…"
+              placeholder="Digite nesse campo..."
               className="font-mono text-xs"
             />
             <DialogFooter>

@@ -19,7 +19,7 @@ export function AgendaSyncToggle({ me }: { me?: string }) {
   const toggle = useMutation({
     mutationFn: (v: { key: string; value: string }) => setSetting(v.key, v.value, me),
     onSuccess: () => {
-      toast.success("Configuração atualizada");
+      toast.success("Configuração atualizada com sucesso");
       qc.invalidateQueries({ queryKey: ["app-settings"] });
     },
     onError: (e: Error) => toast.error(e.message),

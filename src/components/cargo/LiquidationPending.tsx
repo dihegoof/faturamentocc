@@ -20,7 +20,7 @@ export function LiquidationPending({ user }: { user: string }) {
   const confirmar = useMutation({
     mutationFn: (id: string) => confirmLiquidation(id, user),
     onSuccess: (n) => {
-      toast.success(`${n} carga(s) liquidada(s)`);
+      toast.success(`${n} carga(s) liquidada(s) com sucesso`);
       qc.invalidateQueries({ queryKey: ["liquidation-pendings"] });
       qc.invalidateQueries({ queryKey: ["loads"] });
     },

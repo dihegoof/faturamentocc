@@ -35,7 +35,7 @@ export function UsersSection() {
   async function toggleActive(u: AppUser) {
     try {
       await update({ data: { id: u.id, active: !u.active } });
-      toast.success(u.active ? "Usuário desativado" : "Usuário ativado");
+      toast.success(u.active ? "Usuário desativado" : "Usuário ativado") + " com sucesso";
       await refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -171,19 +171,19 @@ function UserDialog({
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!displayName.trim()) {
-      toast.error("Informe o nome.");
+      toast.error("Por favor, informe um nome");
       return;
     }
     setBusy(true);
     try {
       if (user) {
         await update({ data: { id: user.id, display_name: displayName.trim(), role: profile } });
-        toast.success("Usuário atualizado");
+        toast.success("Usuário atualizado com sucesso");
       } else {
         await create({
           data: { email: email.trim(), password, display_name: displayName.trim(), role: profile },
         });
-        toast.success("Usuário criado — já pode entrar com e-mail e senha");
+        toast.success("Usuário criado, liberado para autenticação");
       }
       onSaved();
     } catch (err) {

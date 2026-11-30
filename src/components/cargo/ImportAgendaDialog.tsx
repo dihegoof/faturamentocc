@@ -147,7 +147,7 @@ export function ImportAgendaDialog({
       }
 
       toast.success(
-        `${confirmed} carga(s) confirmada(s) na agenda · ${created} criada(s) fora da agenda`,
+        `${confirmed} carga(s) confirmada(s), · ${created} criada(s) fora da agenda`,
       );
       qc.invalidateQueries({ queryKey: ["loads"] });
       setText("");

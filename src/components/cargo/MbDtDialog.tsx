@@ -33,13 +33,13 @@ export function MbDtDialog({
     if (!load) return;
     const limpo = dt.replace(/\D/g, "");
     if (!limpo) {
-      toast.error("Informe o DT da carga");
+      toast.error("Por favor, infomar transporte da carga");
       return;
     }
     setBusy(true);
     try {
       await setMbDt(load.id, limpo, user);
-      toast.success(`DT ${limpo} informado na carga ${load.load_number}`);
+      toast.success(`Transporte ${limpo} já foi informado para carga ${load.load_number}`);
       qc.invalidateQueries({ queryKey: ["loads"] });
       qc.invalidateQueries({ queryKey: ["load-detail", load.id] });
       setDt("");

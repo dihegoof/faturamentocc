@@ -41,7 +41,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string }) {
     try {
       const rows = await readAgendaSheet(await f.arrayBuffer());
       if (!rows.length) {
-        toast.error('A aba "Programação" não foi encontrada neste arquivo');
+        toast.error('O arquivo inserido não é válido');
         return;
       }
       const { loads, errors } = parseAgenda(rows);
