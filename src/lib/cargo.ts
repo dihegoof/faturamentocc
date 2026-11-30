@@ -457,6 +457,7 @@ export function downloadCSV(name: string, rows: Record<string, unknown>[]) {
 }
 
 /** CT-e manual e-mail. Several loads of the same carrier share one e-mail. */
+/** CT-e manual e-mail. Several loads of the same carrier share one e-mail. */
 export function buildCteEmail(
   loads: Pick<CargoLoad, "dt" | "plate" | "carrier">[],
   greeting = new Date().getHours() < 12 ? "Bom dia" : "Boa tarde",
@@ -464,11 +465,17 @@ export function buildCteEmail(
   const carrier = loads[0]?.carrier?.trim() || "—";
   const plates = loads.map((l) => normalizePlate(l.plate ?? "") || "—");
   const subject = `Emissão CTe manual - ${carrier.toUpperCase()}  ${plates.join(", ")}`;
-  const data = loads.map((l, i) => `DT: ${l.dt ?? "—"}\nPlaca: ${plates[i]}`).join("\n\n");
+  const multi = loads.length > 1;
+  const data = loads
+    .map((l, i) => {
+      const n = multi ? ` ${i + 1}` : "";
+      return `DT${n}: ${l.dt ?? "—"}\nPlaca${n}: ${plates[i]}`;
+    })
+    .join("\n\n");
   const body = [
     `${greeting},`,
     "",
-    `Por gentileza nos apoiar com o desacordo do transporte abaixo para que a ${carrier} siga com a emissão do CT-e manual, segue dados abaixo:`,
+    `Por gentileza nos apoiar com o desacordo ${multi ? "dos transportes" : "do transporte"} abaixo para que a ${carrier} siga com a emissão do CT-e manual, segue dados abaixo:`,
     "",
     data,
     "",
@@ -642,29 +649,53 @@ export function mailtoHref(to: string[], cc: string[], subject: string, body: st
   return `mailto:${dest}?cc=${q(cc.filter(Boolean).join(";"))}&subject=${q(subject)}&body=${q(body)}`;
 }
 
-/** E-mail da troca de DT: transportadora no Para, Torre e conferentes em Cópia. */
+
+/** E-mail da troca de DT. Menções: transportadora escolhida no modal; Torre e Abastecimento = primeiro contato do grupo. */
 export function buildDtSwapEmail({
-  oldDt, newDt, plate, carrier, mdfe, motivo, nfs, mention,
+  oldDt,
+  newDt,
+  plate,
+  carrier,
+  cteAuto,
+  motivo,
+  nfs,
+  mencaoTransportadora,
+  mencaoTorre,
+  mencaoAbastecimento,
+  greeting = new Date().getHours() < 12 ? "Bom dia" : "Boa tarde",
 }: {
-  oldDt: string; newDt: string; plate: string | null; carrier: string | null;
-  mdfe: boolean; motivo: string; nfs: string; mention: string;
+  oldDt: string;
+  newDt: string;
+  plate: string | null;
+  carrier: string | null;
+  cteAuto: boolean;
+  motivo: string;
+  nfs: string;
+  mencaoTransportadora: string;
+  mencaoTorre: string;
+  mencaoAbastecimento: string;
+  greeting?: string;
 }) {
   const p = normalizePlate(plate ?? "") || "—";
-  const subject = `Troca de DT - ${(carrier ?? "—").toUpperCase()} ${p}`;
+  const transp = (carrier ?? "—").trim().toUpperCase();
+  const subject = `Troca de DT - ${transp} - ${p} | ${oldDt || "—"}`;
   const body = [
-    "Bom dia,",
+    `${greeting},`,
     "",
-    `Segue a troca de DT abaixo para ${carrier || "a transportadora"}${mention ? ` (${mention})` : ""}:`,
+    "Por gentileza,",
     "",
-    `Placa: ${p}`,
-    `DT anterior: ${oldDt || "—"}`,
-    `DT novo: ${newDt}`,
-    `Notas fiscais: ${nfs || "—"}`,
-    `MDF-e: ${mdfe ? "Sim" : "Não"}`,
-    motivo ? `Motivo: ${motivo}` : "",
+    cteAuto
+      ? "<" +`${mencaoTransportadora}>, poderia checar a existência de MDF-e para esse transporte? Caso tenha, cancelar para darmos sequência!`
+      : "<" +`${mencaoTransportadora}>, cancelar CT-e para seguirmos com a alteração!`,
+    cteAuto
+      ? "<" +`${mencaoTorre}>, nos apoiar com o cancelamento do CT-e troca de transporte devido ${motivo}.`
+      : "<" +`${mencaoTorre}>, nos apoiar com a troca de transporte devido ${motivo}.`,
     "",
-    "Por gentileza confirmar o recebimento.",
-  ].filter((x) => x !== "").join("\n");
+     "<" + `${mencaoAbastecimento}>, desconsiderar NF's ${nfs || "—"}, estas serão canceladas.`,
+    "",
+    `Transporte antigo: ${oldDt || "—"}`,
+    `Transporte novo: ${newDt}`,
+  ].join("\n");
   return { subject, body };
 }
 
@@ -904,4 +935,18 @@ export function sortByStatusOrder<
   T extends Pick<CargoLoad, "status" | "has_exit"> & { liquidated_at?: string | null },
 >(loads: T[]): T[] {
   return [...loads].sort((a, b) => statusOrderRank(a) - statusOrderRank(b));
+}
+
+/** Retorna o maior volume de paletes já levado pela placa, se a carga atual passar dele; senão null. */
+export function excedePaletesHistorico(
+  pallets: number | null | undefined,
+  historico: { load_date: string; load_number: string; pallets: number }[],
+  atual: { load_date: string; load_number: string },
+): number | null {
+  const outras = historico.filter(
+    (h) => !(h.load_date === atual.load_date && h.load_number === atual.load_number),
+  );
+  if (!outras.length) return null;
+  const max = Math.max(...outras.map((h) => Number(h.pallets ?? 0)));
+  return Number(pallets ?? 0) > max ? max : null;
 }

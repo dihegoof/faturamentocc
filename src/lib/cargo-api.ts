@@ -177,18 +177,31 @@ export async function updateLoad(
 /**
  * Importa as cargas da Remessa.
  *
+ * REGRA: os produtos gravados na carga são SEMPRE os do texto importado pela Remessa.
+ * A agenda é só referência: quando a Remessa traz produto diferente do previsto,
+ * gera um aviso, mas não acrescenta nem mantém o produto previsto.
+ *
  * Com o agenda_sync LIGADO, a carga pode já ter sido criada pela agenda
  * (source "agenda", status "pendente_remessa"). Ela é casada pelo DT e
- * VINCULADA: recebe placa e transportadora e passa para "pendente".
+ * VINCULADA: recebe placa e transportadora, passa para "pendente" e
+ * tem os produtos substituídos pelos da Remessa.
  *
- * As caixas da agenda são RECALCULADAS com base nos pallets que a Remessa
- * importou (pallets × caixas por pallet): se divergirem, o valor calculado
- * sobrescreve o da agenda e a diferença vira aviso.
+ * Os produtos previstos são apagados e a exclusão é CONFERIDA: se o banco não
+ * remover as linhas, a carga não é vinculada e o aviso informa o motivo.
+ *
+ * As caixas são RECALCULADAS com base nos pallets importados
+ * (pallets × caixas por pallet do cadastro): se divergirem, o valor calculado
+ * é gravado e a diferença vira aviso.
+ *
+ * CONFERÊNCIA CÓDIGO x DESCRIÇÃO: se o código da Remessa aponta para um produto
+ * do cadastro cujo volume ou tipo de gás não bate com a descrição enviada, gera
+ * aviso (e sugere o código certo, quando houver um único candidato).
  */
 export async function importLoads(loads: ParsedLoad[], source: string, profile: Profile = "remessa") {
   let inserted = 0;
   let linked = 0;
   const skipped: string[] = [];
+  const bloqueadas: string[] = [];
   const warnings: string[] = [];
 
   const agendaOn = await agendaSyncOn().catch(() => false);
@@ -203,7 +216,103 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
     return per > 0 && pallets > 0 ? Math.round(pallets * per) : boxes;
   };
 
+  type LinhaRemessa = ParsedLoad["products"][number];
+
+  /** Remove cópias idênticas e soma linhas diferentes do mesmo produto. */
+  const consolidarProdutos = (linhas: LinhaRemessa[]): LinhaRemessa[] => {
+    const unicas = new Map<string, LinhaRemessa>();
+    for (const p of linhas) {
+      const assinatura = JSON.stringify([
+        norm(p.code),
+        norm(p.description),
+        Number(p.boxes ?? 0),
+        Number(p.pallets ?? 0),
+      ]);
+      if (!unicas.has(assinatura)) unicas.set(assinatura, p);
+    }
+
+    const porCodigo = new Map<string, LinhaRemessa>();
+    for (const p of unicas.values()) {
+      const chave = norm(p.code) || norm(p.description);
+      const anterior = porCodigo.get(chave);
+      if (!anterior) {
+        porCodigo.set(chave, p);
+      } else {
+        porCodigo.set(chave, {
+          ...anterior,
+          boxes: Number(anterior.boxes ?? 0) + Number(p.boxes ?? 0),
+          pallets: Number(anterior.pallets ?? 0) + Number(p.pallets ?? 0),
+        });
+      }
+    }
+    return [...porCodigo.values()];
+  };
+
+  /** Lê volume (em ml) e tipo de gás (CG = com gás, SG = sem gás) de uma descrição. */
+  const infoDescricao = (desc: string | null | undefined) => {
+    const d = (desc ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase();
+    let ml: number | null = null;
+    const litros = d.match(/(\d+)(?:[.,](\d+))?\s*L\b/);
+    if (litros) {
+      ml = Math.round(parseFloat(`${litros[1]}.${litros[2] ?? "0"}`) * 1000);
+    } else {
+      const mililitros = d.match(/\b(\d{2,4})\s*ML\b/);
+      if (mililitros) ml = Number(mililitros[1]);
+      else {
+        const bruto = d.match(/\b(\d{3,4})\b/);
+        if (bruto) ml = Number(bruto[1]);
+      }
+    }
+    let gas: "CG" | "SG" | null = null;
+    if (/\bSG\b|SEM\s*G|S\/G/.test(d)) gas = "SG";
+    else if (/\bCG\b|COM\s*G/.test(d)) gas = "CG";
+    return { ml, gas };
+  };
+
+  /** Dois produtos são compatíveis se volume e gás não divergem (ignorando o que não se sabe). */
+  const compativel = (a: ReturnType<typeof infoDescricao>, b: ReturnType<typeof infoDescricao>) => {
+    const volOk = a.ml == null || b.ml == null || a.ml === b.ml;
+    const gasOk = a.gas == null || b.gas == null || a.gas === b.gas;
+    return volOk && gasOk;
+  };
+
+  /** Confere cada código da Remessa contra a descrição enviada e gera aviso se não bater. */
+  const conferirCodigos = (numeroCarga: string, linhas: LinhaRemessa[]): string[] => {
+    const erros: string[] = [];
+    for (const p of linhas) {
+      const cadastro = catalog.find((x) => norm(x.code) === norm(p.code));
+      if (!cadastro) continue;
+      const enviado = infoDescricao(p.description);
+      const doCadastro = infoDescricao(cadastro.description);
+      if (compativel(enviado, doCadastro)) continue;
+
+      const candidatos = catalog.filter(
+        (x) => norm(x.code) !== norm(p.code) && compativel(enviado, infoDescricao(x.description)) &&
+          enviado.ml != null && infoDescricao(x.description).ml === enviado.ml,
+      );
+      const sugestao = candidatos.length === 1 ? ` Confira se o código certo é ${candidatos[0]!.code}.` : "";
+      erros.push(
+        `Carga ${numeroCarga}: o código ${p.code} está no cadastro como "${cadastro.description}", mas a descrição da Remessa é "${p.description}".${sugestao}`,
+      );
+    }
+    return erros;
+  };
+
   for (const l of loads) {
+    const produtosRemessa = consolidarProdutos(l.products);
+    const errosCodigo = conferirCodigos(l.load_number, produtosRemessa);
+    if (errosCodigo.length) {
+      warnings.push(
+        ...errosCodigo,
+        `Carga ${l.load_number} NÃO foi importada: corrija o código na Remessa e importe de novo.`,
+      );
+      bloqueadas.push(l.load_number);
+      continue;
+    }
+
     if (agendaOn && l.dt) {
       const { data: fromAgenda } = await supabase
         .from("cargo_loads").select("id")
@@ -211,50 +320,106 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
         .is("deleted_at", null).maybeSingle();
 
       if (fromAgenda) {
-        const agora = new Date().toISOString();
-        const palletsRemessa = l.products.reduce((n, p) => n + Number(p.pallets ?? 0), 0) || l.pallets;
-        const { error: ue } = await supabase.from("cargo_loads").update({
-          plate: l.plate || null,
-          carrier: l.carrier || null,
-          ...(l.origin ? { origin: l.origin } : {}),
-          pallets: palletsRemessa,
-          status: "pendente",
-          wait_started_at: agora,     // o tempo só conta a partir do vínculo
-          status_changed_at: agora,
-        }).eq("id", fromAgenda.id);
-        if (ue) throw ue;
+        try {
+          // Produtos previstos pela agenda: usados só para comparar e avisar.
+          const { data: previstosData } = await supabase
+            .from("cargo_products").select("id, code, boxes")
+            .eq("load_id", fromAgenda.id);
+          const previstos = previstosData ?? [];
 
-        const { data: gravados } = await supabase
-          .from("cargo_products").select("id, code, boxes").eq("load_id", fromAgenda.id);
-        const daAgenda = gravados ?? [];
+          const avisos: string[] = [];
+          let produtosGravados: { load_id: string; code: string; description: string; boxes: number }[] = [];
 
-        // Produtos: vale o da agenda. Divergência só gera aviso.
-        for (const p of l.products) {
-          const alvo = daAgenda.find((g) => norm(g.code) === norm(p.code));
-          if (!alvo) {
-            warnings.push(`Carga ${l.load_number}: produto ${p.code} da Remessa não está na agenda (mantido o da agenda)`);
-            continue;
+          if (produtosRemessa.length > 0) {
+            for (const prev of previstos) {
+              if (!produtosRemessa.some((p) => norm(p.code) === norm(prev.code))) {
+                avisos.push(
+                  `Carga ${l.load_number}: a agenda previa ${prev.code} (${Number(prev.boxes ?? 0)} cx), mas a Remessa não trouxe esse produto; ele foi retirado da carga`,
+                );
+              }
+            }
+            for (const p of produtosRemessa) {
+              if (!previstos.some((prev) => norm(prev.code) === norm(p.code))) {
+                avisos.push(
+                  `Carga ${l.load_number}: a Remessa trouxe ${p.code}, que não estava previsto na agenda; gravado o produto da Remessa`,
+                );
+              }
+            }
+
+            produtosGravados = produtosRemessa.map((p) => {
+              const pallets = Number(p.pallets ?? 0);
+              const caixasOriginais = Number(p.boxes ?? 0);
+              const caixasCalculadas = caixasDe(p.code, pallets, caixasOriginais);
+
+              if (caixasCalculadas !== caixasOriginais) {
+                avisos.push(
+                  `Carga ${l.load_number}: ${p.code} veio com ${caixasOriginais} cx, corrigido para ${caixasCalculadas} cx (${pallets} pal)`,
+                );
+              }
+
+              return {
+                load_id: fromAgenda.id,
+                code: p.code,
+                description: p.description,
+                boxes: caixasCalculadas,
+              };
+            });
+          } else {
+            avisos.push(
+              `Carga ${l.load_number}: a Remessa não trouxe produtos; os produtos previstos pela agenda foram retirados da carga`,
+            );
           }
-          // Caixas: recalcula pelos pallets da Remessa, corrige e avisa.
-          const pallets = Number(p.pallets ?? 0);
-          const calculado = caixasDe(p.code, pallets, p.boxes);
-          if (calculado !== p.boxes) {
-            warnings.push(`Carga ${l.load_number}: ${p.code} veio com ${p.boxes} cx, corrigido para ${calculado} cx (${pallets} pal)`);
+
+          // 1) Apaga os previstos e confere que realmente sumiram.
+          const { error: deleteError } = await supabase
+            .from("cargo_products")
+            .delete()
+            .eq("load_id", fromAgenda.id);
+          if (deleteError) throw deleteError;
+
+          const { data: sobraram, error: confError } = await supabase
+            .from("cargo_products")
+            .select("id")
+            .eq("load_id", fromAgenda.id);
+          if (confError) throw confError;
+          if ((sobraram ?? []).length > 0) {
+            throw new Error(
+              "o banco não permitiu apagar os produtos previstos pela agenda (verifique a permissão de DELETE em cargo_products)",
+            );
           }
-          if (Number(alvo.boxes ?? 0) !== calculado) {
-            const { error: pe } = await supabase.from("cargo_products").update({ boxes: calculado }).eq("id", alvo.id);
-            if (pe) throw pe;
+
+          // 2) Grava os produtos da Remessa.
+          if (produtosGravados.length) {
+            const { error: insertError } = await supabase
+              .from("cargo_products")
+              .insert(produtosGravados);
+            if (insertError) throw insertError;
           }
+
+          // 3) Só então vincula a carga.
+          const agora = new Date().toISOString();
+          const palletsRemessa = produtosRemessa.reduce((n, p) => n + Number(p.pallets ?? 0), 0) || l.pallets;
+          const { error: ue } = await supabase.from("cargo_loads").update({
+            plate: l.plate || null,
+            carrier: l.carrier || null,
+            ...(l.origin ? { origin: l.origin } : {}),
+            pallets: palletsRemessa,
+            status: "pendente",
+            wait_started_at: agora,
+            status_changed_at: agora,
+          }).eq("id", fromAgenda.id);
+          if (ue) throw ue;
+
+          warnings.push(...avisos);
+          await logEvent(fromAgenda.id, "Carga vinculada à agenda", profile,
+            `DT ${l.dt} · placa ${l.plate ?? "—"} · ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
+          linked++;
+        } catch (e) {
+          bloqueadas.push(l.load_number);
+          warnings.push(
+            `Carga ${l.load_number} NÃO foi vinculada à agenda: ${(e as Error).message ?? String(e)}. Nada foi alterado nela.`,
+          );
         }
-        for (const g of daAgenda) {
-          if (g.code && !l.products.some((p) => norm(p.code) === norm(g.code))) {
-            warnings.push(`Carga ${l.load_number}: produto ${g.code} está na agenda e não veio na Remessa`);
-          }
-        }
-
-        await logEvent(fromAgenda.id, "Carga vinculada à agenda", profile,
-          `DT ${l.dt} · placa ${l.plate ?? "—"} · ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
-        linked++;
         continue;
       }
     }
@@ -275,9 +440,9 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
       if (error.code === "23505") { skipped.push(l.load_number); continue; }
       throw error;
     }
-    if (l.products.length) {
+    if (produtosRemessa.length) {
       const { error: pe } = await supabase.from("cargo_products").insert(
-        l.products.map((p) => ({
+        produtosRemessa.map((p) => ({
           code: p.code, description: p.description,
           boxes: caixasDe(p.code, Number(p.pallets ?? 0), p.boxes), load_id: data.id,
         })),
@@ -289,7 +454,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
     inserted++;
   }
 
-  return { inserted, linked, skipped, warnings };
+  return { inserted, linked, skipped, bloqueadas, warnings };
 }
 
 export type CatalogRow = Database["public"]["Tables"]["products"]["Row"];
@@ -338,6 +503,15 @@ export async function fetchPlateHistory(plate: string, limit = 5) {
   return (data ?? []) as PlatePalletRow[];
 }
 
+/** Histórico de paletes por placa, para o selo de excesso nos cards. */
+export async function fetchHistoricoPaletesPorPlaca(
+  plates: string[],
+): Promise<Record<string, PlatePalletRow[]>> {
+  const unicas = [...new Set(plates.filter(Boolean))];
+  const linhas = await Promise.all(unicas.map((p) => fetchPlateHistory(p, 50).catch(() => [])));
+  return Object.fromEntries(unicas.map((p, i) => [p, linhas[i] ?? []]));
+}
+
 export type PlatePalletRow = {
   load_date: string;
   load_number: string;
@@ -382,18 +556,67 @@ export async function fetchDeletedLoads(): Promise<CargoLoad[]> {
 /* Pendência da virada do dia                                          */
 /* ------------------------------------------------------------------ */
 
-/** Cargas que viraram o dia sem finalizar. */
-export async function fetchErroVirada(): Promise<CargoLoad[]> {
+/** Status gravado pelo banco quando a carga vira o dia sem finalizar com saída. */
+export const PENDENCIA_VIRADA_STATUS = "erro_virada";
+
+/** Cria no banco uma carga de TESTE em pendência da virada (para conferir a placa de atenção). */
+export async function criarCargaTeste(): Promise<CargoLoad> {
+  const ontem = new Date(Date.now() - 86400000);
+  const dataOntem = new Date(ontem.getTime() - ontem.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const agora = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("cargo_loads")
+    .insert({
+      load_date: dataOntem,
+      load_number: `TESTE-PEND-${Date.now().toString().slice(-6)}`,
+      origin: "TESTE",
+      destination: "Carga de teste",
+      destination_code: "TST",
+      carrier: "TRANSPORTE TESTE",
+      plate: "TST0T00",
+      dt: "0000000000",
+      pallets: 1,
+      status: PENDENCIA_VIRADA_STATUS,
+      source: "teste",
+      wait_started_at: agora,
+      status_changed_at: agora,
+    })
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data as CargoLoad;
+}
+
+/** Apaga definitivamente uma carga de TESTE criada por criarCargaTeste. Nunca apaga cargas reais. */
+export async function removerCargaTeste(id: string): Promise<void> {
+  const { data: alvo, error: e1 } = await supabase
+    .from("cargo_loads")
+    .select("id, source")
+    .eq("id", id)
+    .maybeSingle();
+  if (e1) throw e1;
+  if (!alvo || alvo.source !== "teste") throw new Error("Só é possível remover cargas de teste.");
+  await supabase.from("cargo_products").delete().eq("load_id", id);
+  await supabase.from("cargo_history").delete().eq("load_id", id);
+  const { error } = await supabase.from("cargo_loads").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Pendências da virada: cargas que viraram o dia sem finalizar. Alimenta a placa de atenção. */
+export async function fetchPendenciasVirada(): Promise<CargoLoad[]> {
   const { data, error } = await supabase
     .from("cargo_loads")
     .select("*")
-    .eq("status", "erro_virada")
+    .eq("status", PENDENCIA_VIRADA_STATUS)
     .is("deleted_at", null)
     .order("load_date")
     .order("load_number");
   if (error) throw error;
   return data as CargoLoad[];
 }
+
+/** Mantido para não quebrar imports existentes. Prefira fetchPendenciasVirada. */
+export const fetchErroVirada = fetchPendenciasVirada;
 
 /** Roda a virada manualmente (o job diário faz o mesmo). */
 export async function runVirada(date?: string) {
@@ -659,7 +882,6 @@ export async function confirmLiquidation(exportId: string, confirmedBy: string):
   return data as number;
 }
 
-/** Pendências que aguardam validação. `mine` diz se é o próprio usuário. */
 export async function fetchLiquidationPendings(user: string) {
   const { data, error } = await supabase.rpc("my_liquidation_pendings", { p_user: user });
   if (error) throw error;

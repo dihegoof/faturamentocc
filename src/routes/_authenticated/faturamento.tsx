@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarPlus, Copy, Download, Mail, Truck } from "lucide-react";
+import { AlertTriangle, CalendarPlus, Copy, Download, Filter, Mail, Truck } from "lucide-react";
 import { AccountShell } from "@/components/cargo/AccountShell";
 import { AppHeader } from "@/components/cargo/AppHeader";
 import { LoadModal } from "@/components/cargo/LoadModal";
 import { LoadTile } from "@/components/cargo/LoadTile";
-import { HistoryStrip } from "@/components/cargo/HistoryStrip";
+import type { DateRange } from "react-day-picker";
+import { ptBR } from "date-fns/locale";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SearchBox } from "@/components/cargo/SearchBox";
 import { Button } from "@/components/ui/button";
 import { PlateHistory } from "@/components/cargo/PlateHistory";
@@ -19,7 +22,10 @@ import { LiquidationDialog } from "@/components/cargo/LiquidationDialog";
 import { LiquidationPending } from "@/components/cargo/LiquidationPending";
 import { useLoadLocks, useLoadsRange, useNow, useUpdateLoad } from "@/hooks/use-loads";
 import { getCurrentUser } from "@/lib/auth";
-import { agendaSyncOn, fetchClients, fetchContacts } from "@/lib/cargo-api";
+import { agendaSyncOn, fetchClients, fetchHistoricoPaletesPorPlaca, type PlatePalletRow } from "@/lib/cargo-api";
+import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
+import { cteInitialChips, resolveRecipients, type RecipientChip } from "@/lib/recipients";
+import { RecipientField } from "@/components/cargo/RecipientField";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -30,7 +36,6 @@ import {
   buildCteEmail,
   buildDtSwapEmail,
   carrierMatches,
-  cteRecipients,
   mailtoHref,
   downloadCSV,
   formatPlateLine,
@@ -49,6 +54,7 @@ import {
   statusLabel,
   todayISO,
   sortByStatusOrder,
+  excedePaletesHistorico,
   type CargoLoad,
 } from "@/lib/cargo";
 
@@ -70,6 +76,9 @@ export const Route = createFileRoute("/_authenticated/faturamento")({
   ),
 });
 
+const toISODia = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
 function Faturamento() {
   const { data: range = [], isLoading } = useLoadsRange();
   const now = useNow(1000);
@@ -80,9 +89,34 @@ function Faturamento() {
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [liqOpen, setLiqOpen] = useState(false);
   const [awaitingOpen, setAwaitingOpen] = useState(false);
+  /** Modal das pendências da virada, aberto pela placa de exclamação. */
+  const [pendingOpen, setPendingOpen] = useState(false);
+  /** Filtro de data do histórico (funil): sem seleção = todas as cargas. */
+  const [histDias, setHistDias] = useState<DateRange | undefined>();
+  const [histAberto, setHistAberto] = useState(false);
+  /** Largura da janela: em tela estreita o calendário mostra um mês só. */
+  const [larguraTela, setLarguraTela] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1200));
+  useEffect(() => {
+    const ajusta = () => setLarguraTela(window.innerWidth);
+    window.addEventListener("resize", ajusta);
+    return () => window.removeEventListener("resize", ajusta);
+  }, []);
+  const mesesFiltro = larguraTela < 760 ? 1 : 2;
   /** Carga MB aberta que ainda está sem DT: dispara o mini modal. */
   const [mbDtFor, setMbDtFor] = useState<CargoLoad | null>(null);
   const meName = me?.display_name ?? me?.email ?? "Faturamento";
+  /** Histórico de paletes por placa, usado no selo de excesso dos cards. */
+  const [historico, setHistorico] = useState<Record<string, PlatePalletRow[]>>({});
+  const placasKey = useMemo(
+    () => [...new Set(range.map((l) => l.plate ?? "").filter(Boolean))].sort().join("|"),
+    [range],
+  );
+  useEffect(() => {
+    if (!placasKey) return;
+    fetchHistoricoPaletesPorPlaca(placasKey.split("|"))
+      .then(setHistorico)
+      .catch(() => undefined);
+  }, [placasKey]);
 
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "pendente",
@@ -105,7 +139,6 @@ function Faturamento() {
   const today = todayISO();
   const open = range.find((l) => l.id === openId) ?? null;
 
-  const { data: contacts = [] } = useQuery({ queryKey: ["cte-contacts"], queryFn: fetchContacts });
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
   /** Cargas de hoje: pela data prevista da carga, não pela data de importação. */
@@ -129,7 +162,6 @@ function Faturamento() {
    * ou pelo botão de histórico (caderno).
    */
   const awaiting = useMemo(() => range.filter((l) => isAgendaLocked(l)), [range]);
-  /** Cargas de dias anteriores que nunca foram finalizadas: pendência de checagem. */
   /**
    * Pendências do FATURAMENTO: só carga já sincronizada pela Remessa que
    * virou o dia sem "finalizada com saída". As que ainda aguardam Remessa
@@ -177,10 +209,8 @@ function Faturamento() {
         : visibleToday,
     [range, q, visibleToday, selectedStatuses],
   );
-  const visiblePendings = useMemo(
-    () => pendings.filter((load) => selectedStatuses.includes(load.status)),
-    [pendings, selectedStatuses],
-  );
+  /** Pendências da virada aparecem sempre, sem depender do funil de status. */
+  const visiblePendings = useMemo(() => pendings, [pendings]);
 
   /** Abre o card; se for MB sem DT, o mini modal aparece por cima. */
   const openLoad = (l: CargoLoad) => {
@@ -208,6 +238,7 @@ function Faturamento() {
           lockedBy={locks[l.id]}
           colored={importedToday(l, today)}
           showTime={countsTime(l, today)}
+          paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
           onOpen={() => { if (!locked) openLoad(l); }}
           className={cn("min-w-0 flex-1", locked && "cursor-not-allowed opacity-55 saturate-50")}
           aria-disabled={locked}
@@ -251,10 +282,21 @@ function Faturamento() {
     })));
   };
 
+  /** Pendências da virada ficam só no modal da placa, então não aparecem no histórico. */
   const todayIds = new Set([...visibleToday, ...visiblePendings].map((l) => l.id));
-  const historyItems = q.trim()
+  const historyBase = q.trim()
     ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q)), today))
     : historySorted.filter((l) => !todayIds.has(l.id));
+  const histDe = histDias?.from ? toISODia(histDias.from) : "";
+  const histAte = histDias?.from ? toISODia(histDias.to ?? histDias.from) : "";
+  const historyItems = histDe
+    ? historyBase.filter((l) => l.load_date >= histDe && l.load_date <= histAte)
+    : historyBase;
+  const historyGroups: [string, CargoLoad[]][] = (() => {
+    const m = new Map<string, CargoLoad[]>();
+    historyItems.forEach((l) => m.set(l.load_date, [...(m.get(l.load_date) ?? []), l]));
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  })();
 
   return (
     <div className="min-h-screen">
@@ -292,6 +334,21 @@ function Faturamento() {
               loads={awaiting}
               onOpen={() => setAwaitingOpen(true)}
             />
+
+            {visiblePendings.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setPendingOpen(true)}
+                aria-label={`Pendências da virada: ${visiblePendings.length}`}
+                title="Pendências da virada: verificar"
+                className="relative grid h-8 w-8 place-items-center rounded-md border border-destructive bg-destructive/10 text-destructive transition hover:bg-destructive/20"
+              >
+                <AlertTriangle className="h-4 w-4" />
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
+                  {visiblePendings.length}
+                </span>
+              </button>
+            )}
           </div>
 
           {results.length ? (
@@ -313,24 +370,113 @@ function Faturamento() {
 
         {isLoading && <p className="text-muted-foreground">Carregando cargas…</p>}
 
-        {visiblePendings.length > 0 && (
-          <section className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
-            <h2 className="mb-1 font-display text-lg font-bold uppercase text-destructive">
-              Pendências — verificar ({visiblePendings.length})
-            </h2>
-            <p className="mb-3 text-sm text-muted-foreground">
-              Cargas que viraram o dia sem finalizar. Confira o que aconteceu e finalize.
+        <section className="rounded-lg border border-border/70 p-4">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto font-display text-lg font-bold uppercase">Histórico de cargas</h2>
+            <Popover open={histAberto} onOpenChange={setHistAberto}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Filtrar histórico por data"
+                  title="Filtrar por data"
+                  className={cn(
+                    "relative grid h-8 w-8 place-items-center rounded-md border bg-card transition hover:bg-muted",
+                    histDias?.from && "border-primary text-primary",
+                  )}
+                >
+                  <Filter className="h-4 w-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-auto max-w-[calc(100vw-1.5rem)] p-0"
+                align="center"
+                sideOffset={6}
+                collisionPadding={12}
+              >
+                <Calendar
+                  mode="range"
+                  locale={ptBR}
+                  numberOfMonths={mesesFiltro}
+                  showOutsideDays={false}
+                  selected={histDias}
+                  onSelect={setHistDias}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs">
+                  <span className="text-muted-foreground">
+                    {histDias?.from
+                      ? `${br(histDe)}${histAte !== histDe ? ` até ${br(histAte)}` : ""}`
+                      : "Todas as datas"}
+                  </span>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setHistDias(undefined)}>
+                    Limpar
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="space-y-5">
+            {historyGroups.map(([dia, lista]) => (
+              <div key={dia}>
+                <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
+                  {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">{lista.length} carga(s)</span>
+                </div>
+                <div className="flex gap-3 overflow-x-auto pb-3">
+                  {lista.map((l) => (
+                    <div key={l.id} className="w-80 shrink-0">
+                      {tile(l)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {!historyGroups.length && (
+              <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma carga</p>
+            )}
+          </div>
+        </section>
+      </main>
+
+      <Dialog open={pendingOpen} onOpenChange={setPendingOpen}>
+        <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl text-destructive">
+              Pendências da virada {visiblePendings.length > 0 && `(${visiblePendings.length})`}
+            </DialogTitle>
+          </DialogHeader>
+
+          <p className="text-sm text-muted-foreground">
+            Cargas que viraram o dia sem finalizar. Confira o que aconteceu e finalize.
+          </p>
+
+          {visiblePendings.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Nenhuma pendência da virada.
             </p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visiblePendings.map((l) => (
-                <div key={l.id}>{tile(l)}</div>
+                <LoadTile
+                  key={l.id}
+                  load={l}
+                  profile="faturamento"
+                  now={now}
+                  lockedBy={locks[l.id]}
+                  colored
+                  showTime={false}
+                  paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
+                  onOpen={() => {
+                    if (locks[l.id]) return;
+                    setPendingOpen(false);
+                    openLoad(l);
+                  }}
+                />
               ))}
             </div>
-          </section>
-        )}
+          )}
+        </DialogContent>
+      </Dialog>
 
-        <HistoryStrip title="Histórico de cargas" items={historyItems} render={tile} today={today} selector />
-      </main>
       <MbDtDialog
         load={mbDtFor}
         user={meName}
@@ -358,7 +504,6 @@ function Faturamento() {
         <DtSwapDialog
           key={`${dtSwap.load.id}-${dtSwap.newDt}`}
           swap={dtSwap}
-          contacts={contacts}
           onClose={() => setDtSwap(null)}
         />
       )}
@@ -373,73 +518,68 @@ function Faturamento() {
   );
 }
 
-/**
- * Troca de DT formalizada por e-mail.
- * O DT novo NÃO está gravado ainda: só é efetivado ao confirmar aqui.
- * Cancelar mantém o DT antigo.
- */
 function DtSwapDialog({
   swap,
-  contacts,
   onClose,
 }: {
-  swap: {
-    oldDt: string;
-    newDt: string;
-    plate: string | null;
-    carrier: string | null;
-    load: CargoLoad;
-  };
-  contacts: Parameters<typeof cteRecipients>[0];
+  swap: { oldDt: string; newDt: string; plate: string | null; carrier: string | null; load: CargoLoad };
   onClose: () => void;
 }) {
   const update = useUpdateLoad();
-  const [mdfe, setMdfe] = useState(false);
+  const { data: groups } = useQuery({ queryKey: ["email-groups"], queryFn: fetchEmailGroups });
+  const { data: members = [] } = useQuery({ queryKey: ["email-group-members"], queryFn: fetchEmailMembers });
+
+  const [to, setTo] = useState<RecipientChip[]>([]);
+  const [cc, setCc] = useState<RecipientChip[]>([]);
+  const [initDone, setInitDone] = useState(false);
+  const [cteAuto, setCteAuto] = useState(false);
   const [motivo, setMotivo] = useState("faturamento inverter SKU");
-  const [nfs, setNfs] = useState("");
+  const [nfs, setNfs] = useState(swap.load.invoice_numbers ?? "");
+  const [mencaoEscolhida, setMencaoEscolhida] = useState("");
   const [busy, setBusy] = useState(false);
-  /** Vira true depois que o e-mail foi aberto: libera a confirmação da troca. */
   const [mailSent, setMailSent] = useState(false);
 
-  const carrierContacts = useMemo(
-    () => contacts.filter((c) => c.kind === "carrier" && carrierMatches(c.carrier, swap.carrier)),
-    [contacts, swap.carrier],
-  );
+  // Preenche Para (transportadora + Torre) e Cc (Remessa + Faturamento) uma vez, ao abrir.
+  useEffect(() => {
+    if (initDone || !groups) return;
+    const ini = cteInitialChips(groups, swap.carrier);
+    setTo(ini.to);
+    setCc(ini.cc);
+    setInitDone(true);
+  }, [groups, initDone, swap.carrier]);
 
-  /** Destinatário e cópia, editáveis como no CT-e manual. */
-  const auto = useMemo(() => cteRecipients(contacts, swap.carrier ?? ""), [contacts, swap.carrier]);
-  const [to, setTo] = useState("");
-  const [cc, setCc] = useState("");
-  /** Menção da 2ª linha: começa no 1º contato da lista. */
-  const [fromEmail, setFromEmail] = useState("");
-
-  const toList = useMemo(
-    () => (to ? to.split(/[;,\n]/).map((e) => e.trim()).filter(Boolean) : auto.to),
-    [to, auto.to],
-  );
-  const ccList = useMemo(
-    () => (cc ? cc.split(/[;,\n]/).map((e) => e.trim()).filter(Boolean) : auto.cc),
-    [cc, auto.cc],
-  );
+  const grupoId = (nome: string) => groups?.find((g) => g.name.toUpperCase() === nome)?.id;
+  const primeiroDo = (nome: string) => members.find((m) => m.group_id === grupoId(nome))?.email ?? "";
+  const grupoTransp = groups?.find((g) => g.kind === "carrier" && carrierMatches(g.name, swap.carrier));
+  const contatosTransp = members.filter((m) => m.group_id === grupoTransp?.id).map((m) => m.email);
+  const mencaoTransportadora = mencaoEscolhida || contatosTransp[0] || "";
+  const mencaoTorre = primeiroDo("TORRE");
+  const mencaoAbastecimento = primeiroDo("ABASTECIMENTO");
 
   const { subject, body } = buildDtSwapEmail({
     oldDt: swap.oldDt,
     newDt: swap.newDt,
     plate: swap.plate,
     carrier: swap.carrier,
-    mdfe,
+    cteAuto,
     motivo,
     nfs,
-    mention: fromEmail || carrierContacts[0]?.email || "",
+    mencaoTransportadora,
+    mencaoTorre,
+    mencaoAbastecimento,
   });
+
+  const toEmails = resolveRecipients(to, members);
+  const ccEmails = resolveRecipients(cc, members);
+  const semDestino = toEmails.length === 0;
 
   /** 1º passo: só abre o Outlook. O DT ainda NÃO mudou. */
   const openMail = () => {
-    window.location.href = mailtoHref(toList, ccList, subject, body);
+    window.location.href = mailtoHref(toEmails, ccEmails, subject, body);
     setMailSent(true);
   };
 
-  /** 2º passo: o usuário confirma que disparou o e-mail — só agora o DT muda. */
+  /** 2º passo: o usuário confirma que disparou o e-mail. Só agora o DT muda. */
   const confirmSwap = async () => {
     setBusy(true);
     try {
@@ -475,71 +615,61 @@ function DtSwapDialog({
           <DialogTitle className="font-display text-2xl">Troca de DT</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-1">
-          <Label className="text-xs">Para <span className="text-destructive">*</span></Label>
-          <Textarea
-            rows={2}
-            value={to || toList.join("; ")}
-            onChange={(e) => setTo(e.target.value)}
-            className="font-mono text-xs"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label className="text-xs">Cc</Label>
-          <Textarea
-            rows={2}
-            value={cc || ccList.join("; ")}
-            onChange={(e) => setCc(e.target.value)}
-            className="font-mono text-xs"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label className="text-xs">Assunto</Label>
-          <Input value={subject} readOnly className="h-9" />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={mdfe} onCheckedChange={(v) => setMdfe(v === true)} />
-            Esta carga tem MDF-e?
-          </label>
-          <div className="space-y-1">
-            <Label className="text-xs">Menção da transportadora</Label>
-            <select
-              value={fromEmail}
-              onChange={(e) => setFromEmail(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-            >
-              <option value="">
-                {carrierContacts.length ? "1º contato da lista" : "Nenhum cadastrado"}
-              </option>
-              {carrierContacts.map((c) => (
-                <option key={c.email} value={c.email}>{c.email}</option>
-              ))}
-            </select>
+        <div className="space-y-2 text-sm">
+          <div>
+            <div className="font-semibold">Para</div>
+            <RecipientField value={to} onChange={setTo} members={members} placeholder="Digite um e-mail ou grupo" />
+            {semDestino && (
+              <p className="mt-1 text-xs font-semibold text-destructive">
+                Nenhum e-mail para "{swap.carrier ?? "—"}". Cadastre o grupo da transportadora no Painel.
+              </p>
+            )}
           </div>
-          <div className="space-y-1">
-            <Label className="text-xs">Notas fiscais <span className="text-destructive">*</span></Label>
-            <Input
-              value={nfs}
-              onChange={(e) => setNfs(e.target.value)}
-              placeholder="117254 e 117255-2"
-              className="h-9"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs">Motivo <span className="text-destructive">*</span></Label>
-            <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="h-9" />
-          </div>
-        </div>
 
-        <div className="space-y-1">
-          <Label className="text-xs">Mensagem</Label>
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 text-sm">
-            {body}
-          </pre>
+          <div>
+            <div className="font-semibold">Cc</div>
+            <RecipientField value={cc} onChange={setCc} members={members} placeholder="Digite um e-mail ou grupo" />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={cteAuto} onCheckedChange={(v) => setCteAuto(v === true)} />
+              CT-e automático?
+            </label>
+            <div className="space-y-1">
+              <Label className="text-xs">Menção da transportadora</Label>
+              <select
+                value={mencaoEscolhida}
+                onChange={(e) => setMencaoEscolhida(e.target.value)}
+                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+              >
+                <option value="">{contatosTransp[0] ?? "Nenhum cadastrado"}</option>
+                {contatosTransp.map((email) => (
+                  <option key={email} value={email}>{email}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Notas fiscais</Label>
+              <Input value={nfs} onChange={(e) => setNfs(e.target.value)} className="h-9" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Motivo</Label>
+              <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="h-9" />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs">Assunto</Label>
+            <Input value={subject} readOnly className="h-9" />
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs">Mensagem</Label>
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 text-sm">
+              {body}
+            </pre>
+          </div>
         </div>
 
         <DialogFooter className="flex-wrap gap-2 justify-end">

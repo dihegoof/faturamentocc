@@ -1,102 +1,205 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { Plus, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { deleteContact, fetchContacts, saveContact, setImportRecipient, type ContactKind } from "@/lib/cargo-api";
-import { cn } from "@/lib/utils";
+import {
+  createCarrierGroup,
+  deleteCarrierGroup,
+  addGroupMember,
+  fetchEmailGroups,
+  fetchEmailMembers,
+  removeGroupMember,
+  setGroupReceivesImport,
+  type EmailGroup,
+} from "@/lib/email-groups-api";
 
-/** E-mails usados na solicitação de CT-e manual: Para fixo, cópia fixa e por transportadora. */
+const ORDEM_FIXOS = ["Torre", "Faturamento", "Remessa", "Abastecimento"];
+
+function ordenar(a: EmailGroup, b: EmailGroup) {
+  if (a.kind !== b.kind) return a.kind === "fixed" ? -1 : 1;
+  if (a.kind === "fixed") return ORDEM_FIXOS.indexOf(a.name) - ORDEM_FIXOS.indexOf(b.name);
+  return a.name.localeCompare(b.name, "pt-BR");
+}
+
+/** Grupos de e-mail: fixos e um por transportadora. */
 export function ContactsSection() {
   const qc = useQueryClient();
-  const { data = [] } = useQuery({ queryKey: ["contacts"], queryFn: fetchContacts });
-  const [kind, setKind] = useState<ContactKind>("carrier");
-  const [carrier, setCarrier] = useState("");
-  const [email, setEmail] = useState("");
-  /** Qual grupo aparece: "to_fixed", "cc_fixed" ou o nome de uma transportadora. */
-  const [view, setView] = useState<string>("to_fixed");
+  const { data: groups = [] } = useQuery({ queryKey: ["email-groups"], queryFn: fetchEmailGroups });
+  const { data: members = [] } = useQuery({ queryKey: ["email-group-members"], queryFn: fetchEmailMembers });
 
-  const carriers = useMemo(
-    () => [...new Set(data.filter((c) => c.kind === "carrier").map((c) => (c.carrier ?? "").toUpperCase()))]
-      .filter(Boolean)
-      .sort(),
-    [data],
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [novaTransportadora, setNovaTransportadora] = useState("");
+
+  const ordenados = useMemo(() => [...groups].sort(ordenar), [groups]);
+  const selected = ordenados.find((g) => g.id === selectedId) ?? ordenados[0] ?? null;
+
+  const contagem = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const x of members) m.set(x.group_id, (m.get(x.group_id) ?? 0) + 1);
+    return m;
+  }, [members]);
+
+  const emailsDoGrupo = useMemo(
+    () => (selected ? members.filter((m) => m.group_id === selected.id) : []),
+    [members, selected],
   );
 
-  /** Só o que foi selecionado — o div não cresce com a lista inteira. */
-  const visible = useMemo(() => {
-    if (view === "to_fixed" || view === "cc_fixed")
-      return data.filter((c) => c.kind === view);
-    return data.filter((c) => c.kind === "carrier" && (c.carrier ?? "").toUpperCase() === view);
-  }, [data, view]);
   const run = async (fn: () => Promise<void>) => {
-    try { await fn(); await qc.invalidateQueries({ queryKey: ["contacts"] }); } catch (e) { toast.error((e as Error).message); }
+    try {
+      await fn();
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["email-groups"] }),
+        qc.invalidateQueries({ queryKey: ["email-group-members"] }),
+      ]);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   };
+
+  const emailValido = email.trim().includes("@");
+
   return (
     <section className="space-y-3 rounded-lg border p-4">
-      <h2 className="font-display text-xl font-bold">E-mails para CT-e manual</h2>
-      <div className="flex flex-wrap gap-2">
-        <select value={kind} onChange={(e) => setKind(e.target.value as ContactKind)} className="h-9 rounded-md border bg-background px-2 text-sm">
-          <option value="carrier">Transportadora</option>
-          <option value="to_fixed">Torre</option>
-          <option value="cc_fixed">Cópia (fixo)</option>
-        </select>
-        {kind === "carrier" && <Input placeholder="Transportadora" value={carrier} onChange={(e) => setCarrier(e.target.value)} className="w-44" />}
-        <Input placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} className="w-64" />
-        <Button disabled={!email.includes("@") || (kind === "carrier" && !carrier.trim())}
-          onClick={() => void run(async () => { await saveContact({ kind, email, carrier }); setEmail(""); })}>
-          <Plus className="h-4 w-4" /> Adicionar
-        </Button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Ver:</span>
-        <select
-          value={view}
-          onChange={(e) => setView(e.target.value)}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
-        >
-          <option value="to_fixed">Torre</option>
-          <option value="cc_fixed">Cópia (fixo)</option>
-          {carriers.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
-        <span className="text-xs text-muted-foreground">{visible.length} e-mail(s)</span>
+      <div>
+        <h2 className="font-display text-xl font-bold">Grupos de e-mail</h2>
+        <p className="text-xs text-muted-foreground">
+          Os modais usam os grupos. Quando a Torre trocar um endereço, basta ajustar aqui.
+        </p>
       </div>
 
-      <div className="rounded-md border p-2">
-        {visible.length === 0 ? (
-          <p className="py-2 text-center text-sm text-muted-foreground">
-            Nenhum e-mail neste grupo.
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-1">
-            {visible.map((c) => (
-              <span key={c.id} className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs">
-                {c.email}
-                {c.kind !== "carrier" && (
-                  <button
-                    type="button"
-                    title={
-                      c.gets_import === false
-                        ? "Não recebe o e-mail de importação"
-                        : "Recebe o e-mail de importação"
-                    }
-                    aria-label="Alternar e-mail de importação"
-                    onClick={() => void run(() => setImportRecipient(c.id, c.gets_import === false))}
-                    className={cn("rounded px-1 text-[10px] font-semibold",
-                      c.gets_import === false ? "bg-muted-foreground/20 text-muted-foreground" : "bg-emerald-200 text-emerald-900")}
-                  >
-                    imp
-                  </button>
-                )}
-                <button type="button" aria-label={`Remover ${c.email}`} onClick={() => void run(() => deleteContact(c.id))}>
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
+      <div className="grid gap-3 md:grid-cols-[200px_1fr]">
+        {/* Lista compacta de grupos */}
+        <div className="flex flex-col gap-2">
+          <div className="max-h-64 overflow-y-auto rounded-md border">
+            {ordenados.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setSelectedId(g.id)}
+                className={`flex w-full items-center justify-between px-2 py-1 text-left text-xs ${
+                  selected?.id === g.id ? "bg-muted font-semibold" : "hover:bg-muted/50"
+                }`}
+              >
+                <span className="truncate">{g.name}</span>
+                <span className="ml-2 text-muted-foreground">{contagem.get(g.id) ?? 0}</span>
+              </button>
             ))}
           </div>
+
+          <div className="flex gap-1">
+            <Input
+              placeholder="Nova transportadora"
+              value={novaTransportadora}
+              onChange={(e) => setNovaTransportadora(e.target.value)}
+              className="h-8 text-xs"
+            />
+            <Button
+              size="sm"
+              className="h-8 px-2"
+              disabled={!novaTransportadora.trim()}
+              onClick={() =>
+                void run(async () => {
+                  await createCarrierGroup(novaTransportadora);
+                  setNovaTransportadora("");
+                })
+              }
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Grupo selecionado */}
+        {selected ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-base font-bold">{selected.name}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {selected.kind === "fixed" ? "Grupo fixo" : "Grupo de transportadora"} · {emailsDoGrupo.length} e-mail(s)
+                </p>
+              </div>
+              {selected.kind === "carrier" && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (!window.confirm(`Excluir o grupo ${selected.name} e todos os seus e-mails?`)) return;
+                    void run(async () => {
+                      await deleteCarrierGroup(selected.id);
+                      setSelectedId(null);
+                    });
+                  }}
+                >
+                  <Trash2 className="mr-1 h-4 w-4" /> Excluir grupo
+                </Button>
+              )}
+            </div>
+
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={selected.receives_import}
+                onChange={(e) => void run(() => setGroupReceivesImport(selected.id, e.target.checked))}
+              />
+              Recebe o e-mail de importação da Remessa
+            </label>
+
+            <div className="flex gap-2">
+              <Input
+                placeholder="E-mail"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-8 max-w-xs text-xs"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && emailValido) {
+                    void run(async () => {
+                      await addGroupMember(selected.id, email);
+                      setEmail("");
+                    });
+                  }
+                }}
+              />
+              <Button
+                size="sm"
+                disabled={!emailValido}
+                onClick={() =>
+                  void run(async () => {
+                    await addGroupMember(selected.id, email);
+                    setEmail("");
+                  })
+                }
+              >
+                <Plus className="h-4 w-4" /> Adicionar
+              </Button>
+            </div>
+
+            <div className="max-h-40 overflow-y-auto rounded-md border p-2">
+              {emailsDoGrupo.length === 0 ? (
+                <p className="py-1 text-center text-xs text-muted-foreground">Nenhum e-mail neste grupo.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1">
+                  {emailsDoGrupo.map((m) => (
+                    <span key={m.id} className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs">
+                      {m.email}
+                      <button
+                        type="button"
+                        aria-label={`Remover ${m.email}`}
+                        onClick={() => void run(() => removeGroupMember(m.id))}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Nenhum grupo cadastrado.</p>
         )}
       </div>
     </section>

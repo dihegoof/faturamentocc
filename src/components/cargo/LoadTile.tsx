@@ -30,6 +30,7 @@ export function LoadTile({
   onOpen,
   colored = true,
   showTime = true,
+  paletesAcima = null,
   className,
 }: {
   load: CargoLoad;
@@ -40,6 +41,8 @@ export function LoadTile({
   colored?: boolean;
   /** false enquanto a Remessa não importou a carga: nenhum tempo é mostrado. */
   showTime?: boolean;
+  /** Máximo de paletes já levado pela placa, quando esta carga passa dele; senão null. */
+  paletesAcima?: number | null;
   className?: string;
 }) {
   const fat = profile === "faturamento";
@@ -92,7 +95,19 @@ export function LoadTile({
       <div className="text-lg font-bold leading-tight tracking-tight">{titulo}</div>
       <div className="mt-1 flex items-center justify-between gap-2 text-xs opacity-80">
         <span>Carga {load.load_number}</span>
-        <span className="font-semibold uppercase">{finalLabel}</span>
+        
+                <span className="flex items-center gap-1 font-semibold uppercase">
+          {paletesAcima != null && load.status === "pendente" && (
+            <span
+              title={`Carga com mais paletes que o máximo já levado por esta placa (${fmtNum(paletesAcima)} pal)`}
+              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold leading-none text-white"
+            >
+              !
+            </span>
+          )}
+          {finalLabel}
+        </span>
+
       </div>
       {(fat || !aguardando) && <div className="mt-1 truncate text-xs opacity-80">{dest || "—"}</div>}
 

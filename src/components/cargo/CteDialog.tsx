@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { fetchContacts } from "@/lib/cargo-api";
+import { RecipientField } from "@/components/cargo/RecipientField";
+import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
+import { cteInitialChips, resolveRecipients, type RecipientChip } from "@/lib/recipients";
 import { useUpdateLoad } from "@/hooks/use-loads";
-import { buildCteEmail, carrierMatches, cteRecipients, formatPlateLine, type CargoLoad } from "@/lib/cargo";
+import { buildCteEmail, carrierMatches, formatPlateLine, mailtoHref, type CargoLoad } from "@/lib/cargo";
 
 /** CT-e manual e-mail. Other "impressa" loads of the same carrier can be added to the same e-mail. */
 export function CteDialog({
@@ -22,18 +24,44 @@ export function CteDialog({
   onClose: () => void;
 }) {
   const update = useUpdateLoad();
-  const { data: contacts = [] } = useQuery({ queryKey: ["contacts"], queryFn: fetchContacts });
+  const { data: groups } = useQuery({ queryKey: ["email-groups"], queryFn: fetchEmailGroups });
+  const { data: members = [] } = useQuery({ queryKey: ["email-group-members"], queryFn: fetchEmailMembers });
+
   const [extra, setExtra] = useState<string[]>([]);
+  const [to, setTo] = useState<RecipientChip[]>([]);
+  const [cc, setCc] = useState<RecipientChip[]>([]);
+  const [initKey, setInitKey] = useState("");
+
   const baseIds = (loads ?? []).map((l) => l.id).join(",");
+  const carrier = loads?.[0]?.carrier;
+
   useEffect(() => setExtra([]), [baseIds]);
+
+  // Preenche Para/Cc ao abrir o modal (uma vez por seleção, para não sobrescrever o que o usuário editou).
+  useEffect(() => {
+    if (!baseIds) {
+      setInitKey("");
+      return;
+    }
+    if (!groups) return;
+    const key = `${baseIds}|${carrier ?? ""}`;
+    if (key === initKey) return;
+    const ini = cteInitialChips(groups, carrier);
+    setTo(ini.to);
+    setCc(ini.cc);
+    setInitKey(key);
+  }, [baseIds, carrier, groups, initKey]);
+
   const others = loads?.length
     ? candidates.filter((c) => !loads.some((l) => l.id === c.id) && carrierMatches(c.carrier, loads[0]!.carrier))
     : [];
   const list = [...(loads ?? []), ...others.filter((o) => extra.includes(o.id))];
   const email = list.length ? buildCteEmail(list) : { subject: "", body: "" };
-  const { to, cc } = cteRecipients(contacts, list[0]?.carrier);
-  const carrierCount = list.length ? to.length - contacts.filter((c) => c.kind === "to_fixed").length : 0;
-  const mailto = `mailto:${to.join(";")}?cc=${encodeURIComponent(cc.join(";"))}&subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
+
+  const toEmails = resolveRecipients(to, members);
+  const ccEmails = resolveRecipients(cc, members);
+  const semDestino = list.length > 0 && toEmails.length === 0;
+  const mailto = mailtoHref(toEmails, ccEmails, email.subject, email.body);
 
   const markRequested = () => {
     const now = new Date().toISOString();
@@ -53,16 +81,16 @@ export function CteDialog({
         <div className="space-y-2 text-sm">
           <div>
             <div className="font-semibold">Para</div>
-            <Textarea readOnly rows={2} value={to.join("; ")} className="text-xs" />
-            {carrierCount <= 0 && (
+            <RecipientField value={to} onChange={setTo} members={members} placeholder="Digite um e-mail ou grupo" />
+            {semDestino && (
               <p className="mt-1 text-xs font-semibold text-destructive">
-                Nenhum e-mail cadastrado para "{list[0]?.carrier ?? "—"}". Cadastre no Painel.
+                Nenhum e-mail para "{list[0]?.carrier ?? "—"}". Cadastre o grupo da transportadora no Painel.
               </p>
             )}
           </div>
           <div>
             <div className="font-semibold">Cc</div>
-            <Textarea readOnly rows={2} value={cc.join("; ")} className="text-xs" />
+            <RecipientField value={cc} onChange={setCc} members={members} placeholder="Digite um e-mail ou grupo" />
           </div>
           {others.length > 0 && (
             <div className="rounded-md border p-2">
@@ -87,7 +115,13 @@ export function CteDialog({
           <Textarea readOnly rows={11} value={email.body} className="font-mono text-xs" />
         </div>
         <DialogFooter className="flex-wrap gap-2">
-          <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(email.body); toast.success("Mensagem copiada"); }}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void navigator.clipboard.writeText(email.body);
+              toast.success("Mensagem copiada");
+            }}
+          >
             <Copy className="h-4 w-4" /> Copiar mensagem
           </Button>
           <Button variant="outline" asChild>

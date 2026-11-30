@@ -111,6 +111,10 @@ export function LoadModal({
   const { data: catalog = [] } = useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog, enabled: fat });
   const totalBoxes = data?.products.reduce((s, p) => s + Number(p.boxes ?? 0), 0) ?? 0;
 
+  const historyItems = [...(data?.history ?? [])].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+  );
+
   return (
     <>
       {/*
@@ -293,26 +297,86 @@ export function LoadModal({
               Ações — carga {load?.load_number}
             </DialogTitle>
           </DialogHeader>
-          <ol className="relative space-y-3 border-l-2 border-primary/30 pl-4">
-            {data?.history.map((h) => (
-              <li key={h.id} className="relative">
-                <span className="absolute -left-[1.4rem] top-1 h-3 w-3 rounded-full bg-primary" />
-                <div className="text-sm font-semibold">
-                  {h.event}
-                  {h.to_status && (
-                    <span className="font-normal text-muted-foreground">
-                      {" "}
-                      → {statusLabel(h.to_status)}
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {fmt(h.created_at)} · {h.profile}
-                  {h.details ? ` · ${h.details}` : ""}
-                </div>
-              </li>
-            ))}
-            {!data?.history.length && <p className="text-sm text-muted-foreground">Sem ações.</p>}
+          <ol className="relative space-y-3 border-l-2 border-sky-200 pl-4">
+            {historyItems.length ? (
+              [...historyItems].reverse().map((h) => {
+                const index = historyItems.findIndex((item) => item.id === h.id);
+                const previousStatus = [...historyItems.slice(0, index)]
+                  .reverse()
+                  .find((item) => item.to_status)?.to_status;
+
+                const detailParts = String(h.details ?? "")
+                  .split(/\s*(?:→|->)\s*/)
+                  .filter(Boolean);
+                const hasBeforeAfter = detailParts.length >= 2;
+                const beforeValue = detailParts[0];
+                const afterValue = detailParts.slice(1).join(" → ");
+
+                return (
+                  <li key={h.id} className="relative">
+                    <span className="absolute -left-[1.4rem] top-4 h-3 w-3 rounded-full border-2 border-background bg-sky-600" />
+
+                    <article className="rounded-lg border bg-card p-3 shadow-sm">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h3 className="font-semibold">{h.event}</h3>
+                        {h.to_status && (
+                          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">
+                            {statusLabel(h.to_status)}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {fmt(h.created_at)} · Área: {h.profile}
+                      </p>
+
+                      {h.to_status && (
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                          <div className="rounded-md border bg-muted/50 p-2">
+                            <p className="text-xs font-medium text-muted-foreground">Status anterior</p>
+                            <p className="mt-0.5 font-semibold">
+                              {previousStatus ? statusLabel(previousStatus) : "Sem registro anterior"}
+                            </p>
+                          </div>
+                          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-2">
+                            <p className="text-xs font-medium text-emerald-800">Novo status</p>
+                            <p className="mt-0.5 font-semibold text-emerald-950">
+                              {statusLabel(h.to_status)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {hasBeforeAfter && (
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                          <div className="rounded-md border bg-muted/50 p-2">
+                            <p className="text-xs font-medium text-muted-foreground">Antes</p>
+                            <p className="mt-0.5 break-words font-mono text-sm">{beforeValue}</p>
+                          </div>
+                          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-2">
+                            <p className="text-xs font-medium text-emerald-800">Depois</p>
+                            <p className="mt-0.5 break-words font-mono text-sm text-emerald-950">
+                              {afterValue}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {h.details && !hasBeforeAfter && (
+                        <div className="mt-3 rounded-md bg-muted/50 p-2">
+                          <p className="text-xs font-medium text-muted-foreground">
+                            {h.to_status ? "Motivo ou observação" : "Detalhe da ação"}
+                          </p>
+                          <p className="mt-0.5 break-words text-sm">{h.details}</p>
+                        </div>
+                      )}
+                    </article>
+                  </li>
+                );
+              })
+            ) : (
+              <p className="text-sm text-muted-foreground">Nenhuma ação registrada para esta carga.</p>
+            )}
           </ol>
         </DialogContent>
       </Dialog>
@@ -572,10 +636,10 @@ function OrdersSection({ load }: { load: CargoLoad }) {
 
   const save =
     (field: "product_order" | "pallet_order" | "invoice_numbers", label: string) =>
-    async (v: string | null) => {
-      if (v === (load[field] ?? null)) return;
-      await update(load, { [field]: v } as Partial<CargoLoad>, `${label} atualizada`, "faturamento", v ?? "—");
-    };
+      async (v: string | null) => {
+        if (v === (load[field] ?? null)) return;
+        await update(load, { [field]: v } as Partial<CargoLoad>, `${label} atualizada`, "faturamento", v ?? "—");
+      };
 
   return (
     <section className="grid gap-3 rounded-md border p-3 sm:grid-cols-3">
