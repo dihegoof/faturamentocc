@@ -56,12 +56,6 @@ export function ArchiveSection() {
 
   return (
     <section className="rounded-xl border bg-card p-4">
-      <h2 className="font-display text-xl font-bold">Retenção e arquivo morto</h2>
-      <p className="text-sm text-muted-foreground">
-        Todo o histórico fica no sistema por no mínimo 6 meses. Passado esse prazo, o período é
-        baixado e compactado para o arquivo morto virtual — e o expurgo só libera depois.
-      </p>
-
       <div className="mt-4 space-y-3">
         <div>
           <h3 className="font-semibold">Prontos para arquivar ({pending.length})</h3>

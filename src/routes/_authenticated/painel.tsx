@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { AccountShell } from "@/components/cargo/AccountShell";
 import { CatalogSection } from "@/components/cargo/CatalogSection";
 import { ClientsSection } from "@/components/cargo/ClientsSection";
@@ -31,25 +32,54 @@ export const Route = createFileRoute("/_authenticated/painel")({
   ),
 });
 
-/** Título com (i): explicação longa no hover, resumo curto embaixo. */
-const SECOES: { id: string; curto: string; detalhe: string }[] = [
-  { id: "config", curto: "Liga e desliga os recursos do app.", detalhe: "Sincronização da Agenda: com ela ligada o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa. Desligada, o app funciona como antes. Aviso de pallets: avisa quando a carga passa do maior valor que a placa já levou." },
-  { id: "agenda", curto: "Upload da agenda do dia seguinte.", detalhe: "Sobe o arquivo .xlsx da agenda. O app lê a aba Programação e cria as cargas aguardando a Remessa definir placa e transportadora. O DT é a chave que liga a carga à Remessa." },
-  { id: "excluidas", curto: "Cargas fora do painel, com restaurar.", detalhe: "A exclusão tira a carga da operação para todos. Ela continua aqui e pode voltar ao painel a qualquer momento. Nada é apagado do sistema antes de 6 meses." },
-  { id: "arquivo", curto: "Retenção e arquivo morto.", detalhe: "Todo o histórico fica no sistema por no mínimo 6 meses. Passado esse prazo o período é exportado e compactado para o arquivo morto, e o expurgo só libera depois da carência." },
-  { id: "clientes", curto: "Cadastro de centros e clientes.", detalhe: "Centro (sigla), nome, CNPJ, código do cliente, itinerário e tipo de pallet. O código do centro liga a carga ao cliente no espelho." },
-  { id: "emails", curto: "Destinatários do CT-e manual.", detalhe: "Para fixo, cópia fixa e e-mails por transportadora. É daqui que saem os destinatários do e-mail de solicitação de CT-e." },
-  { id: "catalogo", curto: "Catálogo de produtos.", detalhe: "Código, descrição, caixas por pallet e código SAP. Serve para conferir as caixas das cargas e calcular pallets." },
-  { id: "usuarios", curto: "Usuários da plataforma.", detalhe: "Cadastro de quem acessa o app, com o perfil de cada um: administrador, faturamento ou remessa." },
-];
+/** Título dentro da caixa, com (i) ao lado. O detalhe aparece no hover do (i). */
+const SECOES: Record<string, { titulo: string; detalhe: string }> = {
+  config: {
+    titulo: "Configurações do sistema",
+    detalhe: "Liga e desliga os recursos do app. Sincronização da Agenda: com ela ligada o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa. Desligada, o app funciona como antes. Aviso de pallets: avisa quando a carga passa do maior valor que a placa já levou.",
+  },
+  agenda: {
+    titulo: "Agenda do dia seguinte",
+    detalhe: "Upload da agenda do dia seguinte. Sobe o arquivo .xlsx da agenda. O app lê a aba Programação e cria as cargas aguardando a Remessa definir placa e transportadora. O DT é a chave que liga a carga à Remessa.",
+  },
+  excluidas: {
+    titulo: "Cargas excluídas",
+    detalhe: "Cargas fora do painel, com restaurar. A exclusão tira a carga da operação para todos. Ela continua aqui e pode voltar ao painel a qualquer momento. Nada é apagado do sistema antes de 6 meses.",
+  },
+  arquivo: {
+    titulo: "Retenção e arquivo morto",
+    detalhe: "Todo o histórico fica no sistema por no mínimo 6 meses. Passado esse prazo o período é exportado e compactado para o arquivo morto, e o expurgo só libera depois da carência.",
+  },
+  clientes: {
+    titulo: "Cadastro de centros e clientes",
+    detalhe: "Centro (sigla), nome, CNPJ, código do cliente, itinerário e tipo de pallet. O código do centro liga a carga ao cliente no espelho.",
+  },
+  emails: {
+    titulo: "Destinatários do CT-e manual",
+    detalhe: "Para fixo, cópia fixa e e-mails por transportadora. É daqui que saem os destinatários do e-mail de solicitação de CT-e.",
+  },
+  catalogo: {
+    titulo: "Catálogo de produtos",
+    detalhe: "Código, descrição, caixas por pallet e código SAP. Serve para conferir as caixas das cargas e calcular pallets.",
+  },
+  usuarios: {
+    titulo: "Usuários da plataforma",
+    detalhe: "Cadastro de quem acessa o app, com o perfil de cada um: administrador, faturamento ou remessa.",
+  },
+};
 
-function Titulo({ id }: { id: string }) {
-  const s = SECOES.find((x) => x.id === id)!;
+/** Caixa branca com título e (i) dentro dela, e o conteúdo logo abaixo. */
+function Bloco({ id, children, show = true }: { id: keyof typeof SECOES | string; children: ReactNode; show?: boolean }) {
+  if (!show) return null;
+  const s = SECOES[id];
   return (
-    <div className="flex items-center gap-2 pt-1">
-      <h2 className="font-display text-xl font-bold">{s.curto}</h2>
-      <SectionInfo title={s.curto} detail={s.detalhe} />
-    </div>
+    <section className="space-y-3 rounded-lg border bg-card p-4">
+      <div className="flex items-center gap-2">
+        <h2 className="font-display text-xl font-bold">{s.titulo}</h2>
+        <SectionInfo title={s.titulo} detail={s.detalhe} />
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -61,32 +91,40 @@ function Painel() {
     <main className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
       <h1 className="font-display text-3xl font-bold">Painel</h1>
 
-      <Titulo id="config" />
-      {isAdmin && <AgendaSyncToggle me={me?.display_name ?? me?.email ?? undefined} />}
+      <Bloco id="config" show={isAdmin}>
+        <AgendaSyncToggle me={me?.display_name ?? me?.email ?? undefined} />
+      </Bloco>
 
-      <Titulo id="agenda" />
-      {isAdmin && <AgendaSection uploadedBy={me?.display_name ?? me?.email ?? undefined} />}
+      <Bloco id="agenda" show={isAdmin}>
+        <AgendaSection uploadedBy={me?.display_name ?? me?.email ?? undefined} />
+      </Bloco>
 
-      <Titulo id="excluidas" />
-      {isAdmin && <DeletedLoadsSection />}
+      <Bloco id="excluidas" show={isAdmin}>
+        <DeletedLoadsSection />
+      </Bloco>
 
-      <Titulo id="arquivo" />
-      {isAdmin && <ArchiveSection />}
+      <Bloco id="arquivo" show={isAdmin}>
+        <ArchiveSection />
+      </Bloco>
 
-      <Titulo id="clientes" />
-      <ClientsSection />
+      <Bloco id="clientes">
+        <ClientsSection />
+      </Bloco>
 
-      <Titulo id="emails" />
-      <ContactsSection />
+      <Bloco id="emails">
+        <ContactsSection />
+      </Bloco>
 
-      <Titulo id="catalogo" />
-      <CatalogSection />
+      <Bloco id="catalogo">
+        <CatalogSection />
+      </Bloco>
 
-      <Titulo id="usuarios" />
-      {isAdmin && <UsersSection />}
+      <Bloco id="usuarios" show={isAdmin}>
+        <UsersSection />
+      </Bloco>
 
       <h2 className="font-display text-xl font-bold">
-      E-mails para CT-e manual<EraseAllButton />
+        E-mails para CT-e manual<EraseAllButton />
       </h2>
     </main>
   );

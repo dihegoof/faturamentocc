@@ -36,7 +36,6 @@ export function AwaitingButton({
   );
 }
 
-/** Modal com as cargas aguardando Remessa, na visualização do histórico. */
 export function AwaitingDialog({
   open,
   onOpenChange,
@@ -60,13 +59,12 @@ export function AwaitingDialog({
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground">
-          Cargas futuras incluidas a partir de uma agenda de programação, nenhum dado poderá ser
-          alterado nesse estágio!
+          Cargas futuras incluidas a partir de uma agenda de programação, serão exibidas aqui
         </p>
 
         {ordenadas.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Nenhuma carga aguardando sincronia.
+            Nenhum dado disponível
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
