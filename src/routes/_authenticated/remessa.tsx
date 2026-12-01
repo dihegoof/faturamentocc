@@ -11,7 +11,19 @@ import { ImportTextDialog } from "@/components/cargo/ImportTextDialog";
 import { ImportMBDialog } from "@/components/cargo/ImportMBDialog";
 import { Button } from "@/components/ui/button";
 import { useLoadsRange, useNow } from "@/hooks/use-loads";
-import { countsTime, isAgendaLocked, isAwaitingRemessa, isFutureLoad, lockReason, matchesSearch, showsInToday, sortByReadiness, todayISO, sortByStatusOrder, type CargoLoad } from "@/lib/cargo";
+import {
+  countsTime,
+  importedToday,
+  isAgendaLocked,
+  isAwaitingRemessa,
+  isFutureLoad,
+  matchesSearch,
+  showsInToday,
+  sortByReadiness,
+  todayISO,
+  sortByStatusOrder,
+  type CargoLoad,
+} from "@/lib/cargo";
 import { cn } from "@/lib/utils";
 import { ListFilter } from "@/components/cargo/ListFilter";
 import { AwaitingButton, AwaitingDialog } from "@/components/cargo/AwaitingDialog";
@@ -34,6 +46,8 @@ export const Route = createFileRoute("/_authenticated/remessa")({
   ),
 });
 
+const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
 function Remessa() {
   const { data: range = [], days } = useLoadsRange();
   const now = useNow();
@@ -43,7 +57,6 @@ function Remessa() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [importText, setImportText] = useState(false);
   const [mb, setMb] = useState(false);
-  /** Filtros do funil. */
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "pendente",
     "faturado",
@@ -64,12 +77,17 @@ function Remessa() {
     return [...[...days].reverse(), ...future];
   }, [perDay, days]);
   const searching = !!q.trim();
-  /** Cargas de hoje prontas para faturar: no topo da lista. */
+  /** Cargas de hoje prontas para faturar, incluindo as importadas hoje com previsão de dias atrás. */
   const todays = sortByStatusOrder(
     sortByReadiness(
-      range.filter((l) => showsInToday(l, today) && !isAwaitingRemessa(l)),
+      range.filter(
+        (l) =>
+          (showsInToday(l, today) || (importedToday(l, today) && l.load_date < today)) &&
+          !isAwaitingRemessa(l),
+      ),
       today,
-    ),);
+    ),
+  );
   /**
    * Pendências da REMESSA: cargas aguardando sincronia cujo dia já passou
    * (ou chegou). Só a Remessa vê esta lista.
@@ -82,30 +100,33 @@ function Remessa() {
   const upcoming = sortByStatusOrder(
     range.filter((l) => isFutureLoad(l, today)),
   );
-  /** Lista do dia já com os filtros do funil aplicados.
-   *  Declarada depois de todays e waiting de propósito: usa os dois. */
   const dayList = todays.filter(byStatus);
-  /** As futuras também respeitam o funil. */
   const upcomingVisible = upcoming.filter(byStatus);
   const pendingsVisible = pendingsRemessa;
   const results = sortByStatusOrder(
     range.filter((l) => matchesSearch(l, q)),
   );
   const dayLoads = range.filter((l) => l.load_date === date);
-  const tile = (l: CargoLoad) => {
+  const tile = (l: CargoLoad, inDayList = false) => {
     /** Carga de outro dia, ou ainda esperando confirmação: não abre. */
     const locked = isFutureLoad(l, today) || isAgendaLocked(l);
+    const atrasada = l.load_date < today;
     return (
-      <LoadTile
-        load={l}
-        profile="remessa"
-        now={now}
-        colored={l.load_date === today}
-        showTime={countsTime(l, today)}
-        onOpen={() => { if (!locked) setOpenId(l.id); }}
-        className={cn(locked && "cursor-not-allowed opacity-55 saturate-50")}
-        aria-disabled={locked}
-      />
+      <div className="space-y-1">
+        {inDayList && atrasada && (
+          <p className="px-1 text-xs font-semibold text-red-600">Previsto para {br(l.load_date)} (atrasada)</p>
+        )}
+        <LoadTile
+          load={l}
+          profile="remessa"
+          now={now}
+          colored={l.load_date === today}
+          showTime={countsTime(l, today)}
+          onOpen={() => { if (!locked) setOpenId(l.id); }}
+          className={cn(locked && "cursor-not-allowed opacity-55 saturate-50")}
+          aria-disabled={locked}
+        />
+      </div>
     );
   };
   const open = range.find((l) => l.id === openId) ?? null;
@@ -143,7 +164,9 @@ function Remessa() {
             </div>
             {(searching ? results : dayList).length ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                {(searching ? results : dayList).map((l) => <div key={l.id}>{tile(l)}</div>)}
+                {(searching ? results : dayList).map((l) => (
+                  <div key={l.id}>{tile(l, !searching)}</div>
+                ))}
               </div>
             ) : (
               <p className="py-6 text-center text-muted-foreground">Nenhuma carga disponível para hoje!</p>

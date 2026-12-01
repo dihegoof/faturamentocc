@@ -11,8 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { buildImportEmail, checkBoxes, fmtNum, parseCargoText, formatPlateLine, importRecipients, mailtoHref, type ParsedLoad } from "@/lib/cargo";
-import { fetchCatalog, fetchContacts, importLoads } from "@/lib/cargo-api";
+import { buildImportEmail, checkBoxes, fmtNum, parseCargoText, formatPlateLine, mailtoHref, type ParsedLoad } from "@/lib/cargo";
+import { fetchCatalog, importLoads } from "@/lib/cargo-api";
+import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api"
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 
@@ -29,28 +30,29 @@ export function ImportTextDialog({
   const [review, setReview] = useState<Linha[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
-  const { data: contacts = [] } = useQuery({ queryKey: ["contacts"], queryFn: fetchContacts });
+  const { data: groups = [] } = useQuery({ queryKey: ["email-groups"], queryFn: fetchEmailGroups });
+  const { data: members = [] } = useQuery({ queryKey: ["email-group-members"], queryFn: fetchEmailMembers });
 
   const analyze = async () => {
     const { loads, errors } = parseCargoText(text);
     setErrors(errors);
     if (!loads.length) return setReview([]);
     const { data } = await supabase
-  .from("cargo_loads")
-  .select("load_date, load_number, dt")
-  .in("load_number", loads.map((l) => l.load_number))
-  .is("deleted_at", null);
+      .from("cargo_loads")
+      .select("load_date, load_number, dt")
+      .in("load_number", loads.map((l) => l.load_number))
+      .is("deleted_at", null);
     const catalog = await fetchCatalog().catch(() => []);
     loads.forEach((l) => l.warnings.push(...checkBoxes(l.products, catalog.map((c) => ({ ...c, boxes_per_pallet: Number(c.boxes_per_pallet) })))));
     const dtsDaRemessa = new Set(
-  (data ?? []).filter((d) => (d as { dt?: string | null }).dt).map((d) => d.dt as string),
-);
-const existing = new Set(
-  (data ?? [])
-    // Carga da agenda (tem DT, ainda sem placa) não bloqueia: vira vínculo.
-    .filter((d) => !dtsDaRemessa.has((d as { dt?: string | null }).dt ?? ""))
-    .map((d) => `${d.load_date}|${d.load_number}`),
-);
+      (data ?? []).filter((d) => (d as { dt?: string | null }).dt).map((d) => d.dt as string),
+    );
+    const existing = new Set(
+      (data ?? [])
+        // Carga da agenda (tem DT, ainda sem placa) não bloqueia: vira vínculo.
+        .filter((d) => !dtsDaRemessa.has((d as { dt?: string | null }).dt ?? ""))
+        .map((d) => `${d.load_date}|${d.load_number}`),
+    );
     const agendaDts = new Set(
       (data ?? [])
         .filter((d) => (d as { dt?: string | null }).dt)
@@ -74,15 +76,17 @@ const existing = new Set(
       const { inserted, linked, skipped, warnings } = result;
       toast.success(
         `${inserted} importada(s)` +
-          (linked ? ` · ${linked} vinculada(s) à agenda` : "") +
-          (skipped.length ? ` · ${skipped.length} ignorada(s)` : ""),
+        (linked ? ` · ${linked} vinculada(s) à agenda` : "") +
+        (skipped.length ? ` · ${skipped.length} ignorada(s)` : ""),
       );
       warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));
       // E-mail de importação: Faturamento no Para, conferentes em Cópia.
       const fresh = pendentes;
       if ((inserted || linked) && fresh.length) {
-        const { to, cc } = importRecipients(contacts);
-        // Caixas do e-mail: mesma correção que sobe para o app.
+        const grupoFaturamento = groups.find((g) => g.name.trim().toLocaleLowerCase("pt-BR") === "faturamento");
+        const grupoRemessa = groups.find((g) => g.name.trim().toLocaleLowerCase("pt-BR") === "remessa");
+        const to = members.filter((m) => m.group_id === grupoFaturamento?.id).map((m) => m.email);
+        const cc = members.filter((m) => m.group_id === grupoRemessa?.id).map((m) => m.email);
         const catalogo = await fetchCatalog().catch(() => []);
         const porPallet = (code: string) => {
           const n = (v: string | null | undefined) => (v ?? "").trim().toUpperCase();

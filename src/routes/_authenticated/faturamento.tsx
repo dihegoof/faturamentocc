@@ -89,12 +89,9 @@ function Faturamento() {
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [liqOpen, setLiqOpen] = useState(false);
   const [awaitingOpen, setAwaitingOpen] = useState(false);
-  /** Modal das pendências da virada, aberto pela placa de exclamação. */
   const [pendingOpen, setPendingOpen] = useState(false);
-  /** Filtro de data do histórico (funil): sem seleção = todas as cargas. */
   const [histDias, setHistDias] = useState<DateRange | undefined>();
   const [histAberto, setHistAberto] = useState(false);
-  /** Largura da janela: em tela estreita o calendário mostra um mês só. */
   const [larguraTela, setLarguraTela] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1200));
   useEffect(() => {
     const ajusta = () => setLarguraTela(window.innerWidth);
@@ -102,10 +99,8 @@ function Faturamento() {
     return () => window.removeEventListener("resize", ajusta);
   }, []);
   const mesesFiltro = larguraTela < 760 ? 1 : 2;
-  /** Carga MB aberta que ainda está sem DT: dispara o mini modal. */
   const [mbDtFor, setMbDtFor] = useState<CargoLoad | null>(null);
   const meName = me?.display_name ?? me?.email ?? "Faturamento";
-  /** Histórico de paletes por placa, usado no selo de excesso dos cards. */
   const [historico, setHistorico] = useState<Record<string, PlatePalletRow[]>>({});
   const placasKey = useMemo(
     () => [...new Set(range.map((l) => l.plate ?? "").filter(Boolean))].sort().join("|"),
@@ -127,7 +122,6 @@ function Faturamento() {
   ]);
 
   const { data: agendaOn = false } = useQuery({ queryKey: ["agenda-sync"], queryFn: agendaSyncOn });
-  /** Troca de DT formalizada por e-mail: DT antigo x novo. */
   const [dtSwap, setDtSwap] = useState<{
     oldDt: string;
     newDt: string;
@@ -141,37 +135,31 @@ function Faturamento() {
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
-  /** Cargas de hoje: pela data prevista da carga, não pela data de importação. */
+  /** Atrasada = previsão de dias anteriores que ainda não saiu. Importada hoje entra na lista de hoje. */
+  const atrasadaImportadaHoje = (l: CargoLoad) =>
+    importedToday(l, today) && l.load_date < today && !isAgendaLocked(l);
+
   const todays = useMemo(
     () =>
       sortByStatusOrder(
         sortByReadiness(
-          range.filter((l) => showsInToday(l, today)),
+          range.filter((l) => showsInToday(l, today) || atrasadaImportadaHoje(l)),
           today,
         ),
       ),
     [range, today],
   );
-  /** Previstas para depois de hoje. */
   const future = useMemo(
     () => sortByStatusOrder(range.filter((l) => isFutureLoad(l, today))),
     [range, today],
   );
-  /**
-   * Aguardando Remessa: NÃO aparece em lista nenhuma. Só pela busca por DT
-   * ou pelo botão de histórico (caderno).
-   */
   const awaiting = useMemo(() => range.filter((l) => isAgendaLocked(l)), [range]);
-  /**
-   * Pendências do FATURAMENTO: só carga já sincronizada pela Remessa que
-   * virou o dia sem "finalizada com saída". As que ainda aguardam Remessa
-   * NÃO entram aqui — elas são pendência da Remessa.
-   */
+  /** Pendências da virada: as importadas hoje já aparecem em "Cargas de hoje", então não entram aqui. */
   const pendings = useMemo(
     () =>
       sortByStatusOrder(
         sortByReadiness(
-          range.filter((l) => isOverdue(l, today) && !isAgendaLocked(l)),
+          range.filter((l) => isOverdue(l, today) && !isAgendaLocked(l) && !importedToday(l, today)),
           today,
         ),
       ),
@@ -209,10 +197,8 @@ function Faturamento() {
         : visibleToday,
     [range, q, visibleToday, selectedStatuses],
   );
-  /** Pendências da virada aparecem sempre, sem depender do funil de status. */
   const visiblePendings = useMemo(() => pendings, [pendings]);
 
-  /** Abre o card; se for MB sem DT, o mini modal aparece por cima. */
   const openLoad = (l: CargoLoad) => {
     setOpenId(l.id);
     if (needsMbDt(l)) setMbDtFor(l);
@@ -222,35 +208,40 @@ function Faturamento() {
     update(l, { has_exit: true }, "Saída registrada", "faturamento").catch((e: Error) => toast.error(e.message));
     toast.success(`${l.plate ?? `Carga ${l.load_number}`}: saída registrada com sucesso`);
   };
-  
+
   const tile = (l: CargoLoad, inDayList = false) => {
-    /** Alguém com a carga aberta, ou carga da agenda ainda não liberada. */
     const locked = !!locks[l.id] || isAgendaLocked(l) || isFutureLoad(l, today);
+    const atrasada = l.load_date < today;
     return (
-      <div className="flex items-start gap-1.5">
-        <LoadTile
-          load={l}
-          profile="faturamento"
-          now={now}
-          lockedBy={locks[l.id]}
-          colored={importedToday(l, today)}
-          showTime={countsTime(l, today)}
-          paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
-          onOpen={() => { if (!locked) openLoad(l); }}
-          className={cn("min-w-0 flex-1", locked && "cursor-not-allowed opacity-55 saturate-50")}
-          aria-disabled={locked}
-        />
-        {inDayList && l.status === "finalizada" && l.has_exit === false && (
-          <button
-            type="button"
-            onClick={() => registerExit(l)}
-            title="Registrar saída da unidade"
-            aria-label={`Registrar saída de ${l.plate ?? l.load_number}`}
-            className="mt-1 shrink-0 rounded-full bg-tone-fin-com p-2 text-tone-fin-com-foreground shadow transition hover:scale-110"
-          >
-            <Truck className="h-4 w-4" />
-          </button>
+      <div className="space-y-1">
+        {inDayList && atrasada && (
+          <p className="px-1 text-xs font-semibold text-red-600">Previsto para {br(l.load_date)} (atrasada)</p>
         )}
+        <div className="flex items-start gap-1.5">
+          <LoadTile
+            load={l}
+            profile="faturamento"
+            now={now}
+            lockedBy={locks[l.id]}
+            colored={importedToday(l, today)}
+            showTime={countsTime(l, today)}
+            paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
+            onOpen={() => { if (!locked) openLoad(l); }}
+            className={cn("min-w-0 flex-1", locked && "cursor-not-allowed opacity-55 saturate-50")}
+            aria-disabled={locked}
+          />
+          {inDayList && l.status === "finalizada" && l.has_exit === false && (
+            <button
+              type="button"
+              onClick={() => registerExit(l)}
+              title="Registrar saída da unidade"
+              aria-label={`Registrar saída de ${l.plate ?? l.load_number}`}
+              className="mt-1 shrink-0 rounded-full bg-tone-fin-com p-2 text-tone-fin-com-foreground shadow transition hover:scale-110"
+            >
+              <Truck className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
     );
   };
@@ -279,7 +270,6 @@ function Faturamento() {
     })));
   };
 
-  /** Pendências da virada ficam só no modal da placa, então não aparecem no histórico. */
   const todayIds = new Set([...visibleToday, ...visiblePendings].map((l) => l.id));
   const historyBase = q.trim()
     ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q)), today))
@@ -536,7 +526,6 @@ function DtSwapDialog({
   const [busy, setBusy] = useState(false);
   const [mailSent, setMailSent] = useState(false);
 
-  // Preenche Para (transportadora + Torre) e Cc (Remessa + Faturamento) uma vez, ao abrir.
   useEffect(() => {
     if (initDone || !groups) return;
     const ini = cteInitialChips(groups, swap.carrier);
@@ -570,13 +559,11 @@ function DtSwapDialog({
   const ccEmails = resolveRecipients(cc, members);
   const semDestino = toEmails.length === 0;
 
-  /** 1º passo: só abre o Outlook. O DT ainda NÃO mudou. */
   const openMail = () => {
     window.location.href = mailtoHref(toEmails, ccEmails, subject, body);
     setMailSent(true);
   };
 
-  /** 2º passo: o usuário confirma que disparou o e-mail. Só agora o DT muda. */
   const confirmSwap = async () => {
     setBusy(true);
     try {

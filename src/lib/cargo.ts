@@ -639,7 +639,7 @@ export function sortByReadiness<T extends Pick<CargoLoad, "plate" | "carrier" | 
 }
 
 /** Carga MB que veio sem DT: o mini modal dispara na primeira abertura. */
-export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt">, ) =>
+export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt">,) =>
   (l.source ?? "").toUpperCase() === "MB" && !(l.dt ?? "").trim();
 
 /** Link mailto com To/Cc/subject/body já codificados. */
@@ -685,13 +685,13 @@ export function buildDtSwapEmail({
     "Por gentileza,",
     "",
     cteAuto
-      ? "<" +`${mencaoTransportadora}>, poderia checar a existência de MDF-e para esse transporte? Caso tenha, cancelar para darmos sequência!`
-      : "<" +`${mencaoTransportadora}>, cancelar CT-e para seguirmos com a alteração!`,
+      ? "<" + `${mencaoTransportadora}>, poderia checar a existência de MDF-e para esse transporte? Caso tenha, cancelar para darmos sequência!`
+      : "<" + `${mencaoTransportadora}>, cancelar CT-e para seguirmos com a alteração!`,
     cteAuto
-      ? "<" +`${mencaoTorre}>, nos apoiar com o cancelamento do CT-e troca de transporte devido ${motivo}.`
-      : "<" +`${mencaoTorre}>, nos apoiar com a troca de transporte devido ${motivo}.`,
+      ? "<" + `${mencaoTorre}>, nos apoiar com o cancelamento do CT-e troca de transporte devido ${motivo}.`
+      : "<" + `${mencaoTorre}>, nos apoiar com a troca de transporte devido ${motivo}.`,
     "",
-     "<" + `${mencaoAbastecimento}>, desconsiderar NF's ${nfs || "—"}, estas serão canceladas.`,
+    "<" + `${mencaoAbastecimento}>, desconsiderar NF's ${nfs || "—"}, estas serão canceladas.`,
     "",
     `Transporte antigo: ${oldDt || "—"}`,
     `Transporte novo: ${newDt}`,
@@ -749,30 +749,30 @@ export function buildImportEmail(loads: ParsedLoad[]) {
     return d && m && y ? `${d}/${m}/${y}` : iso || "—";
   };
 
-  for (const l of loads) {
-    const cab = [
-      brDate(l.load_date),
-      l.load_number,
-      l.origin || "—",
-      l.destination_code || "—",
-      l.destination || "—",
-      l.carrier || "—",
-      normalizePlate(l.plate || "") || "—",
-      l.dt || "—",
-    ].join("\t");
+  loads.forEach((l, loadIndex) => {
+    // Mantém juntos os produtos da mesma carga e separa cargas diferentes.
+    if (loadIndex > 0) body.push("");
 
-    l.products.forEach((p, i) => {
-      const prod = [
-        p.sap_code || p.code || "—",
-        p.description || "—",
-        fmtNum(p.boxes),
-        fmtNum(p.pallets ?? 0),
-      ].join("\t");
-      // Cabeçalho só na 1ª linha. As seguintes pulam as 8 colunas do
-      // cabeçalho (8 tabs) para o produto cair na MESMA coluna do de cima.
-      body.push(i === 0 ? `${cab}\t${prod}` : `\t\t\t\t\t\t\t\t${prod}`);
+    l.products.forEach((p) => {
+      body.push(
+        [
+          brDate(l.load_date),
+          l.load_number || "—",
+          l.origin || "—",
+          l.destination_code || "—",
+          l.destination || "—",
+          p.sap_code || p.code || "—",
+          p.description || "—",
+          fmtNum(p.boxes),
+          fmtNum(p.pallets ?? 0),
+          l.carrier || "—",
+          normalizePlate(l.plate || "") || "—",
+          l.dt || "—",
+        ].join("\t"),
+      );
     });
-  }
+  });
+
   return { subject, body: body.join("\n").trimEnd() };
 }
 

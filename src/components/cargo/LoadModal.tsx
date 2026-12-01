@@ -14,6 +14,7 @@ import {
   dtSuffix,
   findCatalog,
   fmtNum,
+  isOverdue,
   joinList,
   palletsFor,
   plateClipboard,
@@ -21,12 +22,14 @@ import {
   splitList,
   normalizePlate,
   statusLabel,
+  todayISO,
   type CargoLoad,
   type Profile,
 } from "@/lib/cargo";
 import { cn } from "@/lib/utils";
 import { CopyValue } from "./CopyValue";
 import { CteDialog } from "./CteDialog";
+import { fetchEmailGroups } from "@/lib/email-groups-api";
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
@@ -57,6 +60,7 @@ export function LoadModal({
   const [logOpen, setLogOpen] = useState(false);
   const [cteOpen, setCteOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
+  const [carrierOpen, setCarrierOpen] = useState(false);
   const isOpen = !!load;
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -196,7 +200,28 @@ export function LoadModal({
                 <Field label="Pallets">
                   <CopyValue value={fmtNum(load.pallets)} label="Pallets" />
                 </Field>
-                <Field label="Transportadora">{load.carrier || "—"}</Field>
+
+                <Field label="Transportadora">
+                  <span className="flex flex-wrap items-center gap-1">
+                    <CopyValue
+                      value={load.carrier}
+                      label="Transportadora"
+                      className="font-mono"
+                    />
+                    {fat && (load.source ?? "").toUpperCase() !== "MB" && (
+                      <button
+                        type="button"
+                        title="Trocar transportadora"
+                        aria-label="Trocar transportadora"
+                        onClick={() => setCarrierOpen(true)}
+                        className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                    )}
+                  </span>
+                </Field>
+
                 <Field label="Origem">{load.origin || "—"}</Field>
                 <Field label="Notas">
                   <CopyValue value={load.invoice_numbers ?? undefined} label="Notas fiscais" />
@@ -388,6 +413,11 @@ export function LoadModal({
           setDelOpen(false);
           onClose();
         }}
+      />
+
+      <CarrierDialog
+        load={carrierOpen ? load : null}
+        onClose={() => setCarrierOpen(false)}
       />
 
       {fat && (
@@ -679,7 +709,10 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
   const isLockedFinal = (c: Choice) => current === "finalizada" && c !== "finalizada";
 
   const canLeavePending = () => {
-    if (load.status !== "pendente") return true;
+    // Pendência (virou o dia sem finalizar com saída) ou carga ainda pendente:
+    // exige Ordem Produto e Ordem Palete, independente do status atual.
+    const precisaDados = load.status === "pendente" || isOverdue(load, todayISO());
+    if (!precisaDados) return true;
     const hasProductOrder = Boolean(load.product_order?.trim());
     const hasPalletOrder = Boolean(load.pallet_order?.trim());
     if (hasProductOrder && hasPalletOrder) return true;
@@ -860,6 +893,118 @@ function DeleteDialog({
           </Button>
           <Button variant="destructive" disabled={busy} onClick={confirmDelete}>
             {busy ? "Excluindo…" : "Excluir carga"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CarrierDialog({
+  load,
+  onClose,
+}: {
+  load: CargoLoad | null;
+  onClose: () => void;
+}) {
+  const update = useUpdateLoad();
+  const { data: groups = [] } = useQuery({
+    queryKey: ["email-groups"],
+    queryFn: fetchEmailGroups,
+    enabled: !!load,
+  });
+
+  const currentCarrier = load?.carrier ?? "";
+  const [selectedCarrier, setSelectedCarrier] = useState(currentCarrier);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setSelectedCarrier(currentCarrier);
+  }, [load?.id, currentCarrier]);
+
+  const carriers = [
+    ...new Set([
+      ...groups
+        .filter((group) => group.kind === "carrier")
+        .map((group) => group.name.trim())
+        .filter(Boolean),
+      ...(currentCarrier ? [currentCarrier] : []),
+    ]),
+  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  const close = () => {
+    setSelectedCarrier("");
+    onClose();
+  };
+
+  const save = async () => {
+    if (!load || !selectedCarrier || selectedCarrier === currentCarrier) {
+      close();
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await update(
+        load,
+        { carrier: selectedCarrier },
+        "Transportadora alterada",
+        "faturamento",
+        `${currentCarrier || "—"} → ${selectedCarrier}`,
+      );
+      toast.success(`Transportadora alterada para ${selectedCarrier}`);
+      close();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={!!load}
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">
+            Trocar transportadora
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-1">
+          <Label htmlFor="carrier-select" className="text-xs">
+            Transportadora
+          </Label>
+          <select
+            id="carrier-select"
+            value={selectedCarrier}
+            onChange={(e) => setSelectedCarrier(e.target.value)}
+            className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+          >
+            <option value="" disabled>
+              Selecione uma transportadora
+            </option>
+            {carriers.map((carrier) => (
+              <option key={carrier} value={carrier}>
+                {carrier}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={close} disabled={busy}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => void save()}
+            disabled={busy || !selectedCarrier || selectedCarrier === currentCarrier}
+          >
+            {busy ? "Salvando…" : "Salvar"}
           </Button>
         </div>
       </DialogContent>
