@@ -210,7 +210,7 @@ export function ImportAgendaDialog({
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-xs">Nada é bloqueado — os avisos ficam registrados.</p>
+                <p className="mt-1 text-xs">Nenhum bloqueio realizado, apenas alertas.</p>
               </div>
             )}
 

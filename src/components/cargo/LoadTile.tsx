@@ -49,7 +49,6 @@ export function LoadTile({
     : cleanDestination(load.destination);
   const liquidated = isLiquidated(load);
   const liquidatedAt = (load as { liquidated_at?: string | null }).liquidated_at ?? null;
-  // Ainda sem placa e transportadora: veio só da agenda e aguarda a Remessa.
   const aguardando = isAgendaLocked(load);
   const titulo = aguardando
     ? `${load.dt || "—"} | ${cleanDestination(load.destination) || load.destination_code || "—"}`
@@ -95,6 +94,12 @@ export function LoadTile({
         <span className="font-semibold uppercase">{finalLabel}</span>
       </div>
       {(fat || !aguardando) && <div className="mt-1 truncate text-xs opacity-80">{dest || "—"}</div>}
+
+      {load.observation?.trim() && (
+        <div className="mt-1 line-clamp-2 whitespace-pre-line break-words rounded bg-background/40 px-1.5 py-1 text-xs italic">
+          Obs.: {load.observation.trim()}
+        </div>
+      )}
 
       {fat && !!load.cargo_products?.length && (
         <ul className="mt-2 space-y-1 border-t border-current/15 pt-2 text-xs">

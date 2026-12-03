@@ -71,6 +71,7 @@ export interface CargoLoad {
   has_exit?: boolean | null;
   plate_original?: string | null;
   dt_original?: string | null;
+  observation?: string | null;
   cargo_products?: { code: string | null; description: string | null; boxes: number | null }[];
 }
 

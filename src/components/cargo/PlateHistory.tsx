@@ -2,10 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchPlateHistory } from "@/lib/cargo-api";
 import { formatPlateLine, summarizePallets } from "@/lib/cargo";
 
-/**
- * Histórico de pallets da placa: as últimas N cargas e a maior quantidade
- * já levada — serve para saber quanto cada veículo comporta (26, 28, 40…).
- */
 export function PlateHistory({ plate, limit = 5 }: { plate: string; limit?: number }) {
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["plate-history", plate, limit],

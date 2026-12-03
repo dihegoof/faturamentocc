@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, Copy, History, Mail, Pencil, Trash2, X } from "lucide-react";
+import { Check, Copy, History, Mail, MessageSquare, Pencil, Trash2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { fetchCatalog, fetchClientByCenter, fetchLoadDetail, softDeleteLoad } from "@/lib/cargo-api";
 import { useUpdateLoad } from "@/hooks/use-loads";
 import {
@@ -61,6 +62,7 @@ export function LoadModal({
   const [cteOpen, setCteOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [carrierOpen, setCarrierOpen] = useState(false);
+  const [obsOpen, setObsOpen] = useState(false);
   const isOpen = !!load;
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -161,12 +163,15 @@ export function LoadModal({
                     ? [load.destination_code, load.destination].filter(Boolean).join(" ")
                     : cleanDestination(load.destination)}
                 </span>
-                <div className="ml-auto flex gap-2">
+                <div className="ml-auto flex flex-wrap gap-2">
                   {fat && load.status === "impressa" && (
                     <Button size="sm" variant="outline" onClick={() => setCteOpen(true)}>
                       <Mail className="h-4 w-4" /> CT-e
                     </Button>
                   )}
+                  <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
+                    <MessageSquare className="h-4 w-4" /> Observação
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
                     <History className="h-4 w-4" /> Ações
                   </Button>
@@ -181,6 +186,13 @@ export function LoadModal({
                   </Button>
                 </div>
               </div>
+
+              {load.observation && (
+                <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                  <span className="font-semibold">Observação: </span>
+                  <span className="whitespace-pre-line break-words">{load.observation}</span>
+                </div>
+              )}
 
               <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
                 <Field label="Placa">
@@ -405,6 +417,12 @@ export function LoadModal({
           </ol>
         </DialogContent>
       </Dialog>
+
+      <ObservationDialog
+        load={obsOpen ? load : null}
+        profile={profile}
+        onClose={() => setObsOpen(false)}
+      />
 
       <DeleteDialog
         load={delOpen ? load : null}
@@ -836,6 +854,93 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
         </div>
       )}
     </section>
+  );
+}
+
+function ObservationDialog({
+  load,
+  profile,
+  onClose,
+}: {
+  load: CargoLoad | null;
+  profile: Profile;
+  onClose: () => void;
+}) {
+  const update = useUpdateLoad();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setValue(load?.observation ?? "");
+  }, [load?.id, load?.observation]);
+
+  const save = async () => {
+    if (!load) return;
+
+    const next = value.trim();
+    const current = (load.observation ?? "").trim();
+
+    if (next === current) {
+      onClose();
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await update(
+        load,
+        { observation: next || null },
+        next ? "Observação da carga atualizada" : "Observação da carga removida",
+        profile,
+        next || "Observação removida",
+      );
+      toast.success(next ? "Observação salva" : "Observação removida");
+      onClose();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={!!load}
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+    >
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">
+            Observação — carga {load?.load_number}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-2">
+          <Label htmlFor="load-observation">Observação da carga</Label>
+          <Textarea
+            id="load-observation"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Digite uma observação sobre esta carga…"
+            rows={5}
+            maxLength={2000}
+            disabled={busy}
+          />
+          <p className="text-right text-xs text-muted-foreground">{value.length}/2000</p>
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={busy}>
+            Cancelar
+          </Button>
+          <Button onClick={() => void save()} disabled={busy}>
+            {busy ? "Salvando…" : "Salvar observação"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
