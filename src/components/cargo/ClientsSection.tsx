@@ -51,7 +51,6 @@ export function ClientsSection() {
   return (
     <div className="space-y-4 rounded-lg border p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-display text-xl font-bold">Clientes</h2>
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}

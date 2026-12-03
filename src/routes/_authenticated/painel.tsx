@@ -32,11 +32,10 @@ export const Route = createFileRoute("/_authenticated/painel")({
   ),
 });
 
-/** Título dentro da caixa, com (i) ao lado. O detalhe aparece no hover do (i). */
 const SECOES: Record<string, { titulo: string; detalhe: string }> = {
   config: {
     titulo: "Configurações do sistema",
-    detalhe: "Liga e desliga os recursos do app. Sincronização da Agenda: com ela ligada o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa. Desligada, o app funciona como antes. Aviso de pallets: avisa quando a carga passa do maior valor que a placa já levou.",
+    detalhe: "Liga e desliga os recursos do app. Sincronização da Agenda: com ela ligada o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa. Desligada, o app funciona como antes.",
   },
   agenda: {
     titulo: "Agenda do dia seguinte",
@@ -68,10 +67,10 @@ const SECOES: Record<string, { titulo: string; detalhe: string }> = {
   },
 };
 
-/** Caixa branca com título e (i) dentro dela, e o conteúdo logo abaixo. */
-function Bloco({ id, children, show = true }: { id: keyof typeof SECOES | string; children: ReactNode; show?: boolean }) {
+function Bloco({ id, children, show = true }: { id: string; children: ReactNode; show?: boolean }) {
   if (!show) return null;
   const s = SECOES[id];
+  if (!s) return null;
   return (
     <section className="space-y-3 rounded-lg border bg-card p-4">
       <div className="flex items-center gap-2">
@@ -86,6 +85,7 @@ function Bloco({ id, children, show = true }: { id: keyof typeof SECOES | string
 function Painel() {
   const { data: me } = useQuery({ queryKey: ["me-profile"], queryFn: getCurrentUser });
   const isAdmin = me?.profile === "admin";
+  
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
@@ -122,10 +122,6 @@ function Painel() {
       <Bloco id="usuarios" show={isAdmin}>
         <UsersSection />
       </Bloco>
-
-      <h2 className="font-display text-xl font-bold">
-        E-mails para CT-e manual<EraseAllButton />
-      </h2>
     </main>
   );
 }

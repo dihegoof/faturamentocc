@@ -8,11 +8,6 @@ import { importAgenda } from "@/lib/cargo-api";
 import { parseAgenda, type ParsedAgenda } from "@/lib/cargo";
 import { readAgendaSheet } from "@/lib/xlsx-read";
 
-/**
- * Importação da Agenda pelo Faturamento.
- * O upload do arquivo gera as cargas com status "Aguardando Remessa":
- * ficam bloqueadas para todos até a Remessa confirmar placa e transportadora.
- */
 export function AgendaImportDialog({
   open,
   onOpenChange,
@@ -33,7 +28,6 @@ export function AgendaImportDialog({
     mutationFn: (p: { loads: ParsedAgenda[]; fileName: string }) =>
       importAgenda(p.loads, {
         fileName: p.fileName,
-        uploadedBy,
         onProgress: (done, total) => setProgress({ done, total }),
       }),
     onSuccess: (r) => {
@@ -142,15 +136,13 @@ export function AgendaImportDialog({
               <FileSpreadsheet className="h-4 w-4" />
               <strong>{fileName}</strong>
               <span className="text-muted-foreground">
-                · {loads.length} carga(s) · {comDt.length} com DT
-                {semDt > 0 && ` · ${semDt} sem DT (não entram)`}
+                · {loads.length} carga(s) · {comDt.length} com transporte
               </span>
             </div>
 
             {semDt > 0 && (
               <div className="rounded-md border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-900">
-                <strong>{semDt} carga(s) sem DT</strong> na agenda — elas não podem ser importadas,
-                porque o DT é a chave que liga a carga à Remessa.
+                <strong>{semDt} carga(s) sem transporte</strong>, essas não serão carregadas no banco de dados
               </div>
             )}
 
@@ -170,7 +162,7 @@ export function AgendaImportDialog({
                     <td className="p-2">{l.load_date.split("-").reverse().join("/")}</td>
                     <td className="p-2">{l.load_number}</td>
                     <td className="p-2 font-mono">
-                      {l.dt || <span className="text-destructive">faltando</span>}
+                      {l.dt || <span className="text-destructive">Inexistente</span>}
                     </td>
                     <td className="p-2">{l.destination || "—"}</td>
                     <td className="p-2">{l.pallets}</td>

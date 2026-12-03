@@ -50,7 +50,7 @@ function matchesDeleted(l: CargoLoad, q: string) {
     .every((t) => hay.includes(t));
 }
 
-/** Painel do admin: cargas excluídas, em cards agrupados por dia, com busca e exclusão definitiva. */
+
 export function DeletedLoadsSection() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -110,10 +110,6 @@ export function DeletedLoadsSection() {
   return (
     <section className="rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl font-bold">Cargas excluídas</h2>
-          <p className="text-sm text-muted-foreground">Área restrita do administrador.</p>
-        </div>
         <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
           <Trash2 className="mr-1 size-4" /> Ver cargas excluídas
         </Button>

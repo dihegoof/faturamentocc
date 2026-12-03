@@ -59,12 +59,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string }) {
   return (
     <section className="rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl font-bold">Agenda do dia seguinte</h2>
-          <p className="text-sm text-muted-foreground">
-            Suba a agenda com os DTs. As cargas ficam aguardando a Remessa definir placa e transportadora.
-          </p>
-        </div>
+             
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Histórico de envios</Button>
           <Button size="sm" onClick={() => fileRef.current?.click()}>

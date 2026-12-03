@@ -36,7 +36,7 @@ export function AgendaSyncToggle({ me }: { me?: string }) {
 
   return (
     <section className="rounded-xl border bg-card p-4">
-      <h2 className="font-display text-xl font-bold">Configurações do sistema</h2>
+      <h2 className="font-display text-xl font-bold">Modo AgendaSync</h2>
 
       <label className="mt-3 flex items-start gap-2 text-sm">
         <Checkbox

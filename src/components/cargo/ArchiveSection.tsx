@@ -55,12 +55,12 @@ export function ArchiveSection() {
   };
 
   return (
-    <section className="rounded-xl border bg-card p-4">
-      <div className="mt-4 space-y-3">
+    <section className="rounded-xl border bg-card p-3">
+      <div className="mt-0 space-y-3">
         <div>
-          <h3 className="font-semibold">Prontos para arquivar ({pending.length})</h3>
+          <h2 className="font-semibold">Disponíveis para exportação: ({pending.length})</h2>
           {pending.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nada passou dos 6 meses.</p>
+            <p className="text-sm text-muted-foreground">Nenhum dado foi encontrado</p>
           ) : (
             <ul className="mt-1 space-y-1 text-sm">
               {pending.map((p) => (
