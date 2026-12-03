@@ -132,8 +132,9 @@ function Remessa() {
   const open = range.find((l) => l.id === openId) ?? null;
 
   const dayListIds = new Set(dayList.map((l) => l.id));
+  const resultIds = new Set(results.map((l) => l.id));
   const historyItems = searching
-    ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q)), today))
+    ? []
     : sortByStatusOrder(sortByReadiness(dayLoads.filter((l) => !dayListIds.has(l.id)), today));
 
   return (

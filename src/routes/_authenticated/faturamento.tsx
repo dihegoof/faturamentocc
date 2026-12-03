@@ -271,8 +271,9 @@ function Faturamento() {
   };
 
   const todayIds = new Set([...visibleToday, ...visiblePendings].map((l) => l.id));
+  const resultIds = new Set(results.map((l) => l.id));
   const historyBase = q.trim()
-    ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q)), today))
+    ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q) && !resultIds.has(l.id)), today))
     : historySorted.filter((l) => !todayIds.has(l.id));
   const histDe = histDias?.from ? toISODia(histDias.from) : "";
   const histAte = histDias?.from ? toISODia(histDias.to ?? histDias.from) : "";
