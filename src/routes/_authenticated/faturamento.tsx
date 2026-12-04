@@ -143,12 +143,18 @@ function Faturamento() {
     () =>
       sortByStatusOrder(
         sortByReadiness(
-          range.filter((l) => showsInToday(l, today) || atrasadaImportadaHoje(l)),
+          range.filter(
+            (l) =>
+              (showsInToday(l, today) || atrasadaImportadaHoje(l)) &&
+              (!isOverdue(l, today) || importedToday(l, today)),
+          ),
           today,
         ),
       ),
     [range, today],
   );
+
+
   const future = useMemo(
     () => sortByStatusOrder(range.filter((l) => isFutureLoad(l, today))),
     [range, today],
@@ -274,7 +280,7 @@ function Faturamento() {
   const resultIds = new Set(results.map((l) => l.id));
   const historyBase = q.trim()
     ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q) && !resultIds.has(l.id)), today))
-    : historySorted.filter((l) => !todayIds.has(l.id));
+    : historySorted.filter((l) => !todayIds.has(l.id) && selectedStatuses.includes(l.status));
   const histDe = histDias?.from ? toISODia(histDias.from) : "";
   const histAte = histDias?.from ? toISODia(histDias.to ?? histDias.from) : "";
   const historyItems = histDe
@@ -361,7 +367,7 @@ function Faturamento() {
         <section className="rounded-lg border border-border/70 p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="mr-auto font-display text-lg font-bold uppercase">Histórico de cargas</h2>
-            <Popover open={histAberto} onOpenChange={setHistAberto}>
+             <Popover open={histAberto} onOpenChange={setHistAberto}>
               <PopoverTrigger asChild>
                 <button
                   type="button"

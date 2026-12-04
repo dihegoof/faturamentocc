@@ -135,7 +135,7 @@ function Remessa() {
   const resultIds = new Set(results.map((l) => l.id));
   const historyItems = searching
     ? []
-    : sortByStatusOrder(sortByReadiness(dayLoads.filter((l) => !dayListIds.has(l.id)), today));
+    : sortByStatusOrder(sortByReadiness(dayLoads.filter((l) => !dayListIds.has(l.id) && byStatus(l)), today));
 
   return (
     <div className="min-h-screen">

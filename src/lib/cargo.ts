@@ -470,13 +470,13 @@ export function buildCteEmail(
   const data = loads
     .map((l, i) => {
       const n = multi ? ` ${i + 1}` : "";
-      return `DT${n}: ${l.dt ?? "—"}\nPlaca${n}: ${plates[i]}`;
+      return `DT${n}: 400${l.dt ?? "—"}\nPlaca${n}: ${plates[i]}`;
     })
     .join("\n\n");
   const body = [
     `${greeting},`,
     "",
-    `Por gentileza nos apoiar com o desacordo ${multi ? "dos transportes" : "do transporte"} abaixo para que a ${carrier} siga com a emissão do CT-e manual, segue dados abaixo:`,
+    `Por gentileza nos apoiar com o desacordo ${multi ? "dos seguintes transportes" : "do seguinte transporte"} para que a ${carrier} siga com a emissão do CT-e manual, segue dados abaixo:`,
     "",
     data,
     "",
@@ -606,7 +606,7 @@ export const isOverdue = (l: Pick<CargoLoad, "load_date" | "status" | "has_exit"
 
 /** O cronômetro só faz sentido em carga do dia que ainda está em andamento. */
 export const countsTime = (l: Pick<CargoLoad, "load_date" | "status">, today: string) =>
-  l.load_date === today && l.status !== "finalizada" && l.status !== "pendente_remessa";
+  l.load_date <= today && l.status !== "finalizada" && l.status !== "pendente_remessa";
 
 /** Motivo do card bloqueado, para o title. */
 export function lockReason(l: Pick<CargoLoad, "plate" | "carrier" | "load_date">, today: string): string | null {
@@ -744,18 +744,19 @@ export function importRecipients(
 
 export function buildImportEmail(loads: ParsedLoad[]) {
   const subject = "Carregamento";
-  const body: string[] = ["Segue dados para faturamento:", ""];
   const brDate = (iso: string) => {
     const [y, m, d] = (iso || "").split("-");
     return d && m && y ? `${d}/${m}/${y}` : iso || "—";
   };
 
+  const linhas: string[] = ["Segue dados para faturamento:", ""];
+
   loads.forEach((l, loadIndex) => {
-    // Mantém juntos os produtos da mesma carga e separa cargas diferentes.
-    if (loadIndex > 0) body.push("");
+    // Linha em branco só entre cargas diferentes; produtos da mesma carga ficam juntos.
+    if (loadIndex > 0) linhas.push("");
 
     l.products.forEach((p) => {
-      body.push(
+      linhas.push(
         [
           brDate(l.load_date),
           l.load_number || "—",
@@ -766,15 +767,15 @@ export function buildImportEmail(loads: ParsedLoad[]) {
           p.description || "—",
           fmtNum(p.boxes),
           fmtNum(p.pallets ?? 0),
-          l.carrier || "—",
-          normalizePlate(l.plate || "") || "—",
-          l.dt || "—",
-        ].join("\t"),
+          `${l.carrier || "—"}`,
+          `${normalizePlate(l.plate || "") || "—"}`,
+          `${l.dt || "—"}`,
+        ].join(" | "),
       );
     });
   });
 
-  return { subject, body: body.join("\n").trimEnd() };
+  return { subject, body: linhas.join("\r\n").trimEnd() };
 }
 
 /* ==================================================================== */
