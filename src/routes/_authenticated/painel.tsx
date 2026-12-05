@@ -17,9 +17,9 @@ import { EraseAllButton } from "@/components/cargo/EraseAllButton";
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
     meta: [
-      { title: "Painel — Cargas CocaCola" },
+      { title: "Painel | Cargas CocaCola" },
       { name: "description", content: "Cadastros de clientes, e-mails de CT-e, produtos e usuários." },
-      { property: "og:title", content: "Painel — Cargas CocaCola" },
+      { property: "og:title", content: "Painel | Cargas CocaCola" },
       { property: "og:description", content: "Cadastros da plataforma de cargas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

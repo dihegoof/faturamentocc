@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ClipboardPaste, PackagePlus } from "lucide-react";
+import { ClipboardPaste, Filter, PackagePlus } from "lucide-react";
 import { AccountShell } from "@/components/cargo/AccountShell";
 import { AppHeader } from "@/components/cargo/AppHeader";
 import { LoadModal } from "@/components/cargo/LoadModal";
 import { LoadTile } from "@/components/cargo/LoadTile";
-import { HistoryStrip } from "@/components/cargo/HistoryStrip";
+import type { DateRange } from "react-day-picker";
+import { ptBR } from "date-fns/locale";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SearchBox } from "@/components/cargo/SearchBox";
 import { ImportTextDialog } from "@/components/cargo/ImportTextDialog";
 import { ImportMBDialog } from "@/components/cargo/ImportMBDialog";
@@ -33,9 +36,9 @@ export const Route = createFileRoute("/_authenticated/remessa")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Remessa — Cargas CocaCola" },
+      { title: "Remessa | Cargas CocaCola" },
       { name: "description", content: "Importação de cargas e acompanhamento do dia em tempo real." },
-      { property: "og:title", content: "Remessa — Cargas CocaCola" },
+      { property: "og:title", content: "Remessa | Cargas CocaCola" },
       { property: "og:description", content: "Importação e acompanhamento de cargas." },
     ],
   }),
@@ -47,6 +50,7 @@ export const Route = createFileRoute("/_authenticated/remessa")({
 });
 
 const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const toISODia = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 function Remessa() {
   const { data: range = [], days } = useLoadsRange();
@@ -66,6 +70,8 @@ function Remessa() {
   ]);
   const byStatus = (l: CargoLoad) => selectedStatuses.includes(l.status);
   const [awaitingOpen, setAwaitingOpen] = useState(false);
+  const [histDias, setHistDias] = useState<DateRange | undefined>();
+  const [histAberto, setHistAberto] = useState(false);
   const perDay = useMemo(() => {
     const m = new Map<string, number>();
     range.forEach((l) => m.set(l.load_date, (m.get(l.load_date) ?? 0) + 1));
@@ -132,9 +138,17 @@ function Remessa() {
 
   const dayListIds = new Set(dayList.map((l) => l.id));
   const resultIds = new Set(results.map((l) => l.id));
-  const historyItems = searching
-    ? []
-    : sortByStatusOrder(sortByReadiness(dayLoads.filter((l) => !dayListIds.has(l.id) && byStatus(l)), today));
+  const awaitingHist = searching ? [] : sortByReadiness(range.filter((l) => isAwaitingRemessa(l)), today);
+  const histDe = histDias?.from ? toISODia(histDias.from) : "";
+  const histAte = histDias?.from ? toISODia(histDias.to ?? histDias.from) : "";
+  const historyItems = histDe
+    ? awaitingHist.filter((l) => l.load_date >= histDe && l.load_date <= histAte)
+    : awaitingHist;
+  const historyGroups: [string, CargoLoad[]][] = (() => {
+    const m = new Map<string, CargoLoad[]>();
+    historyItems.forEach((l) => m.set(l.load_date, [...(m.get(l.load_date) ?? []), l]));
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  })();
 
   return (
     <div className="min-h-screen">
@@ -177,52 +191,84 @@ function Remessa() {
           <section>
             <h2 className="mb-1 font-display text-lg font-bold uppercase">Próximos dias ({upcomingVisible.length})</h2>
             <p className="mb-2 text-sm text-muted-foreground">
-              Cargas previstas para depois de hoje — bloqueadas até o dia delas.
+              Cargas previstas seguem bloqueadas até a importação
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {upcomingVisible.map((l) => <div key={l.id}>{tile(l)}</div>)}
             </div>
           </section>
         )}
+        {/* Histórico de cargas previstas aguardando Remessa */}
+
         {!searching && (
-          <section className="rounded-lg border bg-card p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold uppercase">Histórico por data prevista</h2>
-              <span className="text-xs text-muted-foreground">{range.length} cargas no período</span>
-            </div>
-            <div className="flex gap-1 overflow-x-auto pb-1">
-              {barDays.map((d) => {
-                const n = perDay.get(d) ?? 0;
-                return (
+          <section className="rounded-lg border border-border/70 p-4">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <h2 className="mr-auto font-display text-lg font-bold uppercase">
+                Histórico de cargas previstas aguardando Remessa
+              </h2>
+              <Popover open={histAberto} onOpenChange={setHistAberto}>
+                <PopoverTrigger asChild>
                   <button
-                    key={d}
-                    onClick={() => setDate(d)}
+                    type="button"
+                    aria-label="Filtrar histórico por data"
+                    title="Filtrar por data"
                     className={cn(
-                      "flex w-10 shrink-0 flex-col items-center gap-1 rounded p-1 text-[10px] transition-colors",
-                      d === date ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                      "relative grid h-8 w-8 place-items-center rounded-md border bg-card transition hover:bg-muted",
+                      histDias?.from && "border-primary text-primary",
                     )}
-                    title={`${n} carga(s)`}
                   >
-                    <span className="flex h-12 w-3 items-end rounded-sm bg-muted">
-                      <span
-                        className={cn("w-full rounded-sm", d === date ? "bg-primary-foreground" : "bg-primary")}
-                        style={{ height: `${(n / max) * 100}%` }}
-                      />
-                    </span>
-                    <span className="font-mono">{d.slice(8, 10)}/{d.slice(5, 7)}</span>
+                    <Filter className="h-4 w-4" />
                   </button>
-                );
-              })}
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-auto max-w-[calc(100vw-1.5rem)] p-0"
+                  align="center"
+                  sideOffset={6}
+                  collisionPadding={12}
+                >
+                  <Calendar
+                    mode="range"
+                    locale={ptBR}
+                    numberOfMonths={2}
+                    showOutsideDays={false}
+                    selected={histDias}
+                    onSelect={setHistDias}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs">
+                    <span className="text-muted-foreground">
+                      {histDias?.from
+                        ? `${br(histDe)}${histAte !== histDe ? ` até ${br(histAte)}` : ""}`
+                        : "Todas as datas"}
+                    </span>
+                    <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setHistDias(undefined)}>
+                      Limpar
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="space-y-5">
+              {historyGroups.map(([dia, lista]) => (
+                <div key={dia}>
+                  <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
+                    {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
+                    <span className="ml-2 text-sm font-normal text-muted-foreground">{lista.length} carga(s)</span>
+                  </div>
+                  <div className="flex gap-3 overflow-x-auto pb-3">
+                    {lista.map((l) => (
+                      <div key={l.id} className="w-80 shrink-0">
+                        {tile(l)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {!historyGroups.length && (
+                <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma carga aguardando Remessa</p>
+              )}
             </div>
           </section>
         )}
-
-        <HistoryStrip
-          title={`Histórico — previstas para ${date.slice(8, 10)}/${date.slice(5, 7)} (${historyItems.length})`}
-          empty="Nenhuma carga prevista para este dia"
-          items={historyItems}
-          render={tile}
-        />
 
       </main>
       <AwaitingDialog

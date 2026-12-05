@@ -63,9 +63,9 @@ export const Route = createFileRoute("/_authenticated/faturamento")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Faturamento — Cargas CocaCola" },
+      { title: "Faturamento | Cargas CocaCola" },
       { name: "description", content: "Busca rápida por transporte, placa ou transportadora e processamento das cargas." },
-      { property: "og:title", content: "Faturamento — Cargas CocaCola" },
+      { property: "og:title", content: "Faturamento | Cargas CocaCola" },
       { property: "og:description", content: "Painel operacional de faturamento de cargas." },
     ],
   }),
@@ -135,7 +135,7 @@ function Faturamento() {
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
-   const atrasadaImportadaHoje = (l: CargoLoad) =>
+  const atrasadaImportadaHoje = (l: CargoLoad) =>
     importedToday(l, today) && l.load_date < today && !isAgendaLocked(l);
 
   const todays = useMemo(
@@ -277,8 +277,8 @@ function Faturamento() {
   const todayIds = new Set([...visibleToday, ...visiblePendings].map((l) => l.id));
   const resultIds = new Set(results.map((l) => l.id));
   const historyBase = q.trim()
-    ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q) && !resultIds.has(l.id)), today))
-    : historySorted.filter((l) => !todayIds.has(l.id) && selectedStatuses.includes(l.status));
+    ? sortByStatusOrder(sortByReadiness(range.filter((l) => matchesSearch(l, q) && !resultIds.has(l.id) && !isFutureLoad(l, today) && !isAgendaLocked(l)), today))
+    : historySorted.filter((l) => !todayIds.has(l.id) && !isFutureLoad(l, today) && !isAgendaLocked(l));
   const histDe = histDias?.from ? toISODia(histDias.from) : "";
   const histAte = histDias?.from ? toISODia(histDias.to ?? histDias.from) : "";
   const historyItems = histDe
@@ -365,7 +365,7 @@ function Faturamento() {
         <section className="rounded-lg border border-border/70 p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="mr-auto font-display text-lg font-bold uppercase">Histórico de cargas</h2>
-             <Popover open={histAberto} onOpenChange={setHistAberto}>
+            <Popover open={histAberto} onOpenChange={setHistAberto}>
               <PopoverTrigger asChild>
                 <button
                   type="button"
