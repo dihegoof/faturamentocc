@@ -728,7 +728,6 @@ export function buildImportEmail(loads: ParsedLoad[]) {
   const linhas: string[] = ["Segue dados para faturamento:", ""];
 
   loads.forEach((l, loadIndex) => {
-    // Linha em branco só entre cargas diferentes; produtos da mesma carga ficam juntos.
     if (loadIndex > 0) linhas.push("");
 
     l.products.forEach((p) => {
@@ -743,15 +742,15 @@ export function buildImportEmail(loads: ParsedLoad[]) {
           p.description || "—",
           fmtNum(p.boxes),
           fmtNum(p.pallets ?? 0),
-          `${l.carrier || "—"}`,
-          `${normalizePlate(l.plate || "") || "—"}`,
-          `${l.dt || "—"}`,
+          l.carrier || "—",
+          normalizePlate(l.plate || "") || "—",
+          l.dt || "—",
         ].join(" | "),
       );
     });
   });
 
-  return { subject, body: linhas.join("\r\n").trimEnd() };
+  return { subject, body: linhas.join("\n").trimEnd() };
 }
 
 /* ==================================================================== */
