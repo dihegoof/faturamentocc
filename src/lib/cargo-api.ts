@@ -400,11 +400,20 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
       }
     }
 
-    const { data: existing } = await supabase
-      .from("cargo_loads").select("id")
-      .eq("load_date", l.load_date).eq("load_number", l.load_number)
-      .is("deleted_at", null).maybeSingle();
-    if (existing) { skipped.push(l.load_number); continue; }
+    const { data: existentes, error: consultaError } = await supabase
+      .from("cargo_loads")
+      .select("id, dt")
+      .eq("load_date", l.load_date)
+      .eq("load_number", l.load_number)
+      .is("deleted_at", null);
+    if (consultaError) throw consultaError;
+    const mesmoTransporte = (existentes ?? []).some(
+      (row) => norm(row.dt) === norm(l.dt || null),
+    );
+    if (mesmoTransporte) {
+      skipped.push(l.load_number);
+      continue;
+    }
 
     const { data, error } = await supabase.from("cargo_loads").insert({
       load_date: l.load_date, load_number: l.load_number, origin: l.origin,
@@ -412,8 +421,14 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
       carrier: l.carrier, plate: l.plate, dt: l.dt || null, pallets: l.pallets,
       status: "pendente", source,
     }).select("id").single();
-    if (error) {
-      if (error.code === "23505") { skipped.push(l.load_number); continue; }
+     if (error) {
+      if (error.code === "23505") {
+        warnings.push(
+          `Carga ${l.load_number}: o banco bloqueou a inclusão como nova carga. Verifique a restrição de unicidade de cargo_loads, pois pode estar impedindo duas cargas com a mesma data e número, mesmo com Transportes diferentes.`,
+        );
+        bloqueadas.push(l.load_number);
+        continue;
+      }
       throw error;
     }
     if (produtosRemessa.length) {
