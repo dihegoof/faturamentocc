@@ -9,7 +9,7 @@ import { getCurrentUser, homeFor } from "@/lib/auth";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Definir senha | Cargas CocaCola" }] }),
+  head: () => ({ meta: [{ title: "Definir senha | Cargas Fountain Agua Mineral LTDA" }] }),
   component: ResetPasswordPage,
 });
 
@@ -74,7 +74,7 @@ function ResetPasswordPage() {
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex items-center gap-3 border-b bg-primary px-6 py-5 text-primary-foreground">
         <Truck className="size-7" />
-        <span className="font-display text-2xl font-bold">CARGAS | COCA COLA</span>
+        <span className="font-display text-2xl font-bold">CARGAS |  FOUNTAIN AGUA MINERAL LTDA</span>
       </header>
       <main className="flex flex-1 items-center justify-center px-5 py-12">
         {ready === false ? (

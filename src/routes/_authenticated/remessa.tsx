@@ -36,9 +36,9 @@ export const Route = createFileRoute("/_authenticated/remessa")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Remessa | Cargas CocaCola" },
+      { title: "Remessa | Cargas Fountain Agua Mineral LTDA" },
       { name: "description", content: "Importação de cargas e acompanhamento do dia em tempo real." },
-      { property: "og:title", content: "Remessa | Cargas CocaCola" },
+      { property: "og:title", content: "Remessa | Cargas Fountain Agua Mineral LTDA" },
       { property: "og:description", content: "Importação e acompanhamento de cargas." },
     ],
   }),

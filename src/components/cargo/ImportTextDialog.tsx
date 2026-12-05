@@ -74,8 +74,8 @@ export function ImportTextDialog({
       const result = await importLoads(pendentes, "texto");
       const { inserted, linked, skipped, warnings } = result;
       toast.success(
-        `${inserted} importada(s) porém ` +
-        (linked ? ` | ${linked} vinculada(s) à agenda` : "") +
+        `${inserted} importada(s) ` +
+        (linked ? ` | porém ${linked} vinculada(s) à agenda` : "") +
         (skipped.length ? ` e ${skipped.length} ignorada(s)` : ""),
       );
       warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));

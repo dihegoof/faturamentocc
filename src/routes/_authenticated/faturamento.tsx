@@ -63,9 +63,9 @@ export const Route = createFileRoute("/_authenticated/faturamento")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Faturamento | Cargas CocaCola" },
+      { title: "Faturamento | Cargas Fountain Agua Mineral LTDA" },
       { name: "description", content: "Busca rápida por transporte, placa ou transportadora e processamento das cargas." },
-      { property: "og:title", content: "Faturamento | Cargas CocaCola" },
+      { property: "og:title", content: "Faturamento | Cargas Fountain Agua Mineral LTDA" },
       { property: "og:description", content: "Painel operacional de faturamento de cargas." },
     ],
   }),

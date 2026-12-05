@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Cargas CocaCola" },
+      { title: "Cargas Fountain Agua Mineral LTDA" },
       { name: "description", content: "Gestão e controle operacional de cargas" },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Cargas CocaCola" },
+      { property: "og:title", content: "Cargas Fountain Agua Mineral LTDA" },
       { property: "og:description", content: "Gestão e controle operacional de cargas" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
