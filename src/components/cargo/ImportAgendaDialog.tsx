@@ -183,8 +183,8 @@ export function ImportAgendaDialog({
         ) : (
           <>
             <p className="text-sm">
-              <strong>{rows.length}</strong> carga(s) lida(s) ·{" "}
-              <strong>{rows.filter((r) => !r.outside).length}</strong> casaram com a agenda ·{" "}
+              <strong>{rows.length}</strong> carga(s) lida(s) -{" "}
+              <strong>{rows.filter((r) => !r.outside).length}</strong> casaram com a agenda -{" "}
               <strong>{rows.filter((r) => r.outside).length}</strong> fora da agenda
             </p>
 
@@ -237,7 +237,7 @@ export function ImportAgendaDialog({
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {r.load.origin} → {r.load.destination_code ? `${r.load.destination_code} ` : ""}
-                    {r.load.destination} | {fmtNum(r.load.pallets)} pallets ·{" "}
+                    {r.load.destination} | {fmtNum(r.load.pallets)} pallets -{" "}
                     {r.load.products.length} produto(s)
                   </div>
                   {r.diff.length > 0 && (

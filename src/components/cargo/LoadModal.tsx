@@ -150,8 +150,8 @@ export function LoadModal({
                 </DialogTitle>
               </DialogHeader>
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>Carga {load.load_number}</span>·
-                <span>{new Date(load.load_date + "T12:00").toLocaleDateString("pt-BR")}</span>·
+                <span>Carga {load.load_number}</span>-
+                <span>{new Date(load.load_date + "T12:00").toLocaleDateString("pt-BR")}</span>-
                 <span>
                   {fat
                     ? [load.destination_code, load.destination].filter(Boolean).join(" ")

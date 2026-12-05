@@ -88,7 +88,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string }) {
           {preview && (
             <>
               <p className="text-sm text-muted-foreground">
-                {preview.fileName} | {preview.loads.length} carga(s) ·{" "}
+                {preview.fileName} | {preview.loads.length} carga(s) -{" "}
                 {preview.loads.reduce((n, l) => n + l.products.length, 0)} linha(s) de produto
               </p>
               <table className="w-full text-sm">

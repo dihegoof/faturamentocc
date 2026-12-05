@@ -183,7 +183,7 @@ export function ImportTextDialog({
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {l.origin} → {l.destination_code ? `${l.destination_code} ` : ""}
-                    {l.destination} | {fmtNum(l.pallets)} pallets | {l.products.length} produto(s) ·{" "}
+                    {l.destination} | {fmtNum(l.pallets)} pallets | {l.products.length} produto(s) -{" "}
                     {fmtNum(l.products.reduce((s, p) => s + p.boxes, 0))} caixas
                   </div>
                   {l.warnings.length > 0 && (

@@ -88,7 +88,7 @@ export function AgendaImportDialog({
             <div className="flex items-center justify-between text-sm">
               <span className="font-semibold">Importando cargas…</span>
               <span className="text-muted-foreground">
-                {progress.done} / {progress.total} ·{" "}
+                {progress.done} / {progress.total} -{" "}
                 {Math.round((progress.done / Math.max(1, progress.total)) * 100)}%
               </span>
             </div>
