@@ -47,7 +47,6 @@ export function LoadModal({
   profile: Profile;
   loads?: CargoLoad[];
 
-
   onDtChanged?: (info: {
     oldDt: string;
     newDt: string;
@@ -591,11 +590,13 @@ function PillInput({
   value,
   onSave,
   copyable = false,
+  copiarAmbas,
 }: {
   label: string;
   value: string | null;
   onSave: (v: string | null) => Promise<void>;
   copyable?: boolean;
+  copiarAmbas?: () => void;
 }) {
   const items = splitList(value);
   const [draft, setDraft] = useState("");
@@ -616,7 +617,20 @@ function PillInput({
 
   return (
     <div className="space-y-1">
-      <Label className="text-xs">{label}</Label>
+      <div className="flex items-center gap-1">
+        <Label className="text-xs">{label}</Label>
+        {copiarAmbas && (
+          <button
+            type="button"
+            title="Copia as duas ordens (produto e palete), uma em cima da outra"
+            aria-label="Copiar as duas ordens"
+            onClick={copiarAmbas}
+            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <Copy className="h-3 w-3" />
+          </button>
+        )}
+      </div>
       <div className="flex min-h-9 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 py-1">
         {items.map((it) => (
           <span
@@ -690,6 +704,13 @@ function OrdersSection({ load }: { load: CargoLoad }) {
         value={load.product_order}
         onSave={save("product_order", "Ordem produto")}
         copyable
+        copiarAmbas={() => {
+          const texto = [load.product_order, load.pallet_order]
+            .map((v) => (v ?? "").trim())
+            .join("\n");
+          void navigator.clipboard.writeText(texto);
+          toast.success("Ordens copiadas", { duration: 1500 });
+        }}
       />
       <PillInput
         label="Ordem palete"
