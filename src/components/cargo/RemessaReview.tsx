@@ -15,7 +15,7 @@ export function RemessaReview({ result }: { result: RemessaMatch }) {
     <div className="space-y-3 text-sm">
       <p>
         <strong>{result.matched.length}</strong> carga(s) casaram com a agenda
-        {result.outside.length > 0 && <> · <strong>{result.outside.length}</strong> não estava(m) na agenda</>}
+        {result.outside.length > 0 && <> | <strong>{result.outside.length}</strong> não estava(m) na agenda</>}
       </p>
 
       {alerts.length > 0 && (
@@ -27,8 +27,8 @@ export function RemessaReview({ result }: { result: RemessaMatch }) {
             {alerts.map((m) => (
               <li key={m.load.id}>
                 Carga {m.load.load_number}
-                {m.palletAlert ? ` · ${m.palletAlert}` : ""}
-                {m.diff.length > 0 && <> · {m.diff.join("; ")}</>}
+                {m.palletAlert ? ` | ${m.palletAlert}` : ""}
+                {m.diff.length > 0 && <> | {m.diff.join("; ")}</>}
               </li>
             ))}
           </ul>
@@ -41,7 +41,7 @@ export function RemessaReview({ result }: { result: RemessaMatch }) {
           <ul className="list-disc space-y-1 pl-5">
             {result.outside.map((l) => (
               <li key={l.id}>
-                Carga {l.load_number} · Transporte {l.dt ?? "—"} · {l.plate ?? "sem placa"}
+                Carga {l.load_number} | Transporte {l.dt ?? "—"} | {l.plate ?? "sem placa"}
               </li>
             ))}
           </ul>

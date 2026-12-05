@@ -148,7 +148,7 @@ const FIELDS: { key: keyof ClientInput; label: string; placeholder?: string }[] 
   {
     key: "center_code",
     label: "Centro (sigla)",
-    placeholder: "Ex: BFBP — vazio para venda direta",
+    placeholder: "BFBP",
   },
   { key: "name", label: "Cliente", placeholder: "Ex: SPAL - FRANCISCO BELTRÃO" },
   { key: "cnpj", label: "CNPJ", placeholder: "00.000.000/0000-00" },

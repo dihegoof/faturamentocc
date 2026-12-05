@@ -325,7 +325,7 @@ export function LoadModal({
         <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">
-              Ações — carga {load?.load_number}
+              Ações - carga {load?.load_number}
             </DialogTitle>
           </DialogHeader>
           <ol className="relative space-y-3 border-l-2 border-sky-200 pl-4">
@@ -358,7 +358,7 @@ export function LoadModal({
                       </div>
 
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {fmt(h.created_at)} · Área: {h.profile}
+                        {fmt(h.created_at)} | Área: {h.profile}
                       </p>
 
                       {h.to_status && (
@@ -517,7 +517,7 @@ function Correctable({
     update(
       load,
       { [field]: next, [origKey]: original ?? load[field] } as Partial<CargoLoad>,
-      `Carta de correção — ${label}`,
+      `Carta de correção - ${label}`,
       "faturamento",
       `${load[field] || "—"} → ${next}`,
     ).then(
@@ -572,7 +572,7 @@ function Correctable({
       {editable && (
         <button
           type="button"
-          title={`Carta de correção — ${label}`}
+          title={`Carta de correção - ${label}`}
           onClick={() => {
             setValue(load[field] ?? "");
             setEditing(true);
@@ -737,7 +737,7 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
     update(
       load,
       { status: "finalizada", has_exit: exit, corte_reason: null },
-      exit ? "Finalizada — com saída" : "Finalizada — sem saída",
+      exit ? "Finalizada | com saída" : "Finalizada | sem saída",
       "faturamento",
     ).catch((e: Error) => toast.error(e.message));
     toast.success(`Carga ${load.load_number}: finalizada ${exit ? "com" : "sem"} saída`);
@@ -905,7 +905,7 @@ function ObservationDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">
-            Observação — carga {load?.load_number}
+            Observação - carga {load?.load_number}
           </DialogTitle>
         </DialogHeader>
 

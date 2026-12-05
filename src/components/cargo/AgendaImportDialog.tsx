@@ -136,7 +136,7 @@ export function AgendaImportDialog({
               <FileSpreadsheet className="h-4 w-4" />
               <strong>{fileName}</strong>
               <span className="text-muted-foreground">
-                · {loads.length} carga(s) · {comDt.length} com transporte
+                | {loads.length} carga(s) | {comDt.length} com transporte
               </span>
             </div>
 

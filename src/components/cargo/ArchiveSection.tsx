@@ -65,7 +65,7 @@ export function ArchiveSection() {
             <ul className="mt-1 space-y-1 text-sm">
               {pending.map((p) => (
                 <li key={p.first_date}>
-                  {p.first_date} → {p.last_date} · {p.loads_count} carga(s)
+                  {p.first_date} → {p.last_date} | {p.loads_count} carga(s)
                 </li>
               ))}
             </ul>

@@ -37,12 +37,12 @@ export function LiquidationPending({ user }: { user: string }) {
         >
           <div className="min-w-0">
             <div className="font-semibold">
-              {p.loads_count} Transporte(s) · {p.criteria_label ?? "sem critério"}
+              {p.loads_count} Transporte(s) | {p.criteria_label ?? "sem critério"}
             </div>
             <div className="text-xs text-muted-foreground">
               Exportado por <strong>{p.exported_by}</strong> em{" "}
               {new Date(p.exported_at).toLocaleString("pt-BR")}
-              {p.file_name ? ` · ${p.file_name}` : ""}
+              {p.file_name ? ` | ${p.file_name}` : ""}
             </div>
           </div>
 

@@ -18,7 +18,7 @@ export function PlateHistory({ plate, limit = 5 }: { plate: string; limit?: numb
   return (
     <div className="space-y-2">
       <p className="text-sm">
-        <strong>{rows.length}</strong> últimas cargas · capacidade até <strong>{max} plt</strong>
+        <strong>{rows.length}</strong> últimas cargas | capacidade até <strong>{max} plt</strong>
       </p>
       <table className="w-full text-sm">
         <thead className="text-left text-muted-foreground">

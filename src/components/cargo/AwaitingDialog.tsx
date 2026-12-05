@@ -4,10 +4,6 @@ import { LoadTile } from "@/components/cargo/LoadTile";
 import { cn } from "@/lib/utils";
 import { sortByReadiness, type CargoLoad } from "@/lib/cargo";
 
-/**
- * Botão de histórico (caderno) ao lado do funil: abre as cargas que ainda
- * aguardam sincronia pela Remessa. Só visualização — os cards não abrem.
- */
 export function AwaitingButton({
   loads,
   onOpen,

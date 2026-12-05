@@ -119,7 +119,7 @@ export function ContactsSection() {
               <div>
                 <h3 className="font-display text-base font-bold">{selected.name}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {selected.kind === "fixed" ? "Grupo fixo" : "Grupo de transportadora"} · {emailsDoGrupo.length} e-mail(s)
+                  {selected.kind === "fixed" ? "Grupo fixo" : "Grupo de transportadora"} | {emailsDoGrupo.length} e-mail(s)
                 </p>
               </div>
               {selected.kind === "carrier" && (

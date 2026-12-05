@@ -207,8 +207,8 @@ export function DeletedLoadsSection() {
                         <div className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
                           <span className="truncate">
                             {l.deleted_at ? new Date(l.deleted_at).toLocaleString("pt-BR") : ""}
-                            {l.deleted_by ? ` · ${l.deleted_by}` : ""}
-                            {l.delete_reason ? ` · ${l.delete_reason}` : ""}
+                            {l.deleted_by ? ` | ${l.deleted_by}` : ""}
+                            {l.delete_reason ? ` | ${l.delete_reason}` : ""}
                           </span>
                           <span className="flex shrink-0 gap-1">
                             <Button

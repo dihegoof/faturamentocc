@@ -160,7 +160,7 @@ export function ImportAgendaDialog({
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Importar cargas — conferência com a agenda
+            Importar cargas - conferência com a agenda
           </DialogTitle>
         </DialogHeader>
 
@@ -197,8 +197,8 @@ export function ImportAgendaDialog({
                   {alerts.map((r) => (
                     <li key={r.load.load_number}>
                       Carga {r.load.load_number}
-                      {r.palletAlert ? ` · ${r.palletAlert}` : ""}
-                      {r.diff.length > 0 && <> · {r.diff.join("; ")}</>}
+                      {r.palletAlert ? ` | ${r.palletAlert}` : ""}
+                      {r.diff.length > 0 && <> | {r.diff.join("; ")}</>}
                     </li>
                   ))}
                 </ul>
@@ -233,11 +233,11 @@ export function ImportAgendaDialog({
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
                     {formatPlateLine(r.load, "remessa")}
-                    {r.load.dt ? ` · Transporte ${r.load.dt}` : ""}
+                    {r.load.dt ? ` | Transporte ${r.load.dt}` : ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {r.load.origin} → {r.load.destination_code ? `${r.load.destination_code} ` : ""}
-                    {r.load.destination} · {fmtNum(r.load.pallets)} pallets ·{" "}
+                    {r.load.destination} | {fmtNum(r.load.pallets)} pallets ·{" "}
                     {r.load.products.length} produto(s)
                   </div>
                   {r.diff.length > 0 && (

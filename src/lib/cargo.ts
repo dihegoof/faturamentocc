@@ -886,7 +886,7 @@ export function liquidationLabel(criterios: LiquidationCriteria): string {
   else if (criterios.to) partes.push(`Até ${br(criterios.to)}`);
   if (criterios.productCode) partes.push(`Produto ${criterios.productCode}`);
   if (criterios.user) partes.push(`Faturado por ${criterios.user}`);
-  return partes.length ? partes.join(" · ") : "Todos transportes pendentes de liquidação";
+  return partes.length ? partes.join(" | ") : "Todos transportes pendentes de liquidação";
 }
 
 /** Aguardando Remessa: mesma regra do bloqueio da agenda. */

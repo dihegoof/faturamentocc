@@ -225,7 +225,7 @@ export function LiquidationDialog({
           )}
 
           <div className="rounded-md border bg-muted/40 p-3 text-sm">
-            <strong>{elegiveis.length}</strong> Transporte(s) pendente(s) · {totalPlt} pallets
+            <strong>{elegiveis.length}</strong> Transporte(s) pendente(s) | {totalPlt} pallets
             <span className="block text-xs text-muted-foreground">
               {liquidationLabel(criterios)}
             </span>

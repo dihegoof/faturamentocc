@@ -388,7 +388,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
 
           warnings.push(...avisos);
           await logEvent(fromAgenda.id, "Carga vinculada à agenda", profile,
-            `Transporte ${l.dt} · placa ${l.plate ?? "—"} · ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
+            `Transporte ${l.dt} | placa ${l.plate ?? "—"} | ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
           linked++;
         } catch (e) {
           bloqueadas.push(l.load_number);
@@ -426,7 +426,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
       if (pe) throw pe;
     }
     await logEvent(data.id, "Carga importada", profile,
-      `Origem: ${source}${l.warnings.length ? ` · Avisos: ${l.warnings.join("; ")}` : ""}`, undefined, "pendente");
+      `Origem: ${source}${l.warnings.length ? ` | Avisos: ${l.warnings.join("; ")}` : ""}`, undefined, "pendente");
     inserted++;
   }
 

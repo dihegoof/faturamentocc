@@ -59,8 +59,8 @@ export function LoadTile({
     ? "Liquidada"
     : load.status === "finalizada"
       ? load.has_exit === false
-        ? "Finalizada · sem saída"
-        : "Finalizada · com saída"
+        ? "Finalizada | sem saída"
+        : "Finalizada | com saída"
       : statusLabel(load.status);
   const open = () => {
     if (!lockedBy && !liquidated) onOpen();
@@ -116,7 +116,7 @@ export function LoadTile({
                   onClick={(e) => {
                     e.stopPropagation();
                     void navigator.clipboard.writeText(sapClipboard(sap, boxes));
-                    toast.success(`${sap} · ${fmtNum(boxes)} cxs copiado`, { duration: 1200 });
+                    toast.success(`${sap} | ${fmtNum(boxes)} cxs copiado`, { duration: 1200 });
                   }}
                   className="rounded bg-background/70 px-1.5 py-0.5 font-mono font-semibold ring-1 ring-current/20 hover:bg-background"
                 >
@@ -156,7 +156,7 @@ export function LoadTile({
       {liquidated && (
         <span className="absolute right-2 top-2 flex items-center gap-1 rounded bg-card/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
           <Check className="h-3 w-3" /> Liquidada
-          {liquidatedAt ? ` · ${new Date(liquidatedAt).toLocaleDateString("pt-BR")}` : ""}
+          {liquidatedAt ? ` | ${new Date(liquidatedAt).toLocaleDateString("pt-BR")}` : ""}
         </span>
       )}
       {lockedBy && (

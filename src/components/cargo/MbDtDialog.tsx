@@ -67,7 +67,7 @@ export function MbDtDialog({
 
         <p className="text-sm text-muted-foreground">
           A carga <strong>{load?.load_number}</strong>
-          {load?.plate ? ` · ${load.plate}` : ""} é franquia MB, necessário
+          {load?.plate ? ` | ${load.plate}` : ""} é franquia MB, necessário
           inserção de um número de transporte:
         </p>
 

@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
-    { title: "Entrar — Cargas CocaCola" },
+    { title: "Entrar | Cargas CocaCola" },
     { name: "description", content: "Acesso por e-mail à operação de cargas CocaCola." },
     { property: "og:title", content: "Atutentique-se! Cargas C.C" },
     { property: "og:description", content: "Acesso à plataforma operacional de cargas." },
@@ -49,7 +49,7 @@ export function LoginPage() {
   }
   function switchMode(next: typeof mode) { setMode(next); setError(""); setMessage(""); }
   return <div className="flex min-h-screen flex-col bg-background">
-    <header className="flex items-center gap-3 border-b bg-primary px-6 py-5 text-primary-foreground"><Truck className="size-7" /><span className="font-display text-2xl font-bold">CARGAS · COCA COLA</span></header>
+    <header className="flex items-center gap-3 border-b bg-primary px-6 py-5 text-primary-foreground"><Truck className="size-7" /><span className="font-display text-2xl font-bold">CARGAS | COCA COLA</span></header>
     <main className="flex flex-1 items-center justify-center px-5 py-12">
       <form onSubmit={submit} className="w-full max-w-sm space-y-5">
         <div><span className="text-sm font-semibold uppercase text-primary">Operação de cargas</span><h1 className="mt-2 font-display text-4xl font-bold">{mode === "signup" ? "Criar administrador" : mode === "forgot" ? "Recuperar senha" : "Entrar na plataforma"}</h1></div>

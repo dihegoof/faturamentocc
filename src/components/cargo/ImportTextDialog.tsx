@@ -75,7 +75,7 @@ export function ImportTextDialog({
       const { inserted, linked, skipped, warnings } = result;
       toast.success(
         `${inserted} importada(s) porém ` +
-        (linked ? ` · ${linked} vinculada(s) à agenda` : "") +
+        (linked ? ` | ${linked} vinculada(s) à agenda` : "") +
         (skipped.length ? ` e ${skipped.length} ignorada(s)` : ""),
       );
       warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));
@@ -179,11 +179,11 @@ export function ImportTextDialog({
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
                     {formatPlateLine(l, "remessa")}
-                    {l.dt ? ` · Transporte ${l.dt}` : ""}
+                    {l.dt ? ` | Transporte ${l.dt}` : ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {l.origin} → {l.destination_code ? `${l.destination_code} ` : ""}
-                    {l.destination} · {fmtNum(l.pallets)} pallets · {l.products.length} produto(s) ·{" "}
+                    {l.destination} | {fmtNum(l.pallets)} pallets | {l.products.length} produto(s) ·{" "}
                     {fmtNum(l.products.reduce((s, p) => s + p.boxes, 0))} caixas
                   </div>
                   {l.warnings.length > 0 && (

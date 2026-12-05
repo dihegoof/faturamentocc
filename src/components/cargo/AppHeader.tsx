@@ -29,7 +29,7 @@ export function AppHeader({ profile, children }: { profile: Profile; children?: 
           <span className="grid h-9 w-9 place-items-center rounded-md bg-primary-foreground/15">
             <Truck className="h-5 w-5" />
           </span>
-          <span className="font-display text-2xl font-bold uppercase tracking-wide">Cargas · CocaCola</span>
+          <span className="font-display text-2xl font-bold uppercase tracking-wide">Cargas | CocaCola</span>
         </Link>
         <span className="text-sm font-semibold capitalize">{profile}</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
