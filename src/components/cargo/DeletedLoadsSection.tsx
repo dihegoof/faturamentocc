@@ -136,7 +136,7 @@ export function DeletedLoadsSection() {
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar por carga, DT, placa, transportadora, destino, status, motivo ou usuário"
+              placeholder="Buscar por carga, transporte, placa, transportadora, destino, status, motivo ou usuário"
               className="h-9"
             />
             {q.trim() && (

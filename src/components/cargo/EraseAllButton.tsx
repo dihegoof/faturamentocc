@@ -3,11 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { eraseAllLoads } from "@/lib/cargo-api";
 
-/**
- * Botão escondido do Painel: apaga TODAS as cargas (cargo_loads).
- * Pensado para ambiente de teste — sem confirmação, sem aparência de botão.
- * É um ponto final invisível ao lado do título da seção.
- */
 export function EraseAllButton() {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);

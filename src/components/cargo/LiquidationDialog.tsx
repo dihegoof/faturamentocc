@@ -225,7 +225,7 @@ export function LiquidationDialog({
           )}
 
           <div className="rounded-md border bg-muted/40 p-3 text-sm">
-            <strong>{elegiveis.length}</strong> DT(s) pendente(s) · {totalPlt} pallets
+            <strong>{elegiveis.length}</strong> Transporte(s) pendente(s) · {totalPlt} pallets
             <span className="block text-xs text-muted-foreground">
               {liquidationLabel(criterios)}
             </span>
@@ -238,7 +238,7 @@ export function LiquidationDialog({
           </Button>
           <Button onClick={exportar} disabled={busy || !elegiveis.length}>
             <Download className="mr-1 h-4 w-4" />
-            {busy ? "Exportando…" : `Exportar ${elegiveis.length} DT(s)`}
+            {busy ? "Exportando…" : `Exportar ${elegiveis.length} transporte(s)`}
           </Button>
         </DialogFooter>
       </DialogContent>

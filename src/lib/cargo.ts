@@ -12,13 +12,11 @@ export const statusLabel = (s: string) => STATUSES.find((x) => x.key === s)?.lab
 
 export const CORTE_REASONS = ["Corte", "Aguardando valor no sistema", "Carga com erro"];
 
-/** Card background tone per status; finalizada splits by whether the truck left. */
 export function cardTone(load: Pick<CargoLoad, "status" | "has_exit">): string {
   if (load.status === "finalizada") return load.has_exit === false ? "finalizada-sem" : "finalizada-com";
   return load.status;
 }
 
-/** Destination name for Remessa without company prefixes/suffixes such as "SPAL". */
 export function cleanDestination(raw: string | null | undefined): string {
   return (raw ?? "")
     .replace(/\b(SPAL|SOLAR|FEMSA|CCSB|CD|CDD)\b/gi, " ")
@@ -30,7 +28,6 @@ export function cleanDestination(raw: string | null | undefined): string {
 
 const norm = (v: string | null | undefined) => (v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** Search by DT, plate, carrier, carga or NF; matches partial (close) values ignoring punctuation. */
 export function matchesSearch(
   load: Pick<CargoLoad, "dt" | "plate" | "carrier" | "load_number" | "invoice_numbers" | "destination">,
   q: string,
@@ -98,21 +95,15 @@ export interface ParsedLoad {
   warnings: string[];
 }
 
-/** Normalizes a Brazilian plate to e.g. GHE1B55 */
 export function normalizePlate(raw: string): string {
   return (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-/** Last 4 digits of the DT (transport number), used as the plate suffix "ED - 7853". */
 export function dtSuffix(dt: string | null | undefined): string {
   const digits = (dt ?? "").replace(/\D/g, "");
   return digits ? digits.slice(-4) : "—";
 }
 
-/**
- * Plate display pattern. Faturamento: "GHE1B55 ED - 9939 | Transportadora";
- * Remessa sees only "GHE1B55 | Transportadora".
- */
 export function formatPlateLine(
   load: Pick<CargoLoad, "plate" | "dt" | "carrier">,
   profile: Profile = "faturamento",
@@ -123,7 +114,6 @@ export function formatPlateLine(
   return `${plate} ED - ${dtSuffix(load.dt)} | ${carrier}`;
 }
 
-/** Finds a Brazilian plate (old or Mercosul) inside a cell, e.g. "BDD3G22 ED" -> "BDD3G22". */
 export function extractPlate(raw: string): string {
   return normalizePlate(raw).match(/[A-Z]{3}[0-9][A-Z0-9][0-9]{2}/)?.[0] ?? "";
 }
@@ -328,11 +318,11 @@ export function parseCargoText(
 }
 
 function addLoadWarnings(l: ParsedLoad) {
-  if (!l.plate) l.warnings.push("Placa ausente");
+  if (!l.plate) l.warnings.push("Placa não encontrada");
   else if (!isValidPlate(l.plate)) l.warnings.push(`Placa fora do padrão: ${l.plate}`);
-  if (!l.dt) l.warnings.push("DT ausente");
-  if (!l.carrier) l.warnings.push("Transportadora ausente");
-  if (!l.products.length) l.warnings.push("Nenhum produto");
+  if (!l.dt) l.warnings.push("Transporte não encontrado");
+  if (!l.carrier) l.warnings.push("Transportadora não encontrada");
+  if (!l.products.length) l.warnings.push("Nenhum produto encontrad");
   if (l.products.some((p) => !p.boxes)) l.warnings.push("Produto com 0 caixas");
 }
 
@@ -341,12 +331,6 @@ const blank = (v: string | undefined) => {
   return t === "-" || t === "—" || /^#N\/?D$/i.test(t) ? "" : t;
 };
 
-/**
- * Headerless Remessa layout, one product per row:
- * Data | Nº Carga | Origem | Sigla destino | Destino | SKU | Descrição | Caixas | Pallets | Transportadora | Placa | Transporte (DT)
- * Rows of the same carga may repeat the load columns or leave them blank/"-"
- * (then the product belongs to the previous carga). Pallets are per product and summed.
- */
 export function parsePositionalRows(lines: string[], fallbackDate = todayISO()): ParsedLoad[] {
   const byNumber = new Map<string, ParsedLoad>();
   let last: ParsedLoad | undefined;
@@ -470,7 +454,7 @@ export function buildCteEmail(
   const data = loads
     .map((l, i) => {
       const n = multi ? ` ${i + 1}` : "";
-      return `DT${n}: 400${l.dt ?? "—"}\nPlaca${n}: ${plates[i]}`;
+      return `Transporte${n}: 400${l.dt ?? "—"}\nPlaca${n}: ${plates[i]}`;
     })
     .join("\n\n");
   const body = [
@@ -531,17 +515,14 @@ export function formatElapsed(ms: number): string {
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`;
 }
 
-/** Local calendar day (YYYY-MM-DD) of a timestamp. */
 export function localDay(iso: string): string {
   const d = new Date(iso);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-/** "Cargas do dia" are the ones imported today, whatever their predicted date. */
 export const importedToday = (l: Pick<CargoLoad, "created_at">, today = todayISO()) =>
   localDay(l.created_at) === today;
 
-/** CT-e timer on "impressa": counts from the last request if made in this status, else from the status change. */
 export function cteTimer(l: Pick<CargoLoad, "cte_requested_at" | "wait_started_at">) {
   const requested = !!l.cte_requested_at && l.cte_requested_at >= l.wait_started_at;
   return requested
@@ -549,7 +530,6 @@ export function cteTimer(l: Pick<CargoLoad, "cte_requested_at" | "wait_started_a
     : { label: "Atualizado há", since: l.wait_started_at };
 }
 
-/** Compares pasted boxes with pallets × boxes per pallet from the product catalog. */
 export function checkBoxes(products: ParsedProduct[], catalog: CatalogProduct[]): string[] {
   const out: string[] = [];
   for (const p of products) {
@@ -639,19 +619,15 @@ export function sortByReadiness<T extends Pick<CargoLoad, "plate" | "carrier" | 
   });
 }
 
-/** Carga MB que veio sem DT: o mini modal dispara na primeira abertura. */
 export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt">,) =>
   (l.source ?? "").toUpperCase() === "MB" && !(l.dt ?? "").trim();
 
-/** Link mailto com To/Cc/subject/body já codificados. */
 export function mailtoHref(to: string[], cc: string[], subject: string, body: string): string {
   const q = (v: string) => encodeURIComponent(v);
   const dest = to.filter(Boolean).join(";");
   return `mailto:${dest}?cc=${q(cc.filter(Boolean).join(";"))}&subject=${q(subject)}&body=${q(body)}`;
 }
 
-
-/** E-mail da troca de DT. Menções: transportadora escolhida no modal; Torre e Abastecimento = primeiro contato do grupo. */
 export function buildDtSwapEmail({
   oldDt,
   newDt,
@@ -803,7 +779,6 @@ export function parseAgenda(rows: unknown[][]): { loads: ParsedAgenda[]; errors:
   const errors: string[] = [];
   const byNumber = new Map<string, ParsedAgenda>();
 
-  // Acha a linha do cabeçalho pela célula "N° da Carga".
   let start = 0;
   for (let i = 0; i < rows.length; i++) {
     const linha = rows[i] ?? [];
@@ -864,7 +839,7 @@ export function parseAgenda(rows: unknown[][]): { loads: ParsedAgenda[]; errors:
 
   const loads = [...byNumber.values()];
   for (const l of loads) {
-    if (!l.dt) l.warnings.push("DT ausente na agenda");
+    if (!l.dt) l.warnings.push("Transporte ausente na agenda");
     if (!l.destination_code) l.warnings.push("Sigla de destino ausente");
   }
   if (!loads.length) errors.push("Nenhuma carga reconhecida na agenda");

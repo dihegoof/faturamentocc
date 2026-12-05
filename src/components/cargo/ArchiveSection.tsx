@@ -38,7 +38,7 @@ export function ArchiveSection() {
   const purge = useMutation({
     mutationFn: (id: string) => purgeArchived(id),
     onSuccess: (n) => {
-      toast.success(`${n} carga(s) expurgada(s) após arquivamento`);
+      toast.success(`${n} carga(s) exportada(s) após arquivamento`);
       qc.invalidateQueries({ queryKey: ["archive-exports"] });
     },
     onError: (e: Error) => toast.error(e.message),

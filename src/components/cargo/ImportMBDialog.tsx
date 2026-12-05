@@ -21,10 +21,8 @@ import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
 
 type Row = { code: string; boxes: string };
 
-/** Origem de toda carga importada neste app: centro de Bauru. */
 const ORIGIN = "B0AC";
 
-/** MB (franquia): Remessa importa sem DT; Faturamento informa o DT depois. */
 export function ImportMBDialog({
   open,
   onOpenChange,
@@ -103,7 +101,7 @@ export function ImportMBDialog({
 
       if (!to.length) {
         toast.warning(
-          "Não encontrei e-mails no grupo Faturamento. Confira os grupos no Painel.",
+          "Nenhum email para faturamento encontrado, contacte um administrador",
         );
         return;
       }
@@ -132,7 +130,7 @@ export function ImportMBDialog({
       const email = buildImportEmail([cargaEmail]);
       window.location.href = mailtoHref(to, cc, email.subject, email.body);
     } catch {
-      toast.warning("A carga foi importada, mas não consegui preparar o e-mail.");
+      toast.warning("A carga foi importada, mas não consegui preparar o e-mail");
     }
   };
 
@@ -182,7 +180,7 @@ export function ImportMBDialog({
       }
 
       if (inserted) {
-        toast.success("Carga MB importada. O Faturamento informa o DT.");
+        toast.success(`Carga MB ${form.load_number} importada com sucesso`);
         qc.invalidateQueries({ queryKey: ["loads"] });
 
         await abrirEmailImportacao(valid);

@@ -4,13 +4,10 @@ import type { CargoLoad } from "@/lib/cargo";
 import { diffAgendaProducts } from "@/lib/cargo";
 
 export interface RemessaMatch {
-  /** Carga da Remessa que casou com uma da agenda (pelo DT). */
   matched: { load: CargoLoad; diff: string[]; palletAlert: string | null };
-  /** Veio da Remessa e não estava na agenda: cria mesmo assim, em laranja. */
   outside: CargoLoad[];
 }
 
-/** Revisão da Remessa: o que casou por DT, o que divergiu e o que veio de fora. */
 export function RemessaReview({ result }: { result: RemessaMatch }) {
   const alerts = useMemo(() => result.matched.filter((m) => m.diff.length || m.palletAlert), [result]);
 
@@ -44,12 +41,12 @@ export function RemessaReview({ result }: { result: RemessaMatch }) {
           <ul className="list-disc space-y-1 pl-5">
             {result.outside.map((l) => (
               <li key={l.id}>
-                Carga {l.load_number} · DT {l.dt ?? "—"} · {l.plate ?? "sem placa"}
+                Carga {l.load_number} · Transporte {l.dt ?? "—"} · {l.plate ?? "sem placa"}
               </li>
             ))}
           </ul>
           <p className="mt-1 text-xs">
-            Serão criadas para o Faturamento com a marcação laranja.
+            Essa será criada com identificação de alerta
           </p>
         </div>
       )}

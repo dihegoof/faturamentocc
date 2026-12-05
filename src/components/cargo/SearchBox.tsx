@@ -9,7 +9,7 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (v: st
         autoFocus
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Digite DT, placa ou transportadora…"
+        placeholder="Digite o tansporte, placa ou transportadora…"
         className="h-14 rounded-xl bg-card pl-12 text-lg shadow-sm"
       />
     </div>

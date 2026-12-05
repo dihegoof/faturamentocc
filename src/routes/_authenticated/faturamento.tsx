@@ -64,7 +64,7 @@ export const Route = createFileRoute("/_authenticated/faturamento")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { title: "Faturamento — Cargas CocaCola" },
-      { name: "description", content: "Busca rápida por DT, placa ou transportadora e processamento das cargas." },
+      { name: "description", content: "Busca rápida por transporte, placa ou transportadora e processamento das cargas." },
       { property: "og:title", content: "Faturamento — Cargas CocaCola" },
       { property: "og:description", content: "Painel operacional de faturamento de cargas." },
     ],
@@ -135,8 +135,7 @@ function Faturamento() {
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
-  /** Atrasada = previsão de dias anteriores que ainda não saiu. Importada hoje entra na lista de hoje. */
-  const atrasadaImportadaHoje = (l: CargoLoad) =>
+   const atrasadaImportadaHoje = (l: CargoLoad) =>
     importedToday(l, today) && l.load_date < today && !isAgendaLocked(l);
 
   const todays = useMemo(
@@ -160,7 +159,6 @@ function Faturamento() {
     [range, today],
   );
   const awaiting = useMemo(() => range.filter((l) => isAgendaLocked(l)), [range]);
-  /** Pendências da virada: as importadas hoje já aparecem em "Cargas de hoje", então não entram aqui. */
   const pendings = useMemo(
     () =>
       sortByStatusOrder(
@@ -603,7 +601,7 @@ function DtSwapDialog({
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Troca de DT</DialogTitle>
+          <DialogTitle className="font-display text-2xl">Troca de transporte</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-2 text-sm">

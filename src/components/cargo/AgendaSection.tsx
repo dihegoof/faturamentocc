@@ -28,7 +28,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string }) {
     mutationFn: (p: { loads: ParsedAgenda[]; fileName: string }) =>
       importAgenda(p.loads, { fileName: p.fileName, uploadedBy }),
     onSuccess: (r) => {
-      toast.success(`${r.created} carga(s) criada(s), ${r.matched} já existia(m)`);
+      toast.success(`${r.created} carga(s) criada(s) porém ${r.matched} já existia(m)`);
       if (r.warnings.length) toast.warning(`${r.warnings.length} aviso(s) na agenda`);
       setPreview(null);
       qc.invalidateQueries({ queryKey: ["agenda-imports"] });
@@ -96,7 +96,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string }) {
                   <tr>
                     <th className="p-2">Data</th>
                     <th className="p-2">Carga</th>
-                    <th className="p-2">DT</th>
+                    <th className="p-2">Transporte</th>
                     <th className="p-2">Destino</th>
                     <th className="p-2">Pallets</th>
                     <th className="p-2">Produtos</th>
@@ -109,7 +109,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string }) {
                       <td className="p-2">{l.load_date}</td>
                       <td className="p-2">{l.load_number}</td>
                       <td className="p-2 font-mono">
-                        {l.dt || <span className="text-destructive">faltando</span>}
+                        {l.dt || <span className="text-destructive">Ausente</span>}
                       </td>
                       <td className="p-2">{l.destination || "—"}</td>
                       <td className="p-2">{l.pallets}</td>

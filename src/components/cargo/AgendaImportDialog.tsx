@@ -32,7 +32,7 @@ export function AgendaImportDialog({
       }),
     onSuccess: (r) => {
       setProgress(null);
-      toast.success(`${r.created} carga(s) criada(s) · ${r.matched} já existia(m)`);
+      toast.success(`${r.created} carga(s) criada(s) porém ${r.matched} já existia(m)`);
       if (r.warnings.length) toast.warning(`${r.warnings.length} aviso(s) na agenda`);
       qc.invalidateQueries({ queryKey: ["loads"] });
       qc.invalidateQueries({ queryKey: ["agenda-imports"] });
@@ -151,7 +151,7 @@ export function AgendaImportDialog({
                 <tr>
                   <th className="p-2">Data</th>
                   <th className="p-2">Carga</th>
-                  <th className="p-2">DT</th>
+                  <th className="p-2">Transporte</th>
                   <th className="p-2">Destino</th>
                   <th className="p-2">Pallets</th>
                 </tr>
@@ -162,7 +162,7 @@ export function AgendaImportDialog({
                     <td className="p-2">{l.load_date.split("-").reverse().join("/")}</td>
                     <td className="p-2">{l.load_number}</td>
                     <td className="p-2 font-mono">
-                      {l.dt || <span className="text-destructive">Inexistente</span>}
+                      {l.dt || <span className="text-destructive">Ausente</span>}
                     </td>
                     <td className="p-2">{l.destination || "—"}</td>
                     <td className="p-2">{l.pallets}</td>

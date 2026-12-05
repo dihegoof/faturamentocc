@@ -39,7 +39,7 @@ const SECOES: Record<string, { titulo: string; detalhe: string }> = {
   },
   agenda: {
     titulo: "Agenda do dia seguinte",
-    detalhe: "Upload da agenda do dia seguinte. Sobe o arquivo .xlsx da agenda. O app lê a aba Programação e cria as cargas aguardando a Remessa definir placa e transportadora. O DT é a chave que liga a carga à Remessa.",
+    detalhe: "Upload da agenda do dia seguinte. Sobe o arquivo .xlsx da agenda. O app lê a aba Programação e cria as cargas aguardando a Remessa definir placa e transportadora. O transporte é a chave que liga a carga à Remessa.",
   },
   excluidas: {
     titulo: "Cargas excluídas",

@@ -46,10 +46,8 @@ export function LoadModal({
   onClose: () => void;
   profile: Profile;
   loads?: CargoLoad[];
-  /**
-   * Chamado quando o usuário salva um DT novo: a tela abre o modal de troca
-   * de DT e SÓ efetiva no banco se o modal for confirmado.
-   */
+
+
   onDtChanged?: (info: {
     oldDt: string;
     newDt: string;
@@ -123,11 +121,7 @@ export function LoadModal({
 
   return (
     <>
-      {/*
-        O card fica aberto até alguém pedir para fechar, e não bloqueia o clique
-        do mini modal de DT que abre por cima. A camada escura bloqueia os cliques
-        no fundo; o efeito acima bloqueia a rolagem da página.
-      */}
+      {}
       <Dialog open={!!load} onOpenChange={(o) => !o && onClose()} modal={false}>
         {load && (
           <div
@@ -198,7 +192,7 @@ export function LoadModal({
                 <Field label="Placa">
                   <Correctable load={load} field="plate" editable={fat} />
                 </Field>
-                <Field label="DT">
+                <Field label="Transporte">
                   <Correctable
                     load={load}
                     field="dt"
@@ -727,8 +721,6 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
   const isLockedFinal = (c: Choice) => current === "finalizada" && c !== "finalizada";
 
   const canLeavePending = () => {
-    // Pendência (virou o dia sem finalizar com saída) ou carga ainda pendente:
-    // exige Ordem Produto e Ordem Palete, independente do status atual.
     const precisaDados = load.status === "pendente" || isOverdue(load, todayISO());
     if (!precisaDados) return true;
     const hasProductOrder = Boolean(load.product_order?.trim());
@@ -894,7 +886,7 @@ function ObservationDialog({
         profile,
         next || "Observação removida",
       );
-      toast.success(next ? "Observação salva" : "Observação removida");
+      toast.success(next ? "Observação salva" : "Observação removida" + "com sucesso");
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
@@ -1057,7 +1049,7 @@ function CarrierDialog({
         "faturamento",
         `${currentCarrier || "—"} → ${selectedCarrier}`,
       );
-      toast.success(`Transportadora alterada para ${selectedCarrier}`);
+      toast.success(`Transportadora alterada com sucesso para ${selectedCarrier}`);
       close();
     } catch (e) {
       toast.error((e as Error).message);

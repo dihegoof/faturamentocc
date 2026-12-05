@@ -15,10 +15,10 @@ const now = "2026-11-15T12:00:00";
 const base = { status: "impressa", created_at: now, carrier: "Ritmo" };
 
 describe("CT-e manual em lote", () => {
-  it("1 carga: DT e Placa sem número", () => {
+  it("1 carga: Transporte e Placa sem número", () => {
     const e = buildCteEmail([{ carrier: "Ritmo", plate: "bdd-3g22", dt: "106927853" }], "Bom dia");
-    expect(e.body).toContain("DT: 106927853\nPlaca: BDD3G22");
-    expect(e.body).not.toContain("DT 1");
+    expect(e.body).toContain("Transporte: 106927853\nPlaca: BDD3G22");
+    expect(e.body).not.toContain("Transporte 1");
   });
 
   it("2+ cargas: numera a partir de 1", () => {
@@ -30,7 +30,7 @@ describe("CT-e manual em lote", () => {
       "Boa tarde",
     );
     expect(e.subject).toBe("Emissão CTe manual - GHELERE  BDN4G87, FED5B87");
-    expect(e.body).toContain("DT 1: 111\nPlaca 1: BDN4G87\n\nDT 2: 222\nPlaca 2: FED5B87");
+    expect(e.body).toContain("Transporte 1: 111\nPlaca 1: BDN4G87\n\nTransporte 2: 222\nPlaca 2: FED5B87");
   });
 
   it("só no dia da importação e só em impressa", () => {

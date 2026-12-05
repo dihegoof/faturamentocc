@@ -77,8 +77,7 @@ function Remessa() {
     return [...[...days].reverse(), ...future];
   }, [perDay, days]);
   const searching = !!q.trim();
-  /** Cargas de hoje prontas para faturar, incluindo as importadas hoje com previsão de dias atrás. */
-  const todays = sortByStatusOrder(
+   const todays = sortByStatusOrder(
     sortByReadiness(
       range.filter(
         (l) =>

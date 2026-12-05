@@ -107,7 +107,7 @@ describe("cargo rules", () => {
     const e = buildCteEmail([{ carrier: "Ghelere", plate: "BDN-4G87", dt: "400106923822" }, { carrier: "Ghelere", plate: "FED5B87", dt: "1" }], "Boa tarde");
     expect(e.subject).toBe("Emissão CTe manual - GHELERE  BDN4G87, FED5B87");
     expect(e.body).toContain("para que a Ghelere siga com a emissão do CT-e manual");
-    expect(e.body).toContain("DT: 400106923822\nPlaca: BDN4G87");
+    expect(e.body).toContain("Transporte: 400106923822\nPlaca: BDN4G87");
     expect(e.body).toContain("[Cole aqui a evidência do Triangulus]");
   });
 

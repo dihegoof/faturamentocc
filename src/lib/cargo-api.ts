@@ -298,7 +298,6 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
 
       if (fromAgenda) {
         try {
-          // Produtos previstos pela agenda: usados só para comparar e avisar.
           const { data: previstosData } = await supabase
             .from("cargo_products").select("id, code, boxes")
             .eq("load_id", fromAgenda.id);
@@ -389,12 +388,12 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
 
           warnings.push(...avisos);
           await logEvent(fromAgenda.id, "Carga vinculada à agenda", profile,
-            `DT ${l.dt} · placa ${l.plate ?? "—"} · ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
+            `Transporte ${l.dt} · placa ${l.plate ?? "—"} · ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
           linked++;
         } catch (e) {
           bloqueadas.push(l.load_number);
           warnings.push(
-            `Carga ${l.load_number} NÃO foi vinculada à agenda: ${(e as Error).message ?? String(e)}. Nada foi alterado nela.`,
+            `Carga ${l.load_number} não foi vinculada à agenda: ${(e as Error).message ?? String(e)}. Nada foi alterado nela.`,
           );
         }
         continue;
@@ -714,7 +713,7 @@ export async function importAgenda(
 
   for (const l of loads) {
     if (!l.dt) {
-      warnings.push(`Carga ${l.load_number}: sem DT, não importada`);
+      warnings.push(`Carga ${l.load_number}: sem transporte, não importada`);
       done++;
       opts.onProgress?.(done, total);
       continue;
@@ -805,7 +804,6 @@ export async function fetchCargasAlerta() {
   return data;
 }
 
-/** Quais DTs da Remessa já existem no app (casamento por DT). */
 export async function matchAgendaByDt(dts: string[]) {
   if (!dts.length) return [];
   const { data, error } = await supabase.rpc("match_agenda_by_dt", { p_dts: dts });
@@ -813,7 +811,6 @@ export async function matchAgendaByDt(dts: string[]) {
   return data as { dt: string; load_id: string; confirmed: boolean }[];
 }
 
-/** Aviso de pallets: maior valor já levado por esta placa (null = sem histórico). */
 export async function platePalletAlert(plate: string): Promise<string | null> {
   const { data, error } = await supabase.rpc("plate_pallet_alert", { p_plate: plate });
   if (error) throw error;
@@ -889,17 +886,11 @@ export async function importEmails(): Promise<string[]> {
   return (data ?? []) as string[];
 }
 
-/** Marca/desmarca um contato fixo como destino do e-mail de importação. */
 export async function setImportRecipient(id: string, gets: boolean) {
   const { error } = await supabase.from("cte_contacts").update({ gets_import: gets }).eq("id", id);
   if (error) throw error;
 }
 
-/* ------------------------------------------------------------------ */
-/* DT da carga MB                                                      */
-/* ------------------------------------------------------------------ */
-
-/** Carga MB que entrou sem DT (o Faturamento informa na primeira abertura). */
 export async function fetchMbSemDt() {
   const { data, error } = await supabase
     .from("cargo_loads")
@@ -912,7 +903,6 @@ export async function fetchMbSemDt() {
   return data;
 }
 
-/** Informa o DT de uma carga MB. Só funciona se ela ainda estiver sem DT. */
 export async function setMbDt(loadId: string, dt: string, by: string) {
   const { error } = await supabase.rpc("set_mb_dt", {
     p_load_id: loadId,

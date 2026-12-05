@@ -49,7 +49,6 @@ export function ImportTextDialog({
     );
     const existing = new Set(
       (data ?? [])
-        // Carga da agenda (tem DT, ainda sem placa) não bloqueia: vira vínculo.
         .filter((d) => !dtsDaRemessa.has((d as { dt?: string | null }).dt ?? ""))
         .map((d) => `${d.load_date}|${d.load_number}`),
     );
@@ -75,12 +74,11 @@ export function ImportTextDialog({
       const result = await importLoads(pendentes, "texto");
       const { inserted, linked, skipped, warnings } = result;
       toast.success(
-        `${inserted} importada(s)` +
+        `${inserted} importada(s) porém ` +
         (linked ? ` · ${linked} vinculada(s) à agenda` : "") +
-        (skipped.length ? ` · ${skipped.length} ignorada(s)` : ""),
+        (skipped.length ? ` e ${skipped.length} ignorada(s)` : ""),
       );
       warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));
-      // E-mail de importação: Faturamento no Para, conferentes em Cópia.
       const fresh = pendentes;
       if ((inserted || linked) && fresh.length) {
         const grupoFaturamento = groups.find((g) => g.name.trim().toLocaleLowerCase("pt-BR") === "faturamento");
@@ -103,7 +101,7 @@ export function ImportTextDialog({
         }));
         const mail = buildImportEmail(paraEmail);
         if (!to.length) {
-          toast.warning("Reportar ao admistrador pois os endereços de email do faturamento não foi encontrado");
+          toast.warning("Nenhum email do faturamento encontrado, por favor contacte um administrador,");
         } else {
           window.location.href = mailtoHref(to, cc, mail.subject, mail.body);
         }
@@ -181,7 +179,7 @@ export function ImportTextDialog({
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
                     {formatPlateLine(l, "remessa")}
-                    {l.dt ? ` · DT ${l.dt}` : ""}
+                    {l.dt ? ` · Transporte ${l.dt}` : ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {l.origin} → {l.destination_code ? `${l.destination_code} ` : ""}

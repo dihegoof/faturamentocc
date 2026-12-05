@@ -29,7 +29,6 @@ import { cn } from "@/lib/utils";
 
 interface MatchRow {
   load: ParsedLoad;
-  /** Carga já criada pela agenda, achada pelo DT. */
   agendaLoadId: string | null;
   diff: string[];
   palletAlert: string | null;
@@ -37,12 +36,6 @@ interface MatchRow {
   outside: boolean;
 }
 
-/**
- * Importação da Remessa quando a Sincronização da Agenda está ligada.
- * Casa pelo DT com o que o Faturamento já subiu: completa placa e
- * transportadora, anota divergência e avisa sobre pallets — sem bloquear.
- * Carga que não existe na agenda é criada igual, marcada como fora da agenda.
- */
 export function ImportAgendaDialog({
   open,
   onOpenChange,
@@ -147,7 +140,7 @@ export function ImportAgendaDialog({
       }
 
       toast.success(
-        `${confirmed} carga(s) confirmada(s), · ${created} criada(s) fora da agenda`,
+        `${confirmed} carga(s) confirmada(s) porém ${created} foram criada(s) fora da agenda`,
       );
       qc.invalidateQueries({ queryKey: ["loads"] });
       setText("");
@@ -174,8 +167,7 @@ export function ImportAgendaDialog({
         {!rows ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Cole as linhas da Remessa. O app procura cada carga pelo <strong>DT</strong> na agenda
-              do Faturamento e completa placa e transportadora.
+              Insira a linha das cargas, elas são vínculadas com base na ImportaçãoXAgenda.
             </p>
             <Textarea
               rows={12}
@@ -241,7 +233,7 @@ export function ImportAgendaDialog({
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
                     {formatPlateLine(r.load, "remessa")}
-                    {r.load.dt ? ` · DT ${r.load.dt}` : ""}
+                    {r.load.dt ? ` · Transporte ${r.load.dt}` : ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {r.load.origin} → {r.load.destination_code ? `${r.load.destination_code} ` : ""}

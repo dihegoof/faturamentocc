@@ -12,7 +12,7 @@ const STATUS_OPTIONS = [
   { key: "faturado", label: "Faturada" },
   { key: "impressa", label: "Impressa / aguardando CT-e" },
   { key: "finalizada", label: "Finalizada" },
-  { key: "corte", label: "Erro (corte)" },
+  { key: "corte", label: "Erro" },
 ] as const;
 
 const ALL_STATUSES: string[] = STATUS_OPTIONS.map((option) => option.key);
@@ -86,7 +86,7 @@ export function ListFilter({
           <div className="absolute left-0 top-9 z-30 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border bg-card p-1 shadow-lg">
             <div className="px-2 pb-1 pt-2">
               <p className="mb-1 px-1 text-xs font-semibold text-muted-foreground">
-                Esconder status
+                Ocultar:
               </p>
               <div className="space-y-0.5">
                 {STATUS_OPTIONS.map((option) => (
