@@ -718,6 +718,7 @@ export function importRecipients(
   };
 }
 
+
 export function buildImportEmail(loads: ParsedLoad[]) {
   const subject = "Carregamento";
   const brDate = (iso: string) => {
