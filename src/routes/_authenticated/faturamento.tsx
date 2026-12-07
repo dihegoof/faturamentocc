@@ -40,11 +40,9 @@ import {
   downloadCSV,
   formatPlateLine,
   countsTime,
-  importedToday,
   isAgendaLocked,
   isAwaitingRemessa,
   isFutureLoad,
-  isOverdue,
   lockReason,
   needsMbDt,
   showsInToday,
@@ -56,7 +54,6 @@ import {
   sortByStatusOrder,
   excedePaletesHistorico,
   importedToday,
-  isRecentlyImported,
   type CargoLoad,
 } from "@/lib/cargo";
 
@@ -137,45 +134,43 @@ function Faturamento() {
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
+  /** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vinculação da agenda ou importação. */
+  const refDia = (l: CargoLoad) =>
+    toISODia(new Date(l.source === "agenda" && l.wait_started_at ? l.wait_started_at : l.created_at));
+
+  /** Pendência: entrou antes de hoje, não está finalizada com saída e não é agenda travada/futura. */
+  const pendencia = (l: CargoLoad) =>
+    !isAgendaLocked(l) &&
+    !isFutureLoad(l, today) &&
+    !(l.status === "finalizada" && l.has_exit === true) &&
+    refDia(l) < today;
+
   const todays = useMemo(
     () =>
       sortByStatusOrder(
         sortByReadiness(
           range.filter(
-            (l) =>
-              !isOverdue(l, now) &&
-              (showsInToday(l, today) || isRecentlyImported(l, now)),
+            (l) => !pendencia(l) && (showsInToday(l, today) || refDia(l) === today),
           ),
           today,
         ),
       ),
-    [range, today, now],
+    [range, today],
   );
 
   const future = useMemo(
     () =>
       sortByStatusOrder(
-        range.filter(
-          (l) =>
-            isFutureLoad(l, today) &&
-            !isOverdue(l, now) &&
-            !isRecentlyImported(l, now),
-        ),
+        range.filter((l) => isFutureLoad(l, today) && refDia(l) !== today),
       ),
-    [range, today, now],
+    [range, today],
   );
 
   const awaiting = useMemo(() => range.filter((l) => isAgendaLocked(l)), [range]);
 
   const pendings = useMemo(
-    () =>
-      sortByStatusOrder(
-        sortByReadiness(
-          range.filter((l) => isOverdue(l, now) && !isAgendaLocked(l)),
-          today,
-        ),
-      ),
-    [range, today, now],
+    () => sortByStatusOrder(sortByReadiness(range.filter((l) => pendencia(l)), today)),
+    [range, today],
   );
 
   const carrierOf = (l: CargoLoad) =>
@@ -574,7 +569,7 @@ function DtSwapDialog({
   const semDestino = toEmails.length === 0;
 
   const openMail = () => {
-    window.location.href = mailtoHref(toEmails, ccEmails, subject, body);
+   window.location.href = mailtoHref(toEmails, ccEmails, subject, body);
     setMailSent(true);
   };
 
