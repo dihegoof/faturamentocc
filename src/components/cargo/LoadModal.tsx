@@ -225,11 +225,6 @@ export function LoadModal({
                       <Mail className="h-4 w-4" /> CT-e
                     </Button>
                   )}
-                  {fat && (
-                    <Button size="sm" variant="outline" onClick={copiarPlanilha}>
-                      <Copy className="h-4 w-4" /> Copiar planilha
-                    </Button>
-                  )}
                   <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
                     <MessageSquare className="h-4 w-4" /> Observação
                   </Button>
