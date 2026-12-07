@@ -383,6 +383,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
             status: "pendente",
             wait_started_at: agora,
             status_changed_at: agora,
+            linked_at: agora,
           }).eq("id", fromAgenda.id);
           if (ue) throw ue;
 

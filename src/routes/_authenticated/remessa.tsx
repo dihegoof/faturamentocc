@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { useLoadsRange, useNow } from "@/hooks/use-loads";
 import {
   countsTime,
-  importedToday,
   isAgendaLocked,
   isAwaitingRemessa,
   isFutureLoad,
@@ -83,11 +82,16 @@ function Remessa() {
     return [...[...days].reverse(), ...future];
   }, [perDay, days]);
   const searching = !!q.trim();
-   const todays = sortByStatusOrder(
+
+  /** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vinculação da agenda ou importação. Mesmo critério da Faturamento. */
+  const refDia = (l: CargoLoad) =>
+    toISODia(new Date(l.source === "agenda" && l.wait_started_at ? l.wait_started_at : l.created_at));
+
+  const todays = sortByStatusOrder(
     sortByReadiness(
       range.filter(
         (l) =>
-          (showsInToday(l, today) || (importedToday(l, today) && l.load_date < today)) &&
+          (showsInToday(l, today) || refDia(l) === today) &&
           !isAwaitingRemessa(l),
       ),
       today,

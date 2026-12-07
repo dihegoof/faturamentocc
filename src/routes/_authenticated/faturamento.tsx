@@ -54,6 +54,7 @@ import {
   sortByStatusOrder,
   excedePaletesHistorico,
   importedToday,
+  refDay,
   type CargoLoad,
 } from "@/lib/cargo";
 
@@ -134,23 +135,19 @@ function Faturamento() {
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
-  /** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vinculação da agenda ou importação. */
-  const refDia = (l: CargoLoad) =>
-    toISODia(new Date(l.source === "agenda" && l.wait_started_at ? l.wait_started_at : l.created_at));
-
-  /** Pendência: entrou antes de hoje, não está finalizada com saída e não é agenda travada/futura. */
+  /** Pendência: entrou no fluxo antes de hoje, não está finalizada com saída e não é agenda travada/futura. */
   const pendencia = (l: CargoLoad) =>
     !isAgendaLocked(l) &&
     !isFutureLoad(l, today) &&
     !(l.status === "finalizada" && l.has_exit === true) &&
-    refDia(l) < today;
+    refDay(l) < today;
 
   const todays = useMemo(
     () =>
       sortByStatusOrder(
         sortByReadiness(
           range.filter(
-            (l) => !pendencia(l) && (showsInToday(l, today) || refDia(l) === today),
+            (l) => !pendencia(l) && (showsInToday(l, today) || importedToday(l, today)),
           ),
           today,
         ),
@@ -161,7 +158,7 @@ function Faturamento() {
   const future = useMemo(
     () =>
       sortByStatusOrder(
-        range.filter((l) => isFutureLoad(l, today) && refDia(l) !== today),
+        range.filter((l) => isFutureLoad(l, today) && !importedToday(l, today)),
       ),
     [range, today],
   );
@@ -569,7 +566,7 @@ function DtSwapDialog({
   const semDestino = toEmails.length === 0;
 
   const openMail = () => {
-   window.location.href = mailtoHref(toEmails, ccEmails, subject, body);
+    window.location.href = mailtoHref(toEmails, ccEmails, subject, body);
     setMailSent(true);
   };
 

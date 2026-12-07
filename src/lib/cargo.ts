@@ -65,6 +65,7 @@ export interface CargoLoad {
   finalized_at: string | null;
   source: string | null;
   created_at: string;
+  linked_at?: string | null;
   has_exit?: boolean | null;
   plate_original?: string | null;
   dt_original?: string | null;
@@ -338,7 +339,6 @@ export function parsePositionalRows(lines: string[], fallbackDate = todayISO()):
     const raw = splitRow(line);
     if (blank(raw[0]) === "" && toISODate(blank(raw[1])) && raw.length > 12) raw.shift();
     const c = raw.map(blank);
-    console.log("linha:", c);
     const [
       date = "",
       loadNumber = "",
@@ -520,8 +520,12 @@ export function localDay(iso: string): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-export const importedToday = (l: Pick<CargoLoad, "created_at">, today = todayISO()) =>
-  localDay(l.created_at) === today;
+/** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vinculação da agenda, se houver, ou importação. */
+export const refDay = (l: Pick<CargoLoad, "created_at" | "linked_at">) =>
+  localDay(l.linked_at ?? l.created_at);
+/** Entrou no fluxo hoje. É o critério único das duas telas. */
+export const importedToday = (l: Pick<CargoLoad, "created_at" | "linked_at">, today = todayISO()) =>
+  refDay(l) === today;
 
 export function cteTimer(l: Pick<CargoLoad, "cte_requested_at" | "wait_started_at">) {
   const requested = !!l.cte_requested_at && l.cte_requested_at >= l.wait_started_at;
