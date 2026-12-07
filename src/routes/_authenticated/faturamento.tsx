@@ -53,8 +53,6 @@ import {
   todayISO,
   sortByStatusOrder,
   excedePaletesHistorico,
-  importedToday,
-  refDay,
   type CargoLoad,
 } from "@/lib/cargo";
 
@@ -78,6 +76,10 @@ export const Route = createFileRoute("/_authenticated/faturamento")({
 
 const toISODia = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+/** Dia em que a carga entrou no fluxo. Mesma regra da Remessa: vinculada à agenda usa wait_started_at; senão, a importação. */
+const diaDeEntrada = (l: CargoLoad) =>
+  toISODia(new Date(l.source === "agenda" && l.wait_started_at ? l.wait_started_at : l.created_at));
 
 function Faturamento() {
   const { data: range = [], isLoading } = useLoadsRange();
@@ -135,19 +137,15 @@ function Faturamento() {
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
-  /** Pendência: entrou no fluxo antes de hoje, não está finalizada com saída e não é agenda travada/futura. */
-  const pendencia = (l: CargoLoad) =>
-    !isAgendaLocked(l) &&
-    !isFutureLoad(l, today) &&
-    !(l.status === "finalizada" && l.has_exit === true) &&
-    refDay(l) < today;
-
+  /** Lista de "Cargas de hoje": a mesma regra da Remessa. */
   const todays = useMemo(
     () =>
       sortByStatusOrder(
         sortByReadiness(
           range.filter(
-            (l) => !pendencia(l) && (showsInToday(l, today) || importedToday(l, today)),
+            (l) =>
+              (showsInToday(l, today) || diaDeEntrada(l) === today) &&
+              !isAwaitingRemessa(l),
           ),
           today,
         ),
@@ -155,35 +153,32 @@ function Faturamento() {
     [range, today],
   );
 
-  const future = useMemo(
-    () =>
-      sortByStatusOrder(
-        range.filter((l) => isFutureLoad(l, today) && !importedToday(l, today)),
+  /** Pendências: só cargas de dia anterior que NÃO estão na lista de hoje e não têm saída registrada. */
+  const pendings = useMemo(() => {
+    const hojeIds = new Set(todays.map((l) => l.id));
+    return sortByStatusOrder(
+      sortByReadiness(
+        range.filter(
+          (l) =>
+            !hojeIds.has(l.id) &&
+            !isAgendaLocked(l) &&
+            !isFutureLoad(l, today) &&
+            !(l.status === "finalizada" && l.has_exit === true) &&
+            diaDeEntrada(l) < today,
+        ),
+        today,
       ),
-    [range, today],
-  );
+    );
+  }, [range, todays, today]);
 
   const awaiting = useMemo(() => range.filter((l) => isAgendaLocked(l)), [range]);
 
-  const pendings = useMemo(
-    () => sortByStatusOrder(sortByReadiness(range.filter((l) => pendencia(l)), today)),
-    [range, today],
-  );
-
-  const carrierOf = (l: CargoLoad) =>
-    l.carrier ?? clients.find((c) => c.center_code === (l.destination_code ?? "").toUpperCase())?.name ?? "";
-
-  const filterLoads = useMemo(
-    () => [...todays, ...future].filter((load) => !isAgendaLocked(load)),
-    [todays, future],
-  );
   const visibleToday = useMemo(
-    () =>
-      sortByStatusOrder(
-        filterLoads.filter((load) => selectedStatuses.includes(load.status)),
-      ),
-    [filterLoads, selectedStatuses],
+    () => todays.filter((load) => selectedStatuses.includes(load.status)),
+    [todays, selectedStatuses],
   );
+
+  const visiblePendings = pendings;
 
   const historySorted = useMemo(
     () => sortByStatusOrder(sortByReadiness(range, today)),
@@ -202,7 +197,6 @@ function Faturamento() {
         : visibleToday,
     [range, q, visibleToday, selectedStatuses],
   );
-  const visiblePendings = useMemo(() => pendings, [pendings]);
 
   const openLoad = (l: CargoLoad) => {
     setOpenId(l.id);
@@ -228,7 +222,7 @@ function Faturamento() {
             profile="faturamento"
             now={now}
             lockedBy={locks[l.id]}
-            colored={importedToday(l, today)}
+            colored={diaDeEntrada(l) === today}
             showTime={countsTime(l, today)}
             paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
             onOpen={() => { if (!locked) openLoad(l); }}
