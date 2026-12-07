@@ -580,9 +580,26 @@ export const isFutureLoad = (l: Pick<CargoLoad, "load_date">, today: string) => 
 /** Ainda aguardando a Remessa: fora das listas principais. */
 export const isAgendaLocked = (l: Pick<CargoLoad, "plate" | "carrier">) => !l.plate && !l.carrier;
 
-/** Virou o dia sem "finalizada com saída": pendência de checagem. */
-export const isOverdue = (l: Pick<CargoLoad, "load_date" | "status" | "has_exit">, today: string) =>
-  l.load_date < today && !(l.status === "finalizada" && l.has_exit !== false);
+const IMPORT_PENDING_AFTER_MS = 24 * 60 * 60 * 1000;
+/** Verdadeiro nas primeiras 24 horas depois da importação. */
+export const isRecentlyImported = (
+  l: Pick<CargoLoad, "created_at">,
+  now = Date.now(),
+) => {
+  const createdAt = Date.parse(l.created_at);
+  return Number.isFinite(createdAt) && now - createdAt < IMPORT_PENDING_AFTER_MS;
+};
+/** Vira pendência 24 horas após a importação, exceto se finalizada com saída. */
+export const isOverdue = (
+  l: Pick<CargoLoad, "created_at" | "status" | "has_exit">,
+  now = Date.now(),
+) => {
+  const createdAt = Date.parse(l.created_at);
+  if (!Number.isFinite(createdAt)) return false;
+  const passouUmDia = now - createdAt >= IMPORT_PENDING_AFTER_MS;
+  const finalizadaComSaida = l.status === "finalizada" && l.has_exit === true;
+  return passouUmDia && !finalizadaComSaida;
+};
 
 /** O cronômetro só faz sentido em carga do dia que ainda está em andamento. */
 export const countsTime = (l: Pick<CargoLoad, "load_date" | "status">, today: string) =>

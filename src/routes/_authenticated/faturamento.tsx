@@ -55,6 +55,8 @@ import {
   todayISO,
   sortByStatusOrder,
   excedePaletesHistorico,
+  importedToday,
+  isRecentlyImported,
   type CargoLoad,
 } from "@/lib/cargo";
 
@@ -135,40 +137,47 @@ function Faturamento() {
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: fetchClients });
 
-  const atrasadaImportadaHoje = (l: CargoLoad) =>
-    importedToday(l, today) && l.load_date < today && !isAgendaLocked(l);
-
   const todays = useMemo(
     () =>
       sortByStatusOrder(
         sortByReadiness(
           range.filter(
             (l) =>
-              (showsInToday(l, today) || atrasadaImportadaHoje(l)) &&
-              (!isOverdue(l, today) || importedToday(l, today)),
+              !isOverdue(l, now) &&
+              (showsInToday(l, today) || isRecentlyImported(l, now)),
           ),
           today,
         ),
       ),
-    [range, today],
+    [range, today, now],
   );
-
 
   const future = useMemo(
-    () => sortByStatusOrder(range.filter((l) => isFutureLoad(l, today))),
-    [range, today],
+    () =>
+      sortByStatusOrder(
+        range.filter(
+          (l) =>
+            isFutureLoad(l, today) &&
+            !isOverdue(l, now) &&
+            !isRecentlyImported(l, now),
+        ),
+      ),
+    [range, today, now],
   );
+
   const awaiting = useMemo(() => range.filter((l) => isAgendaLocked(l)), [range]);
+
   const pendings = useMemo(
     () =>
       sortByStatusOrder(
         sortByReadiness(
-          range.filter((l) => isOverdue(l, today) && !isAgendaLocked(l) && !importedToday(l, today)),
+          range.filter((l) => isOverdue(l, now) && !isAgendaLocked(l)),
           today,
         ),
       ),
-    [range, today],
+    [range, today, now],
   );
+
   const carrierOf = (l: CargoLoad) =>
     l.carrier ?? clients.find((c) => c.center_code === (l.destination_code ?? "").toUpperCase())?.name ?? "";
 

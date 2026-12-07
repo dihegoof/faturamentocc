@@ -23,7 +23,6 @@ import {
   splitList,
   normalizePlate,
   statusLabel,
-  todayISO,
   type CargoLoad,
   type Profile,
 } from "@/lib/cargo";
@@ -32,8 +31,65 @@ import { CopyValue } from "./CopyValue";
 import { CteDialog } from "./CteDialog";
 import { fetchEmailGroups } from "@/lib/email-groups-api";
 
+type CatalogItem = Awaited<ReturnType<typeof fetchCatalog>>[number];
+
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+// Colunas fixas da aba Femsa, na ordem do bloco (colunas B a I).
+const FEMSA_COLUNAS = [
+  { ijui: "92581", femsa: "92601" },
+  { ijui: "", femsa: "92877" },
+  { ijui: "92536", femsa: "92597" },
+  { ijui: "92670", femsa: "92674" },
+  { ijui: "92909", femsa: "92909" },
+  { ijui: "92521", femsa: "92592" },
+  { ijui: "92520", femsa: "92590" },
+  { ijui: "92527", femsa: "92596" },
+  { ijui: "92522", femsa: "92594" },
+];
+
+// Monta o bloco 18 x 9 da aba Femsa (texto separado por tab e quebra de linha).
+function montarBlocoFemsa(
+  load: CargoLoad,
+  produtos: { code: string | null; boxes: number | string | null }[],
+  catalog: CatalogItem[],
+): string {
+  const grade: string[][] = Array.from({ length: 18 }, () => Array<string>(9).fill(""));
+
+  // Destino exatamente como está no banco (o PROCV diferencia maiúscula de minúscula).
+  grade[1]![0] = load.destination ?? "";
+
+  // Quantidade de paletes de cada produto, na coluna do produto (linha 10).
+  const paletes = Array<number>(9).fill(0);
+  for (const p of produtos) {
+    const item = findCatalog(catalog, p.code);
+    const codigos = [item?.sap_code, p.code].filter(Boolean).map(String);
+    const idx = FEMSA_COLUNAS.findIndex((col) =>
+      codigos.some((cod) => (col.ijui && col.ijui === cod) || col.femsa === cod),
+    );
+    if (idx < 0) continue;
+    const porPalete = Number(item?.boxes_per_pallet ?? 0);
+    if (porPalete > 0) paletes[idx]! += palletsFor(Number(p.boxes ?? 0), porPalete);
+  }
+  paletes.forEach((qtd, i) => {
+    grade[9]![i + 1 - 1] = qtd > 0 ? String(qtd) : "";
+  });
+
+  // Transportadora (A) e placa com ED (F), linha 12.
+  grade[11]![0] = load.carrier ?? "";
+  grade[11]![5] = load.plate ? plateClipboard(load.plate) : "";
+
+  // Ordem 1 e ordem 2 nas colunas G, H e I, linhas 16 e 17.
+  const ordem1 = splitList(load.product_order)[0] ?? "";
+  const ordem2 = splitList(load.pallet_order)[0] ?? "";
+  [6, 7, 8].forEach((col) => {
+    grade[15]![col] = ordem1;
+    grade[16]![col] = ordem2;
+  });
+
+  return grade.map((linha) => linha.join("\t")).join("\n");
+}
 
 export function LoadModal({
   load,
@@ -118,6 +174,13 @@ export function LoadModal({
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
 
+  const copiarPlanilha = () => {
+    if (!load) return;
+    const texto = montarBlocoFemsa(load, data?.products ?? [], catalog);
+    void navigator.clipboard.writeText(texto);
+    toast.success("Dados da carga copiados. Cole na aba Femsa.", { duration: 1500 });
+  };
+
   return (
     <>
       {}
@@ -160,6 +223,11 @@ export function LoadModal({
                   {fat && load.status === "impressa" && (
                     <Button size="sm" variant="outline" onClick={() => setCteOpen(true)}>
                       <Mail className="h-4 w-4" /> CT-e
+                    </Button>
+                  )}
+                  {fat && (
+                    <Button size="sm" variant="outline" onClick={copiarPlanilha}>
+                      <Copy className="h-4 w-4" /> Copiar planilha
                     </Button>
                   )}
                   <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
@@ -742,7 +810,7 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
   const isLockedFinal = (c: Choice) => current === "finalizada" && c !== "finalizada";
 
   const canLeavePending = () => {
-    const precisaDados = load.status === "pendente" || isOverdue(load, todayISO());
+    const precisaDados = load.status === "pendente" || isOverdue(load);
     if (!precisaDados) return true;
     const hasProductOrder = Boolean(load.product_order?.trim());
     const hasPalletOrder = Boolean(load.pallet_order?.trim());
@@ -907,7 +975,7 @@ function ObservationDialog({
         profile,
         next || "Observação removida",
       );
-      toast.success(next ? "Observação salva" : "Observação removida" + "com sucesso");
+      toast.success(next ? "Observação salva com sucesso" : "Observação removida com sucesso");
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
