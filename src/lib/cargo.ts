@@ -643,10 +643,16 @@ export function sortByReadiness<T extends Pick<CargoLoad, "plate" | "carrier" | 
 export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt">,) =>
   (l.source ?? "").toUpperCase() === "MB" && !(l.dt ?? "").trim();
 
-export function mailtoHref(to: string[], cc: string[], subject: string, body: string): string {
-  const q = (v: string) => encodeURIComponent(v);
-  const dest = to.filter(Boolean).join(";");
-  return `mailto:${dest}?cc=${q(cc.filter(Boolean).join(";"))}&subject=${q(subject)}&body=${q(body)}`;
+export function mailtoHref(to: string[], cc: string[], subject: string, body: string) {
+  const corpo = body.replace(/\r?\n/g, "\r\n");
+  const params = [
+    `subject=${encodeURIComponent(subject)}`,
+    cc.length ? `cc=${cc.map((e) => encodeURIComponent(e)).join(",")}` : "",
+    `body=${encodeURIComponent(corpo)}`,
+  ]
+    .filter(Boolean)
+    .join("&");
+  return `mailto:${to.map((e) => encodeURIComponent(e)).join(",")}?${params}`;
 }
 
 export function buildDtSwapEmail({

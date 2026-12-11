@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ClipboardPaste, Filter, PackagePlus } from "lucide-react";
+import { ClipboardPaste, Filter, PackagePlus, PackageOpen } from "lucide-react";
 import { AccountShell } from "@/components/cargo/AccountShell";
 import { AppHeader } from "@/components/cargo/AppHeader";
 import { LoadModal } from "@/components/cargo/LoadModal";
@@ -14,6 +14,8 @@ import { ImportTextDialog } from "@/components/cargo/ImportTextDialog";
 import { ImportMBDialog } from "@/components/cargo/ImportMBDialog";
 import { Button } from "@/components/ui/button";
 import { useLoadsRange, useNow } from "@/hooks/use-loads";
+import { DevolucoesListaModal } from "@/components/cargo/DevolucoesListaModal";
+import { DevolucoesModal } from "@/components/cargo/DevolucoesModal";
 import {
   countsTime,
   isAgendaLocked,
@@ -60,6 +62,8 @@ function Remessa() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [importText, setImportText] = useState(false);
   const [mb, setMb] = useState(false);
+  const [devolucoesOpen, setDevolucoesOpen] = useState(false);
+  const [devOpen, setDevOpen] = useState(false);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "pendente",
     "faturado",
@@ -159,6 +163,9 @@ function Remessa() {
       <AppHeader profile="remessa">
         <Button size="sm" variant="secondary" onClick={() => setImportText(true)}>
           <ClipboardPaste className="h-4 w-4" /> Importar cargas
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => setDevolucoesOpen(true)}>
+          <PackageOpen className="h-4 w-4" /> Devoluções
         </Button>
         <Button size="sm" variant="secondary" onClick={() => setMb(true)}>
           <PackagePlus className="h-4 w-4" /> Importar MB
@@ -284,6 +291,13 @@ function Remessa() {
       <LoadModal load={open} onClose={() => setOpenId(null)} profile="remessa" />
       <ImportTextDialog open={importText} onOpenChange={setImportText} />
       <ImportMBDialog open={mb} onOpenChange={setMb} />
+      <DevolucoesListaModal
+        open={devolucoesOpen}
+        onOpenChange={setDevolucoesOpen}
+        onAddDevolucao={() => setDevOpen(true)}
+        perfil="remessa"
+      />
+      <DevolucoesModal open={devOpen} onOpenChange={setDevOpen} />
     </div>
   );
 }

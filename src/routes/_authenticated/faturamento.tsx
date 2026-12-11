@@ -32,6 +32,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PackageOpen } from "lucide-react";
+import { DevolucoesListaModal } from "@/components/cargo/DevolucoesListaModal";
+import { DevolucoesModal } from "@/components/cargo/DevolucoesModal";
 import {
   buildCteEmail,
   buildDtSwapEmail,
@@ -88,8 +91,11 @@ function Faturamento() {
   const { data: me } = useQuery({ queryKey: ["me-profile"], queryFn: getCurrentUser });
   const [openId, setOpenId] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [devolucoesOpen, setDevolucoesOpen] = useState(false);
+  const [addDevolucaoOpen, setAddDevolucaoOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [liqOpen, setLiqOpen] = useState(false);
+
   const [awaitingOpen, setAwaitingOpen] = useState(false);
   const [pendingOpen, setPendingOpen] = useState(false);
   const [histDias, setHistDias] = useState<DateRange | undefined>();
@@ -291,6 +297,14 @@ function Faturamento() {
         <Button size="sm" variant="secondary" onClick={() => setLiqOpen(true)}>
           <Download className="h-4 w-4" /> Liquidação
         </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setDevolucoesOpen(true)}
+        >
+        <PackageOpen className="h-4 w-4" />
+          Devoluções
+        </Button>
         {agendaOn && (
           <Button size="sm" variant="secondary" onClick={() => setAgendaOpen(true)}>
             <CalendarPlus className="h-4 w-4" /> Importar agenda
@@ -481,6 +495,18 @@ function Faturamento() {
         loads={range}
         user={meName}
         initialDate={today}
+      />
+      <DevolucoesListaModal
+        open={devolucoesOpen}
+        onOpenChange={setDevolucoesOpen}
+        onAdd={() => {
+          setDevolucoesOpen(false);
+          setAddDevolucaoOpen(true);
+        }}
+      />
+      <DevolucoesModal
+        open={addDevolucaoOpen}
+        onOpenChange={setAddDevolucaoOpen}
       />
       <AgendaImportDialog
         open={agendaOpen}
