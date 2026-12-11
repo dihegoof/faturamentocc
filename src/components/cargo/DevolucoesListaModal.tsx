@@ -79,7 +79,7 @@ export function DevolucoesListaModal({
             <Input
               value={busca}
               onChange={(evento) => setBusca(evento.target.value)}
-              placeholder="Buscar por NFD, NF referenciada, SKU, destino, motivo, status ou observação"
+              placeholder="Digite o nº NF"
               className="h-9 min-w-0 flex-1"
             />
             <Button

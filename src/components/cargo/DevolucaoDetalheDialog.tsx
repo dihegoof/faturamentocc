@@ -168,10 +168,6 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
           {devolucao.status === "aguardando_validacao" &&
             (perfil === "remessa" ? (
               <>
-                <p className="text-sm text-muted-foreground">
-                  Confira a descarga com o caminhão e valide. Depois disso a devolução segue para o
-                  Faturamento e deixa de ser alterada pela Remessa.
-                </p>
                 <Button type="button" disabled={salvando} onClick={() => void validarDescarga()}>
                   <Truck className="mr-1 h-4 w-4" />
                   Validar descarga
@@ -179,7 +175,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Aguardando a Remessa validar a descarga para liberar a entrada.
+                NFD Pendente de validação por parte da remessa
               </p>
             ))}
 
