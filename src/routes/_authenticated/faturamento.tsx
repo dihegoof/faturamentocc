@@ -499,7 +499,7 @@ function Faturamento() {
       <DevolucoesListaModal
         open={devolucoesOpen}
         onOpenChange={setDevolucoesOpen}
-        onAdd={() => {
+        onAddDevolucao={() => {
           setDevolucoesOpen(false);
           setAddDevolucaoOpen(true);
         }}

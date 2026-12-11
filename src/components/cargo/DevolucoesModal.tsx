@@ -63,113 +63,106 @@ const normalizarProdutoNfd = (valor: string) =>
     .replace(/[^A-Z0-9]+/g, " ")
     .trim();
 
+// Separa número de letra ("500ML" vira "500 ML"), para bater "500 ml" com "500ml".
+const tokensProduto = (valor: string): string[] =>
+  normalizarProdutoNfd(valor)
+    .replace(/([A-Z])(\d)/g, "$1 $2")
+    .replace(/(\d)([A-Z])/g, "$1 $2")
+    .split(" ")
+    .filter(Boolean);
+
+// Palavras genéricas da NFD (unidades, cabeçalhos, dados fiscais) que não identificam produto.
+const PALAVRAS_GENERICAS = new Set([
+  "CX",
+  "UN",
+  "KG",
+  "LT",
+  "L",
+  "ML",
+  "DE",
+  "DO",
+  "DA",
+  "COM",
+  "SEM",
+  "PARA",
+  "PRODUTO",
+  "PRODUTOS",
+  "SERVICO",
+  "DESCRICAO",
+  "DADOS",
+  "DATA",
+  "EMITENTE",
+  "RFG",
+  "COMERCIO",
+  "TRANSPORTES",
+  "SERVICOS",
+  "LTDA",
+  "DEVOLUCAO",
+  "COMPRAS",
+  "COMERC",
+  "NATUREZA",
+  "OPERACAO",
+  "CNPJ",
+]);
+
+const palavraValida = (palavra: string) =>
+  !PALAVRAS_GENERICAS.has(palavra) && (palavra.length >= 2 || /\d/.test(palavra));
+
+/** Quanto a descrição da NFD combina com um item do catálogo. Número pesa mais; palavra do catálogo ausente na NFD desconta. */
+function pontuarItem(item: ProdutoCatalogoNfd, palavrasNfd: Set<string>): number {
+  const termos = new Set(
+    tokensProduto(`${item.description} ${item.short_name ?? ""}`).filter(palavraValida),
+  );
+
+  let pontos = 0;
+  termos.forEach((termo) => {
+    if (palavrasNfd.has(termo)) {
+      pontos += /\d/.test(termo) ? 5 : 2;
+    } else {
+      pontos -= 1;
+    }
+  });
+  return pontos;
+}
+
+/** Só devolve o item quando há um vencedor claro. Empate ou pontuação baixa deixa o SKU para a pessoa escolher. */
+function acharItemPorDescricao(
+  descricao: string,
+  catalogo: ProdutoCatalogoNfd[],
+): ProdutoCatalogoNfd | undefined {
+  const palavrasNfd = new Set(tokensProduto(descricao).filter(palavraValida));
+  if (palavrasNfd.size === 0) return undefined;
+
+  const ranking = catalogo
+    .map((item) => ({ item, pontos: pontuarItem(item, palavrasNfd) }))
+    .sort((a, b) => b.pontos - a.pontos);
+
+  const melhor = ranking[0];
+  const segundo = ranking[1];
+  if (!melhor || melhor.pontos < 3) return undefined;
+  if (segundo && segundo.pontos === melhor.pontos) return undefined;
+  return melhor.item;
+}
+
 function extrairProdutosRevisao(
-  texto: string,
   catalogo: ProdutoCatalogoNfd[],
   produtosParser: ProdutoParserNfd[],
 ): ProdutoRevisao[] {
-  const inicioTabela = texto.search(
-    /C[ÓO]D\.?\s*PRODUTO[\s\S]{0,180}DESCRI[ÇC][ÃA]O\s+DO\s+PRODUTO/i,
-  );
+  const produtos: ProdutoRevisao[] = [];
 
-  let tabela = inicioTabela >= 0 ? texto.slice(inicioTabela) : texto;
-  const fimTabela = tabela.search(/DADOS ADICIONAIS|RESERVADO AO FISCO/i);
-  if (fimTabela >= 0) tabela = tabela.slice(0, fimTabela);
+  produtosParser.forEach((linha) => {
+    const descricao = String(linha.descricao_nfd ?? "").trim();
+    const quantidade = Number(linha.qtd_devolvida ?? 0);
+    if (!descricao && !(quantidade > 0)) return;
 
-  const quantidadesNaTabela = [
-    ...tabela.matchAll(
-      /(?:^|[^A-Z])(?:CX|UN|KG|LT)\s*[:\-]?\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)/gi,
-    ),
-  ]
-    .map((match) =>
-      Number((match[1] ?? "").replace(/\./g, "").replace(",", ".")),
-    )
-    .filter((quantidade) => Number.isFinite(quantidade) && quantidade > 0);
+    const item = acharItemPorDescricao(descricao, catalogo);
+    produtos.push({
+      sku: item?.code ?? "",
+      quantidade: quantidade > 0 ? String(quantidade) : "",
+    });
+  });
 
-  const quantidadeTabela = quantidadesNaTabela.at(-1);
-  const textoNormalizado = normalizarProdutoNfd(tabela);
-  const textoCompacto = textoNormalizado.replace(/\s/g, "");
-  const palavrasTexto = new Set(textoNormalizado.split(" "));
-  const ignorar = new Set([
-    "AGUA",
-    "CRYSTAL",
-    "PRODUTO",
-    "PRODUTOS",
-    "SERVICO",
-    "DESCRICAO",
-    "EMITENTE",
-    "DADOS",
-    "DATA",
-    "CX",
-    "UN",
-  ]);
-
-  const pontuarProduto = (item: ProdutoCatalogoNfd) => {
-    const termos = [
-      ...new Set(
-        [item.description, item.short_name ?? ""]
-          .flatMap((valor) => normalizarProdutoNfd(valor).split(" "))
-          .filter((palavra) => palavra.length >= 3 && !ignorar.has(palavra)),
-      ),
-    ];
-
-    return termos.reduce((total, palavra) => {
-      const encontrado =
-        palavrasTexto.has(palavra) ||
-        textoCompacto.includes(palavra.replace(/\s/g, ""));
-      if (!encontrado) return total;
-
-      if (/\d/.test(palavra)) return total + 5;
-      if (palavra === "COPO") return total + 4;
-      return total + 2;
-    }, 0);
-  };
-
-  const candidatos = catalogo
-    .map((item) => ({ item, pontuacao: pontuarProduto(item) }))
-    .filter((candidato) => candidato.pontuacao > 0)
-    .sort((a, b) => b.pontuacao - a.pontuacao);
-
-  const produtoParser =
-    produtosParser.find(
-      (produto) => Number(produto.qtd_devolvida ?? 0) > 0,
-    ) ??
-    produtosParser.find(
-      (produto) => produto.descricao_nfd || produto.sku_nfd,
-    );
-
-  const skuParser = normalizarProdutoNfd(String(produtoParser?.sku_nfd ?? ""));
-  const itemPorCodigo = catalogo.find((item) =>
-    [item.code, item.sap_code ?? ""].some(
-      (codigo) => normalizarProdutoNfd(codigo) === skuParser && !!skuParser,
-    ),
-  );
-
-  const melhor = candidatos[0];
-  const segundo = candidatos[1];
-  const itemPorDescricao =
-    melhor &&
-    melhor.pontuacao >= 3 &&
-    (!segundo || melhor.pontuacao > segundo.pontuacao)
-      ? melhor.item
-      : undefined;
-
-  const itemCatalogo = itemPorCodigo ?? itemPorDescricao;
-  const quantidadeParser = Number(produtoParser?.qtd_devolvida ?? 0);
-  const quantidade =
-    quantidadeTabela ??
-    (Number.isFinite(quantidadeParser) && quantidadeParser > 0
-      ? quantidadeParser
-      : undefined);
-
-  if (!itemCatalogo && quantidade === undefined) return [];
-
-  return [
-    {
-      sku: itemCatalogo?.code ?? "",
-      quantidade: quantidade === undefined ? "" : String(quantidade),
-    },
-  ];
+  return produtos;
 }
 
 export function DevolucoesModal({
@@ -185,6 +178,23 @@ export function DevolucoesModal({
   const [lendo, setLendo] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [progresso, setProgresso] = useState(0);
+  const escolhendoArquivo = useRef(false);
+
+  const liberarEscolha = () => {
+    escolhendoArquivo.current = false;
+  };
+
+  useEffect(() => {
+    const input = fileRef.current;
+    if (!input) return;
+    input.addEventListener("cancel", liberarEscolha);
+    return () => input.removeEventListener("cancel", liberarEscolha);
+  }, [revisao]);
+
+  const aoMudarAberto = (aberto: boolean) => {
+    if (!aberto && (lendo || escolhendoArquivo.current)) return;
+    onOpenChange(aberto);
+  };
 
   const { data: clientes = [], isLoading: carregandoClientes } = useQuery({
     queryKey: ["clients"],
@@ -241,7 +251,9 @@ export function DevolucoesModal({
       const numeroFinal = serie ? `${nfNum}-${serie}` : nfNum;
 
       const cnpjNota = texto.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/)?.[0] ?? "";
-      const cliente = clientes.find((c) => c.cnpj === cnpjNota || c.cnpj === cnpjNota.replace(/\D/g, ""));
+      const cliente = clientes.find(
+        (c) => c.cnpj === cnpjNota || c.cnpj === cnpjNota.replace(/\D/g, ""),
+      );
 
       setRevisao({
         arquivo: arquivo.name,
@@ -252,15 +264,11 @@ export function DevolucoesModal({
         dataChegou: dataHoje(),
         motivo: texto.match(/MOTIVO\s+(.+)/i)?.[1] || "",
         observacao: "",
-        produtos: extrairProdutosRevisao(
-          texto,
-          catalogo,
-          dados.products ?? [],
-        ),
+        produtos: extrairProdutosRevisao(catalogo, dados.products ?? []),
       });
       setProgresso(100);
     } catch (err) {
-      toast.error("Falha ao processar PDF.");
+      toast.error((err as Error).message || "Falha ao processar PDF.");
       console.error(err);
     } finally {
       setLendo(false);
@@ -276,6 +284,7 @@ export function DevolucoesModal({
     }
 
     const registros = revisao.produtos.map((produto) => ({
+      status: "aguardando_validacao",
       data_chegou: revisao.dataChegou,
       numero_nfd: revisao.numeroNfd,
       numero_nf_referenciada: revisao.numeroNfReferenciada || null,
@@ -311,8 +320,15 @@ export function DevolucoesModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+    <Dialog open={open} onOpenChange={aoMudarAberto}>
+      <DialogContent
+        className="max-h-[90vh] max-w-4xl overflow-y-auto"
+        onFocusOutside={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => {
+          if (lendo || escolhendoArquivo.current) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
             {revisao ? "Revisar devolução" : "Adicionar devolução"}
@@ -325,31 +341,56 @@ export function DevolucoesModal({
               <div className="space-y-2">
                 <div className="text-sm font-medium">Processando NFD... {progresso}%</div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                  <div className="h-full bg-primary transition-all" style={{ width: `${progresso}%` }} />
+                  <div
+                    className="h-full bg-primary transition-all"
+                    style={{ width: `${progresso}%` }}
+                  />
                 </div>
               </div>
             ) : (
               <button
                 type="button"
-                onClick={() => fileRef.current?.click()}
+                onClick={() => {
+                  escolhendoArquivo.current = true;
+                  setTimeout(liberarEscolha, 120_000);
+                  fileRef.current?.click();
+                }}
                 className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-10 hover:bg-muted"
               >
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="font-semibold">Selecionar PDF da NFD</span>
-                <input ref={fileRef} type="file" className="hidden" accept=".pdf" onChange={(e) => e.target.files?.[0] && lerArquivo(e.target.files[0])} />
               </button>
             )}
+            <input
+              ref={fileRef}
+              type="file"
+              className="hidden"
+              accept=".pdf,application/pdf"
+              onChange={(e) => {
+                escolhendoArquivo.current = false;
+                const arquivo = e.target.files?.[0];
+                e.target.value = "";
+                if (arquivo) void lerArquivo(arquivo);
+              }}
+            />
           </div>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label>Número da NFD (Nº-Série)</Label>
-                <Input value={revisao.numeroNfd} onChange={(e) => alterarRevisao("numeroNfd", e.target.value)} />
+                <Input
+                  value={revisao.numeroNfd}
+                  onChange={(e) => alterarRevisao("numeroNfd", e.target.value)}
+                />
               </div>
               <div className="space-y-1">
                 <Label>Data de chegada</Label>
-                <Input type="date" value={revisao.dataChegou} onChange={(e) => alterarRevisao("dataChegou", e.target.value)} />
+                <Input
+                  type="date"
+                  value={revisao.dataChegou}
+                  onChange={(e) => alterarRevisao("dataChegou", e.target.value)}
+                />
               </div>
             </div>
 
@@ -416,7 +457,9 @@ export function DevolucoesModal({
 
             {avisos.length > 0 && (
               <div className="rounded bg-destructive/10 p-3 text-xs text-destructive">
-                {avisos.map((aviso, i) => <div key={i}>• {aviso}</div>)}
+                {avisos.map((aviso, i) => (
+                  <div key={i}>• {aviso}</div>
+                ))}
               </div>
             )}
           </div>

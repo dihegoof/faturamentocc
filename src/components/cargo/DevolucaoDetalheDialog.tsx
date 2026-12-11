@@ -187,7 +187,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
                     checked={conferido}
                     onCheckedChange={(valor) => setConferido(valor === true)}
                   />
-                  <span>Conferi a NFD, os produtos e as quantidades.</span>
+                  <span> Conferi a NFD, os produtos e as quantidades.</span>
                 </label>
                 {conferido && (
                   <Button
