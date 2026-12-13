@@ -36,6 +36,13 @@
       "when": 1794590664412,
       "tag": "0004_cte_contacts_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797179422256,
+      "tag": "0005_create_failure_reports",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import { AgendaSyncToggle } from "@/components/cargo/AgendaSyncToggle";
 import { DeletedLoadsSection } from "@/components/cargo/DeletedLoadsSection";
 import { getCurrentUser } from "@/lib/auth";
 import { SectionInfo } from "@/components/cargo/SectionInfo";
+import { FailureReportsSection } from "@/components/cargo/FailureReportsSection";
 import { EraseAllButton } from "@/components/cargo/EraseAllButton";
 
 export const Route = createFileRoute("/_authenticated/painel")({
@@ -44,6 +45,10 @@ const SECOES: Record<string, { titulo: string; detalhe: string }> = {
   excluidas: {
     titulo: "Cargas excluídas",
     detalhe: "Cargas fora do painel, com restaurar. A exclusão tira a carga da operação para todos. Ela continua aqui e pode voltar ao painel a qualquer momento. Nada é apagado do sistema antes de 6 meses.",
+  },
+  falhas: {
+    titulo: "Relatos de falha",
+    detalhe: "Falhas relatadas pelos usuários no rodapé das telas. Veja quem enviou, quando e em qual tela, e marque como resolvido.",
   },
   arquivo: {
     titulo: "Retenção e arquivo morto",
@@ -101,6 +106,10 @@ function Painel() {
 
       <Bloco id="excluidas" show={isAdmin}>
         <DeletedLoadsSection />
+      </Bloco>
+
+      <Bloco id="falhas" show={isAdmin}>
+        <FailureReportsSection />
       </Bloco>
 
       <Bloco id="arquivo" show={isAdmin}>

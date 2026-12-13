@@ -5,6 +5,7 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser, canAccess, homeFor, type AppUser } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { ReportFooter } from "@/components/cargo/ReportFooter";
 import { HeaderSlotProvider, useHeaderSlot } from "@/components/cargo/AppHeader";
 
 export function AccountShell({ children }: { children: ReactNode }) {
@@ -74,7 +75,7 @@ function ShellInner({ children }: { children: ReactNode }) {
 
   // Setor (não admin): sem faixa preta.
   if (!isAdmin) {
-    return <div className="min-h-screen bg-background">{children}</div>;
+    return <div className="min-h-screen bg-background">{children}<ReportFooter reporter={user.display_name || user.email} /></div>;
   }
 
   // Admin: faixa preta com todas as abas (sem o Sair, que agora fica no vermelho).
@@ -102,6 +103,7 @@ function ShellInner({ children }: { children: ReactNode }) {
         </nav>
       </header>
       {children}
+      <ReportFooter reporter={user.display_name || user.email} />
     </div>
   );
 }

@@ -814,6 +814,40 @@ export type Database = {
         }
         Relationships: []
       }
+      failure_reports: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          reporter: string
+          resolved_at: string | null
+          route: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          reporter?: string
+          resolved_at?: string | null
+          route?: string | null
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          reporter?: string
+          resolved_at?: string | null
+          route?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       liquidation_exports: {
         Row: {
           confirmed_at: string | null
