@@ -28,6 +28,7 @@ export type DevolucaoLinha = {
   data_entrada?: string | null;
   entrada_confirmada_em?: string | null;
   created_at?: string | null;
+  deleted_at?: string | null;
 };
 
 export type ProdutoDevolvido = { sku: string; quantidade: string };
@@ -107,36 +108,39 @@ function formatarQuantidade(valor: number | string | null | undefined): string {
     : String(valor);
 }
 
+/** Linhas excluídas (deleted_at preenchido) não aparecem nas listas. */
 export function agruparDevolucoes(linhas: DevolucaoLinha[]): DevolucaoCard[] {
   const grupos = new Map<string, DevolucaoCard>();
 
-  linhas.forEach((linha, indice) => {
-    const numeroNfd = String(linha.numero_nfd ?? "").trim();
-    const chave = numeroNfd || String(linha.id ?? `sem-nfd-${indice}`);
+  linhas
+    .filter((linha) => !linha.deleted_at)
+    .forEach((linha, indice) => {
+      const numeroNfd = String(linha.numero_nfd ?? "").trim();
+      const chave = numeroNfd || String(linha.id ?? `sem-nfd-${indice}`);
 
-    let grupo = grupos.get(chave);
-    if (!grupo) {
-      grupo = {
-        chave,
-        numeroNfd,
-        nfReferenciada: String(linha.numero_nf_referenciada ?? "").trim(),
-        destino: String(linha.destino ?? "").trim(),
-        dataChegou: String(linha.data_chegou ?? "").trim(),
-        motivo: String(linha.motivo_devolucao ?? "").trim(),
-        observacao: String(linha.obs ?? "").trim(),
-        status: normalizarStatus(linha.status),
-        remessaValidadaEm: linha.remessa_confirmada_em ?? linha.remessa_validada_em ?? null,
-        entradaConfirmadaEm: linha.data_entrada ?? linha.entrada_confirmada_em ?? null,
-        produtos: [],
-      };
-      grupos.set(chave, grupo);
-    }
+      let grupo = grupos.get(chave);
+      if (!grupo) {
+        grupo = {
+          chave,
+          numeroNfd,
+          nfReferenciada: String(linha.numero_nf_referenciada ?? "").trim(),
+          destino: String(linha.destino ?? "").trim(),
+          dataChegou: String(linha.data_chegou ?? "").trim(),
+          motivo: String(linha.motivo_devolucao ?? "").trim(),
+          observacao: String(linha.obs ?? "").trim(),
+          status: normalizarStatus(linha.status),
+          remessaValidadaEm: linha.remessa_confirmada_em ?? linha.remessa_validada_em ?? null,
+          entradaConfirmadaEm: linha.data_entrada ?? linha.entrada_confirmada_em ?? null,
+          produtos: [],
+        };
+        grupos.set(chave, grupo);
+      }
 
-    const sku = String(linha.sku ?? "").trim();
-    if (sku || (linha.qtd_devolvida !== null && linha.qtd_devolvida !== undefined)) {
-      grupo.produtos.push({ sku, quantidade: formatarQuantidade(linha.qtd_devolvida) });
-    }
-  });
+      const sku = String(linha.sku ?? "").trim();
+      if (sku || (linha.qtd_devolvida !== null && linha.qtd_devolvida !== undefined)) {
+        grupo.produtos.push({ sku, quantidade: formatarQuantidade(linha.qtd_devolvida) });
+      }
+    });
 
   return [...grupos.values()].sort((a, b) => b.dataChegou.localeCompare(a.dataChegou));
 }

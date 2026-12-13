@@ -415,7 +415,6 @@ export function parsePositionalRows(lines: string[], fallbackDate = todayISO()):
   return loads;
 }
 
-
 function csvCell(v: unknown): string {
   let s = v == null ? "" : String(v);
   // Neutraliza fórmulas: prefixa com apóstrofo quando começa com = + - @ ou tab/CR
@@ -520,12 +519,21 @@ export function localDay(iso: string): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-/** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vinculação da agenda, se houver, ou importação. */
-export const refDay = (l: Pick<CargoLoad, "created_at" | "linked_at">) =>
-  localDay(l.linked_at ?? l.created_at);
+/** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vínculo da agenda ou importação. */
+export const refDay = (
+  l: Partial<Pick<CargoLoad, "created_at" | "linked_at" | "source" | "wait_started_at">>,
+) => {
+  const entrada =
+    l.source === "agenda" && l.wait_started_at
+      ? l.wait_started_at
+      : l.linked_at ?? l.created_at;
+  return entrada ? localDay(entrada) : "";
+};
 /** Entrou no fluxo hoje. É o critério único das duas telas. */
-export const importedToday = (l: Pick<CargoLoad, "created_at" | "linked_at">, today = todayISO()) =>
-  refDay(l) === today;
+export const importedToday = (
+  l: Partial<Pick<CargoLoad, "created_at" | "linked_at" | "source" | "wait_started_at">>,
+  today = todayISO(),
+) => refDay(l) === today;
 
 export function cteTimer(l: Pick<CargoLoad, "cte_requested_at" | "wait_started_at">) {
   const requested = !!l.cte_requested_at && l.cte_requested_at >= l.wait_started_at;
@@ -578,8 +586,19 @@ export const NO_FILTERS: ListFilters = { hideStatuses: [] };
 /** Cargas previstas para hoje (pela data prevista, não pela importação). */
 export const showsInToday = (l: Pick<CargoLoad, "load_date">, today: string) => l.load_date === today;
 
-/** Cargas previstas para depois de hoje. */
-export const isFutureLoad = (l: Pick<CargoLoad, "load_date">, today: string) => l.load_date > today;
+/**
+ * Cargas futuras que ainda não entraram no fluxo.
+ * Se foram importadas ou vinculadas hoje, ficam liberadas mesmo com data prevista futura.
+ */
+export const isFutureLoad = (
+  l: Pick<CargoLoad, "load_date"> &
+    Partial<Pick<CargoLoad, "created_at" | "linked_at" | "source" | "wait_started_at">>,
+  today: string,
+) => {
+  if (l.load_date <= today) return false;
+  if (importedToday(l, today)) return false;
+  return true;
+};
 
 /** Ainda aguardando a Remessa: fora das listas principais. */
 export const isAgendaLocked = (l: Pick<CargoLoad, "plate" | "carrier">) => !l.plate && !l.carrier;
@@ -744,7 +763,6 @@ export function importRecipients(
     cc: contacts.filter((c) => c.kind === "cc_fixed").map((c) => c.email),
   };
 }
-
 
 export function buildImportEmail(loads: ParsedLoad[]) {
   const subject = "Carregamento";
@@ -934,7 +952,7 @@ export function statusOrderRank(
   return 7;
 }
 
-/** Ordena por status, mantendo a ordem original dentro de cada grupo. */
+/** Ordena: status, mantendo a ordem original dentro de cada grupo. */
 export function sortByStatusOrder<
   T extends Pick<CargoLoad, "status" | "has_exit"> & { liquidated_at?: string | null },
 >(loads: T[]): T[] {

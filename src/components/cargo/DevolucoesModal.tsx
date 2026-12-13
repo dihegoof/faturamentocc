@@ -178,23 +178,6 @@ export function DevolucoesModal({
   const [lendo, setLendo] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [progresso, setProgresso] = useState(0);
-  const escolhendoArquivo = useRef(false);
-
-  const liberarEscolha = () => {
-    escolhendoArquivo.current = false;
-  };
-
-  useEffect(() => {
-    const input = fileRef.current;
-    if (!input) return;
-    input.addEventListener("cancel", liberarEscolha);
-    return () => input.removeEventListener("cancel", liberarEscolha);
-  }, [revisao]);
-
-  const aoMudarAberto = (aberto: boolean) => {
-    if (!aberto && (lendo || escolhendoArquivo.current)) return;
-    onOpenChange(aberto);
-  };
 
   const { data: clientes = [], isLoading: carregandoClientes } = useQuery({
     queryKey: ["clients"],
@@ -320,15 +303,8 @@ export function DevolucoesModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={aoMudarAberto}>
-      <DialogContent
-        className="max-h-[90vh] max-w-4xl overflow-y-auto"
-        onFocusOutside={(e) => e.preventDefault()}
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onInteractOutside={(e) => {
-          if (lendo || escolhendoArquivo.current) e.preventDefault();
-        }}
-      >
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
             {revisao ? "Revisar devolução" : "Adicionar devolução"}
@@ -350,29 +326,20 @@ export function DevolucoesModal({
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  escolhendoArquivo.current = true;
-                  setTimeout(liberarEscolha, 120_000);
-                  fileRef.current?.click();
-                }}
+                onClick={() => fileRef.current?.click()}
                 className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-10 hover:bg-muted"
               >
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="font-semibold">Selecionar PDF da NFD</span>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  className="hidden"
+                  accept=".pdf"
+                  onChange={(e) => e.target.files?.[0] && lerArquivo(e.target.files[0])}
+                />
               </button>
             )}
-            <input
-              ref={fileRef}
-              type="file"
-              className="hidden"
-              accept=".pdf,application/pdf"
-              onChange={(e) => {
-                escolhendoArquivo.current = false;
-                const arquivo = e.target.files?.[0];
-                e.target.value = "";
-                if (arquivo) void lerArquivo(arquivo);
-              }}
-            />
           </div>
         ) : (
           <div className="space-y-4">
@@ -403,10 +370,7 @@ export function DevolucoesModal({
               <Label>Produtos</Label>
               <div className="mt-2 space-y-2">
                 {revisao.produtos.map((p, i) => (
-                  <div
-                    key={i}
-                    className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px]"
-                  >
+                  <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
                     <div className="space-y-1">
                       <Label htmlFor={`dev-sku-${i}`}>SKU do catálogo</Label>
                       <Input
@@ -431,9 +395,7 @@ export function DevolucoesModal({
                         value={p.quantidade}
                         onChange={(e) => {
                           const produtos = revisao.produtos.map((produto, indice) =>
-                            indice === i
-                              ? { ...produto, quantidade: e.target.value }
-                              : produto,
+                            indice === i ? { ...produto, quantidade: e.target.value } : produto,
                           );
                           alterarRevisao("produtos", produtos);
                         }}

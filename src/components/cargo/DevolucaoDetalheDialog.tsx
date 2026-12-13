@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { ExcluirDevolucaoButton } from "@/components/cargo/ExcluirDevolucaoButton";
 import {
   atualizarDevolucao,
   dataSaidaDoSistema,
@@ -213,6 +214,13 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
             </p>
           )}
         </section>
+
+        <div className="flex justify-end">
+          <ExcluirDevolucaoButton
+            numeroNfd={devolucao.numeroNfd}
+            onExcluida={() => onOpenChange(false)}
+          />
+        </div>
       </DialogContent>
     </Dialog>
   );
