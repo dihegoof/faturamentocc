@@ -441,7 +441,6 @@ export function downloadCSV(name: string, rows: Record<string, unknown>[]) {
 }
 
 /** CT-e manual e-mail. Several loads of the same carrier share one e-mail. */
-/** CT-e manual e-mail. Several loads of the same carrier share one e-mail. */
 export function buildCteEmail(
   loads: Pick<CargoLoad, "dt" | "plate" | "carrier">[],
   greeting = new Date().getHours() < 12 ? "Bom dia" : "Boa tarde",
@@ -662,16 +661,17 @@ export function sortByReadiness<T extends Pick<CargoLoad, "plate" | "carrier" | 
 export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt">,) =>
   (l.source ?? "").toUpperCase() === "MB" && !(l.dt ?? "").trim();
 
+/** Destinatários separados por ";" (o Outlook reconhece os contatos com ";"). */
 export function mailtoHref(to: string[], cc: string[], subject: string, body: string) {
   const corpo = body.replace(/\r?\n/g, "\r\n");
   const params = [
     `subject=${encodeURIComponent(subject)}`,
-    cc.length ? `cc=${cc.map((e) => encodeURIComponent(e)).join(",")}` : "",
+    cc.length ? `cc=${cc.map((e) => encodeURIComponent(e)).join(";")}` : "",
     `body=${encodeURIComponent(corpo)}`,
   ]
     .filter(Boolean)
     .join("&");
-  return `mailto:${to.map((e) => encodeURIComponent(e)).join(",")}?${params}`;
+  return `mailto:${to.map((e) => encodeURIComponent(e)).join(";")}?${params}`;
 }
 
 export function buildDtSwapEmail({
@@ -701,7 +701,7 @@ export function buildDtSwapEmail({
 }) {
   const p = normalizePlate(plate ?? "") || "—";
   const transp = (carrier ?? "—").trim().toUpperCase();
-  const subject = `Troca de DT - ${transp} - ${p} | ${oldDt || "—"}`;
+  const subject = `Troca de DT - ${transp} - ${p} | ${oldDt || "—"} -> ${newDt}`;
   const body = [
     `${greeting},`,
     "",
