@@ -92,7 +92,7 @@ function montarBlocoFemsa(
 }
 
 export function LoadModal({
-  load,
+  load: loadProp,
   onClose,
   profile,
   loads = [],
@@ -117,12 +117,21 @@ export function LoadModal({
   const [carrierOpen, setCarrierOpen] = useState(false);
   const [obsOpen, setObsOpen] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
-  const isOpen = !!load;
   const originalLoad: CargoLoad | null =
-    load && load.dt_original && load.dt_original !== load.dt
-      ? { ...load, dt: load.dt_original, plate: load.plate_original ?? load.plate }
+    loadProp && loadProp.dt_original && loadProp.dt_original !== loadProp.dt
+      ? {
+          ...loadProp,
+          dt: loadProp.dt_original,
+          plate: loadProp.plate_original ?? loadProp.plate,
+          dt_original: null,
+          plate_original: null,
+        }
       : null;
   const showingOriginal = showOriginal && !!originalLoad;
+  // O card mostra os dados atuais; ao clicar no olho, mostra os anteriores sem poder editá-los.
+  const load = showingOriginal && originalLoad ? originalLoad : loadProp;
+  const canEdit = !showingOriginal;
+  const isOpen = !!load;
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
@@ -217,19 +226,34 @@ export function LoadModal({
         >
           {load && (
             <div key={showingOriginal ? "original" : "atual"} className="load-modal-turn space-y-4">
-              {showingOriginal && originalLoad ? (
-                <OriginalLoadView
-                  load={originalLoad}
-                  currentLoad={load}
-                  products={data?.products ?? []}
-                  catalog={catalog}
-                  profile={profile}
-                  customerCode={client?.customer_code}
-                  clientName={client?.name}
-                  isLoading={isLoading}
-                  onBack={() => setShowOriginal(false)}
-                />
-              ) : (
+              {showingOriginal && originalLoad && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-semibold text-destructive">
+                      Correção Carga {load.load_number}
+                    </span>
+                    <span className="text-muted-foreground">
+                      Dados anteriores à troca do transporte
+                    </span>
+                    <span className="text-muted-foreground">
+                      Transporte atual: {loadProp?.dt || "—"}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="ml-auto"
+                      onClick={() => setShowOriginal(false)}
+                    >
+                      <Undo2 className="h-4 w-4" /> Voltar aos dados atuais
+                    </Button>
+                  </div>
+                  <p className="rounded-md border border-destructive/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground">
+                    Esta é uma consulta somente leitura. Para alterar a carga, volte aos dados
+                    atuais.
+                  </p>
+                </div>
+              )}
               <>
               <DialogHeader>
                 <DialogTitle className="rounded-md bg-secondary px-3 py-2.5 font-mono text-base font-semibold text-secondary-foreground">
@@ -245,26 +269,30 @@ export function LoadModal({
                     : cleanDestination(load.destination)}
                 </span>
                 <div className="ml-auto flex flex-wrap gap-2">
-                  {fat && load.status === "impressa" && (
+                  {canEdit && fat && load.status === "impressa" && (
                     <Button size="sm" variant="outline" onClick={() => setCteOpen(true)}>
                       <Mail className="h-4 w-4" /> CT-e
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
-                    <MessageSquare className="h-4 w-4" /> Observação
-                  </Button>
+                  {canEdit && (
+                    <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
+                      <MessageSquare className="h-4 w-4" /> Observação
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
                     <History className="h-4 w-4" /> Ações
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => setDelOpen(true)}
-                    title="Excluir carga"
-                  >
-                    <Trash2 className="h-4 w-4" /> Excluir
-                  </Button>
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => setDelOpen(true)}
+                      title="Excluir carga"
+                    >
+                      <Trash2 className="h-4 w-4" /> Excluir
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -277,13 +305,13 @@ export function LoadModal({
 
               <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
                 <Field label="Placa">
-                  <Correctable load={load} field="plate" editable={fat} />
+                  <Correctable load={load} field="plate" editable={fat && canEdit} />
                 </Field>
                 <Field label="Transporte">
                   <Correctable
                     load={load}
                     field="dt"
-                    editable={fat}
+                    editable={fat && canEdit}
                     {...(onDtChanged ? { onChanged: onDtChanged } : {})}
                     onShowOriginal={() => setShowOriginal(true)}
                   />
@@ -302,7 +330,7 @@ export function LoadModal({
                       label="Transportadora"
                       className="font-mono"
                     />
-                    {fat && (load.source ?? "").toUpperCase() !== "MB" && (
+                    {fat && canEdit && (load.source ?? "").toUpperCase() !== "MB" && (
                       <button
                         type="button"
                         title="Trocar transportadora"
@@ -392,10 +420,15 @@ export function LoadModal({
                 )}
               </section>
 
-              {fat && <OrdersSection key={`o-${load.id}`} load={load} />}
+              {fat && <OrdersSection key={`o-${load.id}`} load={load} editable={canEdit} />}
 
               {fat ? (
-                <StatusSection key={`s-${load.id}`} load={load} onDone={onClose} />
+                <StatusSection
+                  key={`s-${load.id}`}
+                  load={load}
+                  onDone={onClose}
+                  editable={canEdit}
+                />
               ) : (
                 load.status === "corte" &&
                 load.corte_reason && (
@@ -405,7 +438,6 @@ export function LoadModal({
                 )
               )}
               </>
-              )}
             </div>
           )}
         </DialogContent>
@@ -529,154 +561,6 @@ export function LoadModal({
           onClose={() => setCteOpen(false)}
         />
       )}
-    </>
-  );
-}
-
-function OriginalLoadView({
-  load,
-  currentLoad,
-  products,
-  catalog,
-  profile,
-  customerCode,
-  clientName,
-  isLoading,
-  onBack,
-}: {
-  load: CargoLoad;
-  currentLoad: CargoLoad;
-  products: Awaited<ReturnType<typeof fetchLoadDetail>>["products"];
-  catalog: CatalogItem[];
-  profile: Profile;
-  customerCode: string | null | undefined;
-  clientName: string | undefined;
-  isLoading: boolean;
-  onBack: () => void;
-}) {
-  const fat = profile === "faturamento";
-  const totalBoxes = products.reduce((sum, product) => sum + Number(product.boxes ?? 0), 0);
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle className="rounded-md bg-destructive/10 px-3 py-2.5 font-display text-xl text-destructive">
-          Correção Carga {load.load_number}
-        </DialogTitle>
-      </DialogHeader>
-
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-semibold">Dados anteriores à troca do transporte</span>
-        <span className="text-muted-foreground">Transporte atual: {currentLoad.dt || "—"}</span>
-        <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={onBack}>
-          <Undo2 className="h-4 w-4" /> Voltar aos dados atuais
-        </Button>
-      </div>
-
-      <p className="rounded-md border border-destructive/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground">
-        Esta é uma consulta somente leitura. Para alterar a carga, volte aos dados atuais.
-      </p>
-
-      <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-        <Field label="Placa">
-          <CopyValue value={load.plate} copyText={plateClipboard(load.plate)} label="Placa antiga" />
-        </Field>
-        <Field label="Transporte antigo">
-          <span className="flex items-center gap-1">
-            <CopyValue value={load.dt} label="Transporte antigo" className="font-mono" />
-            <button
-              type="button"
-              title="Voltar aos dados atuais"
-              aria-label="Voltar aos dados atuais"
-              onClick={onBack}
-              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-            </button>
-          </span>
-        </Field>
-        <Field label="Cód. cliente">
-          <CopyValue value={customerCode} label="Código do cliente" />
-        </Field>
-        <Field label="Pallets">
-          <CopyValue value={fmtNum(load.pallets)} label="Pallets" />
-        </Field>
-        <Field label="Transportadora">{load.carrier || "—"}</Field>
-        <Field label="Origem">{load.origin || "—"}</Field>
-        <Field label="Notas">
-          <CopyValue value={load.invoice_numbers} label="Notas fiscais" />
-        </Field>
-        {clientName && <Field label="Cliente">{clientName}</Field>}
-      </dl>
-
-      <section>
-        <h3 className="mb-2 font-display text-lg font-bold">Produtos</h3>
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Carregando…</p>
-        ) : products.length ? (
-          <div className="overflow-x-auto rounded-md border bg-background/60">
-            <table className="w-full text-sm">
-              <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="p-2">{fat ? "Cód. SAP" : "ID prod."}</th>
-                  <th className="p-2">Descrição</th>
-                  <th className="p-2 text-right">Caixas</th>
-                  <th className="p-2 text-right">Paletes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => {
-                  const item = findCatalog(catalog, product.code);
-                  const sap = (fat && item?.sap_code) || product.code || "";
-                  const boxes = Number(product.boxes ?? 0);
-                  const pallets = item ? palletsFor(boxes, Number(item.boxes_per_pallet)) : 0;
-                  return (
-                    <tr key={product.id} className="border-t">
-                      <td className="p-2 font-mono">
-                        <CopyValue
-                          value={sap}
-                          copyText={fat ? sapClipboard(sap, boxes) : undefined}
-                          label="Código do produto"
-                        />
-                      </td>
-                      <td className="p-2">{(fat && item?.short_name) || product.description || "—"}</td>
-                      <td className="p-2 text-right font-mono">{fmtNum(boxes)}</td>
-                      <td className="p-2 text-right font-mono">{pallets ? fmtNum(pallets) : "—"}</td>
-                    </tr>
-                  );
-                })}
-                <tr className="border-t bg-muted/50 font-semibold">
-                  <td className="p-2" colSpan={2}>Total</td>
-                  <td className="p-2 text-right font-mono">{fmtNum(totalBoxes)}</td>
-                  <td className="p-2 text-right font-mono">{fmtNum(load.pallets)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Sem produtos cadastrados.</p>
-        )}
-      </section>
-
-      <section className="grid gap-3 rounded-md border bg-background/60 p-3 sm:grid-cols-3">
-        <div>
-          <div className="text-xs font-semibold uppercase text-muted-foreground">Ordem produto</div>
-          <div className="mt-1 break-words font-mono text-sm">{load.product_order || "—"}</div>
-        </div>
-        <div>
-          <div className="text-xs font-semibold uppercase text-muted-foreground">Ordem palete</div>
-          <div className="mt-1 break-words font-mono text-sm">{load.pallet_order || "—"}</div>
-        </div>
-        <div>
-          <div className="text-xs font-semibold uppercase text-muted-foreground">Notas fiscais</div>
-          <div className="mt-1 break-words font-mono text-sm">{load.invoice_numbers || "—"}</div>
-        </div>
-      </section>
-
-      <section className="rounded-md border bg-background/60 p-3">
-        <h3 className="text-xs font-semibold uppercase text-muted-foreground">Observação</h3>
-        <p className="mt-1 whitespace-pre-line break-words text-sm">{load.observation || "Sem observação."}</p>
-      </section>
     </>
   );
 }
@@ -866,12 +750,14 @@ function PillInput({
   onSave,
   copyable = false,
   copiarAmbas,
+  editable = true,
 }: {
   label: string;
   value: string | null;
   onSave: (v: string | null) => Promise<void>;
   copyable?: boolean;
   copiarAmbas?: () => void;
+  editable?: boolean;
 }) {
   const items = splitList(value);
   const [draft, setDraft] = useState("");
@@ -927,42 +813,48 @@ function PillInput({
               </button>
             )}
             {it}
-            <button
-              type="button"
-              aria-label={`Remover ${it}`}
-              onClick={() => void commit(items.filter((x) => x !== it))}
-            >
-              <X className="h-3 w-3" />
-            </button>
+            {editable && (
+              <button
+                type="button"
+                aria-label={`Remover ${it}`}
+                onClick={() => void commit(items.filter((x) => x !== it))}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
           </span>
         ))}
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
+        {editable ? (
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                add();
+              }
+            }}
+            onPaste={(e) => {
               e.preventDefault();
-              add();
-            }
-          }}
-          onPaste={(e) => {
-            e.preventDefault();
-            const t = e.clipboardData.getData("text");
-            const extra = splitList(t);
-            if (extra.length) {
-              void commit([...items, ...extra.filter((x) => !items.includes(x))]);
-            }
-          }}
-          onBlur={add}
-          className="min-w-16 flex-1 bg-transparent px-1 text-sm outline-none"
-          aria-label={label}
-        />
+              const t = e.clipboardData.getData("text");
+              const extra = splitList(t);
+              if (extra.length) {
+                void commit([...items, ...extra.filter((x) => !items.includes(x))]);
+              }
+            }}
+            onBlur={add}
+            className="min-w-16 flex-1 bg-transparent px-1 text-sm outline-none"
+            aria-label={label}
+          />
+        ) : (
+          !items.length && <span className="px-1 text-sm text-muted-foreground">—</span>
+        )}
       </div>
     </div>
   );
 }
 
-function OrdersSection({ load }: { load: CargoLoad }) {
+function OrdersSection({ load, editable = true }: { load: CargoLoad; editable?: boolean }) {
   const update = useUpdateLoad();
 
   const save =
@@ -979,6 +871,7 @@ function OrdersSection({ load }: { load: CargoLoad }) {
         value={load.product_order}
         onSave={save("product_order", "Ordem produto")}
         copyable
+        editable={editable}
         copiarAmbas={() => {
           const texto = [load.product_order, load.pallet_order]
             .map((v) => (v ?? "").trim())
@@ -992,8 +885,14 @@ function OrdersSection({ load }: { load: CargoLoad }) {
         value={load.pallet_order}
         onSave={save("pallet_order", "Ordem palete")}
         copyable
+        editable={editable}
       />
-      <PillInput label="Notas fiscais" value={load.invoice_numbers} onSave={save("invoice_numbers", "Notas")} />
+      <PillInput
+        label="Notas fiscais"
+        value={load.invoice_numbers}
+        onSave={save("invoice_numbers", "Notas")}
+        editable={editable}
+      />
     </section>
   );
 }
@@ -1009,7 +908,15 @@ const CHOICES: { key: Choice; label: string; tone: string }[] = [
 
 const currentChoice = (l: CargoLoad) => l.status as Choice;
 
-function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }) {
+function StatusSection({
+  load,
+  onDone,
+  editable = true,
+}: {
+  load: CargoLoad;
+  onDone: () => void;
+  editable?: boolean;
+}) {
   const update = useUpdateLoad();
   const current = currentChoice(load);
   const [errorMode, setErrorMode] = useState(false);
@@ -1077,7 +984,9 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
           <button
             key={c.key}
             type="button"
+            disabled={!editable}
             onClick={() => {
+              if (!editable) return;
               if (isLockedFinal(c.key)) {
                 toast.error("Carga finalizada não pode ter retorno de estágio");
                 return;
@@ -1107,7 +1016,10 @@ function StatusSection({ load, onDone }: { load: CargoLoad; onDone: () => void }
             <button
               key={l}
               type="button"
-              onClick={() => void setExit(v)}
+              disabled={!editable}
+              onClick={() => {
+                if (editable) void setExit(v);
+              }}
               className={cn(
                 "rounded-md px-3 py-1.5 font-semibold",
                 v ? "bg-tone-fin-com text-tone-fin-com-foreground" : "bg-tone-fin-sem",

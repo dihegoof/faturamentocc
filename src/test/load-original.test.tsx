@@ -42,14 +42,18 @@ const load: CargoLoad = {
   observation: "Conferir troca",
 };
 
+const renderModal = (profile: "remessa" | "faturamento") => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <LoadModal load={load} onClose={() => {}} profile={profile} />
+    </QueryClientProvider>,
+  );
+};
+
 describe("verso da carga após troca de DT", () => {
   it("abre os dados antigos somente leitura e retorna aos dados atuais", () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoadModal load={load} onClose={() => {}} profile="remessa" />
-      </QueryClientProvider>,
-    );
+    renderModal("remessa");
 
     fireEvent.click(
       screen.getByRole("button", { name: "Ver dados anteriores à troca do transporte" }),
@@ -68,5 +72,38 @@ describe("verso da carga após troca de DT", () => {
     expect(
       screen.getByRole("button", { name: "Ver dados anteriores à troca do transporte" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("verso da carga no Faturamento", () => {
+  it("mostra os mesmos campos do card normal, sem permitir edição", () => {
+    renderModal("faturamento");
+
+    // nos dados atuais dá para corrigir o transporte
+    expect(screen.getByRole("button", { name: "Carta de correção - DT" })).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Ver dados anteriores à troca do transporte" })[0]!,
+    );
+
+    // os mesmos campos do card normal continuam aparecendo
+    expect(screen.getByText("Produtos")).toBeInTheDocument();
+    expect(screen.getByText("Pallets")).toBeInTheDocument();
+    expect(screen.getByText("Transportadora")).toBeInTheDocument();
+    expect(screen.getByText("Ordem produto")).toBeInTheDocument();
+
+    // nada disso é editável no verso
+    expect(screen.queryByRole("button", { name: "Carta de correção - DT" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Carta de correção - Placa" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remover ORD-1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Faturada" })).toBeDisabled();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Voltar aos dados atuais" })[0]!);
+
+    expect(screen.getByRole("button", { name: "Carta de correção - DT" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Faturada" })).not.toBeDisabled();
   });
 });
