@@ -155,9 +155,13 @@ function extrairProdutosRevisao(
     const quantidade = Number(linha.qtd_devolvida ?? 0);
     if (!descricao && !(quantidade > 0)) return;
 
-    const item = acharItemPorDescricao(descricao, catalogo);
+    const skuLido = String(linha.sku_nfd ?? "").trim();
+    const itemLido = catalogo.find(
+      (item) => item.code === skuLido || item.sap_code === skuLido,
+    );
+    const item = itemLido ?? acharItemPorDescricao(descricao, catalogo);
     produtos.push({
-      sku: item?.code ?? "",
+      sku: item?.code ?? skuLido,
       quantidade: quantidade > 0 ? String(quantidade) : "",
     });
   });

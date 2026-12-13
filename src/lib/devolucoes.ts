@@ -38,18 +38,24 @@ export function parseNFDText(text: string, clients: Client[], catalog: CatalogRo
     );
   });
 
-  // 3. Produtos (ajuste regex para pegar descrição seguida de qtd)
-  const productMatches = [...text.matchAll(/(.+)\s+(\d+(?:,\d+)?)\s*(CX|UN|KG|LT)/gi)];
+  // Cada produto ocupa uma linha da NFD. Primeiro tenta o código impresso; depois, a descrição.
+  const productMatches = text
+    .split(/\r?\n/)
+    .flatMap((line) => [...line.matchAll(/(.+)\s+(\d+(?:,\d+)?)\s*(CX|UN|KG|LT)\b/gi)]);
 
   const products = productMatches.map(m => {
     const descNfd = (m[1] ?? "").trim();
     const qtd = parseFloat((m[2] ?? "0").replace(",", "."));
     const descNorm = normalize(descNfd);
+    const codigosNaLinha = new Set(descNfd.match(/\b\d{4,}\b/g) ?? []);
 
-    // Busca por similaridade: tenta encontrar SKU do catálogo que contenha parte da descrição
-    const catalogMatch = catalog.find(c =>
-      descNorm.includes(normalize(c.description).substring(0, 8)) ||
-      descNorm.includes(normalize(c.short_name ?? "").substring(0, 8))
+    const catalogMatch = catalog.find((c) =>
+      [c.code, c.sap_code].some((code) => code && codigosNaLinha.has(String(code))),
+    ) ?? catalog.find((c) =>
+      [c.description, c.short_name]
+        .map((value) => normalize(value ?? ""))
+        .filter((value) => value.length >= 4)
+        .some((value) => descNorm.includes(value.substring(0, 8))),
     );
 
     return {

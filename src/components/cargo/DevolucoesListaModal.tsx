@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { ExcluirDevolucaoButton } from "@/components/cargo/ExcluirDevolucaoButton";
 
 type DevolucaoLinha = {
   id?: string;
@@ -406,6 +407,10 @@ export function DevolucoesListaModal({
                         {devolucao.observacao || "Sem observação."}
                       </p>
                     )}
+                  </div>
+
+                  <div className="flex justify-end border-t pt-3">
+                    <ExcluirDevolucaoButton numeroNfd={devolucao.numeroNfd} />
                   </div>
                 </article>
               );

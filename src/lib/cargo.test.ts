@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPlateLine, parseCargoText, palletsFor, buildCteEmail, cteRecipients, checkBoxes, splitList, joinList, cardTone, cleanDestination, matchesSearch , findCatalog, sapClipboard, plateClipboard, fmtNum, formatElapsed, cteTimer } from "./cargo";
+import { formatPlateLine, parseCargoText, palletsFor, buildCteEmail, buildImportEmail, cteRecipients, checkBoxes, splitList, joinList, cardTone, cleanDestination, matchesSearch , findCatalog, sapClipboard, plateClipboard, fmtNum, formatElapsed, cteTimer, mailtoHref } from "./cargo";
 
 describe("cargo rules", () => {
   it("formats plate line as GHE1B55 ED - 9939 | Transportadora", () => {
@@ -96,6 +96,55 @@ describe("cargo rules", () => {
       dt: "106932162",
       pallets: 28,
     });
+  });
+
+  it("mantém os SKUs da mesma carga juntos e separa cargas por uma linha em branco no e-mail", () => {
+    const email = buildImportEmail([
+      {
+        load_date: "2026-12-11",
+        load_number: "9",
+        origin: "B0AC",
+        destination_code: "BFBP",
+        destination: "Francisco Beltrão",
+        carrier: "Ritmo",
+        plate: "MJJ3I80",
+        dt: "107034166",
+        pallets: 3,
+        warnings: [],
+        products: [
+          { code: "92520", description: "CRYSTAL 1,5L COM GÁS 06UN", boxes: 560, pallets: 4 },
+          { code: "92521", description: "CRYSTAL 1,5L SEM GÁS 06UN", boxes: 672, pallets: 6 },
+        ],
+      },
+      {
+        load_date: "2026-12-11",
+        load_number: "13",
+        origin: "B0AC",
+        destination_code: "BFEC",
+        destination: "Pelotas",
+        carrier: "Ritmo",
+        plate: "OBH3I84",
+        dt: "107034170",
+        pallets: 26,
+        warnings: [],
+        products: [
+          { code: "92520", description: "CRYSTAL 1,5L COM GÁS 06UN", boxes: 3640, pallets: 26 },
+        ],
+      },
+    ]);
+
+    expect(email.body).toBe([
+      "Segue dados para faturamento:",
+      "",
+      "11/12/2026 | 9 | B0AC | BFBP | Francisco Beltrão | 92520 | CRYSTAL 1,5L COM GÁS 06UN | 560 | 4 | Ritmo | MJJ3I80 | 107034166",
+      "11/12/2026 | 9 | B0AC | BFBP | Francisco Beltrão | 92521 | CRYSTAL 1,5L SEM GÁS 06UN | 672 | 6 | Ritmo | MJJ3I80 | 107034166",
+      "",
+      "11/12/2026 | 13 | B0AC | BFEC | Pelotas | 92520 | CRYSTAL 1,5L COM GÁS 06UN | 3.640 | 26 | Ritmo | OBH3I84 | 107034170",
+    ].join("\n"));
+
+    const href = mailtoHref(["faturamento@example.com"], [], email.subject, email.body);
+    const query = href.slice(href.indexOf("?") + 1);
+    expect(new URLSearchParams(query).get("body")).toBe(email.body.replace(/\n/g, "\r\n"));
   });
 
   it("calculates MB pallets from typed boxes", () => {

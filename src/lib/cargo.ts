@@ -816,6 +816,9 @@ export function buildImportEmail(loads: ParsedLoad[]) {
     const [y, m, d] = (iso || "").split("-");
     return d && m && y ? `${d}/${m}/${y}` : iso || "—";
   };
+  // O Outlook recebe texto puro: nenhum campo pode introduzir uma quebra de linha extra.
+  const cell = (value: string | null | undefined) =>
+    (value ?? "").replace(/\s+/g, " ").trim() || "—";
 
   const linhas: string[] = ["Segue dados para faturamento:", ""];
 
@@ -826,17 +829,17 @@ export function buildImportEmail(loads: ParsedLoad[]) {
       linhas.push(
         [
           brDate(l.load_date),
-          l.load_number || "—",
-          l.origin || "—",
-          l.destination_code || "—",
-          l.destination || "—",
-          p.sap_code || p.code || "—",
-          p.description || "—",
+          cell(l.load_number),
+          cell(l.origin),
+          cell(l.destination_code),
+          cell(l.destination),
+          cell(p.sap_code || p.code),
+          cell(p.description),
           fmtNum(p.boxes),
           fmtNum(p.pallets ?? 0),
-          l.carrier || "—",
+          cell(l.carrier),
           normalizePlate(l.plate || "") || "—",
-          l.dt || "—",
+          cell(l.dt),
         ].join(" | "),
       );
     });

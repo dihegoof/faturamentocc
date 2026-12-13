@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, Copy, History, Mail, MessageSquare, Pencil, Trash2, X } from "lucide-react";
+import { Check, Copy, Eye, History, Mail, MessageSquare, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -116,9 +116,17 @@ export function LoadModal({
   const [delOpen, setDelOpen] = useState(false);
   const [carrierOpen, setCarrierOpen] = useState(false);
   const [obsOpen, setObsOpen] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
   const isOpen = !!load;
+  const originalLoad: CargoLoad | null =
+    load && load.dt_original && load.dt_original !== load.dt
+      ? { ...load, dt: load.dt_original, plate: load.plate_original ?? load.plate }
+      : null;
+  const showingOriginal = showOriginal && !!originalLoad;
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setShowOriginal(false), [load?.id]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -202,13 +210,30 @@ export function LoadModal({
             if (outrosAbertos) e.preventDefault();
           }}
           onFocusOutside={(e) => e.preventDefault()}
-          className="max-h-[92vh] max-w-3xl overflow-y-auto"
+          className={cn(
+            "max-h-[92vh] max-w-3xl overflow-y-auto transition-colors",
+            showingOriginal && "border-destructive/30 bg-tone-corte/45",
+          )}
         >
           {load && (
-            <>
+            <div key={showingOriginal ? "original" : "atual"} className="load-modal-turn space-y-4">
+              {showingOriginal && originalLoad ? (
+                <OriginalLoadView
+                  load={originalLoad}
+                  currentLoad={load}
+                  products={data?.products ?? []}
+                  catalog={catalog}
+                  profile={profile}
+                  customerCode={client?.customer_code}
+                  clientName={client?.name}
+                  isLoading={isLoading}
+                  onBack={() => setShowOriginal(false)}
+                />
+              ) : (
+              <>
               <DialogHeader>
                 <DialogTitle className="rounded-md bg-secondary px-3 py-2.5 font-mono text-base font-semibold text-secondary-foreground">
-                  <TitleLine load={load} profile={profile} />
+                  <TitleLine load={load} profile={profile} onShowOriginal={() => setShowOriginal(true)} />
                 </DialogTitle>
               </DialogHeader>
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -260,6 +285,7 @@ export function LoadModal({
                     field="dt"
                     editable={fat}
                     {...(onDtChanged ? { onChanged: onDtChanged } : {})}
+                    onShowOriginal={() => setShowOriginal(true)}
                   />
                 </Field>
                 <Field label="Cód. cliente">
@@ -378,7 +404,9 @@ export function LoadModal({
                   </div>
                 )
               )}
-            </>
+              </>
+              )}
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -505,7 +533,163 @@ export function LoadModal({
   );
 }
 
-function TitleLine({ load, profile }: { load: CargoLoad; profile: Profile }) {
+function OriginalLoadView({
+  load,
+  currentLoad,
+  products,
+  catalog,
+  profile,
+  customerCode,
+  clientName,
+  isLoading,
+  onBack,
+}: {
+  load: CargoLoad;
+  currentLoad: CargoLoad;
+  products: Awaited<ReturnType<typeof fetchLoadDetail>>["products"];
+  catalog: CatalogItem[];
+  profile: Profile;
+  customerCode: string | null | undefined;
+  clientName: string | undefined;
+  isLoading: boolean;
+  onBack: () => void;
+}) {
+  const fat = profile === "faturamento";
+  const totalBoxes = products.reduce((sum, product) => sum + Number(product.boxes ?? 0), 0);
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="rounded-md bg-destructive/10 px-3 py-2.5 font-display text-xl text-destructive">
+          Correção Carga {load.load_number}
+        </DialogTitle>
+      </DialogHeader>
+
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-semibold">Dados anteriores à troca do transporte</span>
+        <span className="text-muted-foreground">Transporte atual: {currentLoad.dt || "—"}</span>
+        <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={onBack}>
+          <Undo2 className="h-4 w-4" /> Voltar aos dados atuais
+        </Button>
+      </div>
+
+      <p className="rounded-md border border-destructive/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground">
+        Esta é uma consulta somente leitura. Para alterar a carga, volte aos dados atuais.
+      </p>
+
+      <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+        <Field label="Placa">
+          <CopyValue value={load.plate} copyText={plateClipboard(load.plate)} label="Placa antiga" />
+        </Field>
+        <Field label="Transporte antigo">
+          <span className="flex items-center gap-1">
+            <CopyValue value={load.dt} label="Transporte antigo" className="font-mono" />
+            <button
+              type="button"
+              title="Voltar aos dados atuais"
+              aria-label="Voltar aos dados atuais"
+              onClick={onBack}
+              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        </Field>
+        <Field label="Cód. cliente">
+          <CopyValue value={customerCode} label="Código do cliente" />
+        </Field>
+        <Field label="Pallets">
+          <CopyValue value={fmtNum(load.pallets)} label="Pallets" />
+        </Field>
+        <Field label="Transportadora">{load.carrier || "—"}</Field>
+        <Field label="Origem">{load.origin || "—"}</Field>
+        <Field label="Notas">
+          <CopyValue value={load.invoice_numbers} label="Notas fiscais" />
+        </Field>
+        {clientName && <Field label="Cliente">{clientName}</Field>}
+      </dl>
+
+      <section>
+        <h3 className="mb-2 font-display text-lg font-bold">Produtos</h3>
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">Carregando…</p>
+        ) : products.length ? (
+          <div className="overflow-x-auto rounded-md border bg-background/60">
+            <table className="w-full text-sm">
+              <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="p-2">{fat ? "Cód. SAP" : "ID prod."}</th>
+                  <th className="p-2">Descrição</th>
+                  <th className="p-2 text-right">Caixas</th>
+                  <th className="p-2 text-right">Paletes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((product) => {
+                  const item = findCatalog(catalog, product.code);
+                  const sap = (fat && item?.sap_code) || product.code || "";
+                  const boxes = Number(product.boxes ?? 0);
+                  const pallets = item ? palletsFor(boxes, Number(item.boxes_per_pallet)) : 0;
+                  return (
+                    <tr key={product.id} className="border-t">
+                      <td className="p-2 font-mono">
+                        <CopyValue
+                          value={sap}
+                          copyText={fat ? sapClipboard(sap, boxes) : undefined}
+                          label="Código do produto"
+                        />
+                      </td>
+                      <td className="p-2">{(fat && item?.short_name) || product.description || "—"}</td>
+                      <td className="p-2 text-right font-mono">{fmtNum(boxes)}</td>
+                      <td className="p-2 text-right font-mono">{pallets ? fmtNum(pallets) : "—"}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="border-t bg-muted/50 font-semibold">
+                  <td className="p-2" colSpan={2}>Total</td>
+                  <td className="p-2 text-right font-mono">{fmtNum(totalBoxes)}</td>
+                  <td className="p-2 text-right font-mono">{fmtNum(load.pallets)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Sem produtos cadastrados.</p>
+        )}
+      </section>
+
+      <section className="grid gap-3 rounded-md border bg-background/60 p-3 sm:grid-cols-3">
+        <div>
+          <div className="text-xs font-semibold uppercase text-muted-foreground">Ordem produto</div>
+          <div className="mt-1 break-words font-mono text-sm">{load.product_order || "—"}</div>
+        </div>
+        <div>
+          <div className="text-xs font-semibold uppercase text-muted-foreground">Ordem palete</div>
+          <div className="mt-1 break-words font-mono text-sm">{load.pallet_order || "—"}</div>
+        </div>
+        <div>
+          <div className="text-xs font-semibold uppercase text-muted-foreground">Notas fiscais</div>
+          <div className="mt-1 break-words font-mono text-sm">{load.invoice_numbers || "—"}</div>
+        </div>
+      </section>
+
+      <section className="rounded-md border bg-background/60 p-3">
+        <h3 className="text-xs font-semibold uppercase text-muted-foreground">Observação</h3>
+        <p className="mt-1 whitespace-pre-line break-words text-sm">{load.observation || "Sem observação."}</p>
+      </section>
+    </>
+  );
+}
+
+function TitleLine({
+  load,
+  profile,
+  onShowOriginal,
+}: {
+  load: CargoLoad;
+  profile: Profile;
+  onShowOriginal: () => void;
+}) {
   const plate = normalizePlate(load.plate ?? "") || "—";
   const oldPlate = load.plate_original && load.plate_original !== load.plate ? load.plate_original : null;
   const oldDt = load.dt_original && load.dt_original !== load.dt ? load.dt_original : null;
@@ -517,7 +701,20 @@ function TitleLine({ load, profile }: { load: CargoLoad; profile: Profile }) {
       {profile === "faturamento" && (
         <>
           {" ED - "}
-          {oldDt && <s className="mr-1 opacity-50">{dtSuffix(oldDt)}</s>}
+          {oldDt && (
+            <span className="mr-1 inline-flex items-center gap-0.5">
+              <s className="opacity-50">{dtSuffix(oldDt)}</s>
+              <button
+                type="button"
+                title="Ver dados anteriores à troca do transporte"
+                aria-label="Ver dados anteriores à troca do transporte"
+                onClick={onShowOriginal}
+                className="rounded p-0.5 opacity-70 hover:bg-muted hover:opacity-100"
+              >
+                <Eye className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          )}
           {dtSuffix(load.dt)}
         </>
       )}
@@ -541,10 +738,12 @@ function Correctable({
   field,
   editable,
   onChanged,
+  onShowOriginal,
 }: {
   load: CargoLoad;
   field: "plate" | "dt";
   editable: boolean;
+  onShowOriginal?: () => void;
   onChanged?: (info: {
     oldDt: string;
     newDt: string;
@@ -623,7 +822,20 @@ function Correctable({
   return (
     <span className="flex flex-wrap items-center gap-1">
       {original && original !== load[field] && (
-        <s className="font-mono text-xs text-muted-foreground">{original}</s>
+        <span className="inline-flex items-center gap-0.5">
+          <s className="font-mono text-xs text-muted-foreground">{original}</s>
+          {field === "dt" && onShowOriginal && (
+            <button
+              type="button"
+              title="Ver dados anteriores à troca do transporte"
+              aria-label="Ver dados anteriores à troca do transporte"
+              onClick={onShowOriginal}
+              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Eye className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </span>
       )}
       <CopyValue
         value={load[field]}
