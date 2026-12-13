@@ -4,7 +4,7 @@ import type { CargoLoad } from "@/lib/cargo";
 import { diffAgendaProducts } from "@/lib/cargo";
 
 export interface RemessaMatch {
-  matched: { load: CargoLoad; diff: string[]; palletAlert: string | null };
+  matched: { load: CargoLoad; diff: string[]; palletAlert: string | null }[];
   outside: CargoLoad[];
 }
 

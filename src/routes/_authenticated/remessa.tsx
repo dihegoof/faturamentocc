@@ -295,7 +295,6 @@ function Remessa() {
         open={devolucoesOpen}
         onOpenChange={setDevolucoesOpen}
         onAddDevolucao={() => setDevOpen(true)}
-        perfil="remessa"
       />
       <DevolucoesModal open={devOpen} onOpenChange={setDevOpen} />
     </div>

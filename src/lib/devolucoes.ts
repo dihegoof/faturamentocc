@@ -42,8 +42,8 @@ export function parseNFDText(text: string, clients: Client[], catalog: CatalogRo
   const productMatches = [...text.matchAll(/(.+)\s+(\d+(?:,\d+)?)\s*(CX|UN|KG|LT)/gi)];
 
   const products = productMatches.map(m => {
-    const descNfd = m[1].trim();
-    const qtd = parseFloat(m[2].replace(",", "."));
+    const descNfd = (m[1] ?? "").trim();
+    const qtd = parseFloat((m[2] ?? "0").replace(",", "."));
     const descNorm = normalize(descNfd);
 
     // Busca por similaridade: tenta encontrar SKU do catálogo que contenha parte da descrição

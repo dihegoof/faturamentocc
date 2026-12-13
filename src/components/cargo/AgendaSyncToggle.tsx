@@ -9,7 +9,7 @@ import { fetchSettings, setSetting } from "@/lib/cargo-api";
  * Desligado, o app volta a funcionar como antes desta alteração: a Remessa
  * importa e cria a carga normalmente. Nada é apagado ao desligar.
  */
-export function AgendaSyncToggle({ me }: { me?: string }) {
+export function AgendaSyncToggle({ me }: { me?: string | undefined }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
 

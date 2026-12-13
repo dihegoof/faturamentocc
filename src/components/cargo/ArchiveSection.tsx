@@ -49,8 +49,8 @@ export function ArchiveSection() {
       toast.info("Tempo de histórico menor que o esperado");
       return;
     }
-    const first = pending[0]!.first_date;
-    const last = pending[pending.length - 1]!.last_date;
+    const first = pending[0]!.first_date ?? "";
+    const last = pending[pending.length - 1]!.last_date ?? "";
     archive.mutate({ start: first, end: last });
   };
 

@@ -2,7 +2,7 @@ import { BookOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LoadTile } from "@/components/cargo/LoadTile";
 import { cn } from "@/lib/utils";
-import { sortByReadiness, type CargoLoad } from "@/lib/cargo";
+import { sortByReadiness, todayISO, type CargoLoad } from "@/lib/cargo";
 
 export function AwaitingButton({
   loads,
@@ -43,7 +43,7 @@ export function AwaitingDialog({
   loads: CargoLoad[];
   now: number;
 }) {
-  const ordenadas = sortByReadiness(loads);
+  const ordenadas = sortByReadiness(loads, todayISO());
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

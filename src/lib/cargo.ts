@@ -8,7 +8,50 @@ export const STATUSES: { key: CargoStatus; label: string; tone: string }[] = [
   { key: "finalizada", label: "Finalizada", tone: "status-finalizada" },
 ];
 
-export const statusLabel = (s: string) => STATUSES.find((x) => x.key === s)?.label ?? s;
+export const statusLabel = (s: string) =>
+  s === "erro_virada" ? "Pendência" : (STATUSES.find((x) => x.key === s)?.label ?? s);
+
+/** Pendência da virada só pode ir para finalizada; os demais seguem livres entre os status. */
+export function allowedNextStatuses(current: string): string[] {
+  if (current === "erro_virada") return ["finalizada"];
+  return STATUSES.map((s) => s.key).filter((k) => k !== current);
+}
+
+/** CT-e só para carga em "impressa" e no dia em que foi importada. */
+export function canRequestCte(
+  l: { status: string; created_at: string },
+  today: string,
+): { ok: boolean; reason?: string } {
+  if (l.status !== "impressa") return { ok: false, reason: "Só cargas em Impressa ag. CT-e." };
+  if (localDay(l.created_at) !== today) return { ok: false, reason: "Só no dia da importação." };
+  return { ok: true };
+}
+
+/** Maior quantidade de pallets já levada pela placa. */
+export function summarizePallets(rows: { pallets: number | string | null }[]) {
+  const vals = rows.map((r) => Number(r.pallets ?? 0)).filter((n) => Number.isFinite(n));
+  return { max: vals.length ? Math.max(...vals) : 0 };
+}
+
+/** Diferenças de produtos/caixas entre a agenda e a carga importada. */
+export function diffAgendaProducts(
+  agenda: { code: string; boxes: number }[],
+  imported: { code: string; boxes: number }[],
+): string[] {
+  const sum = (xs: { code: string; boxes: number }[]) => {
+    const m = new Map<string, number>();
+    xs.forEach((x) => m.set(x.code.trim(), (m.get(x.code.trim()) ?? 0) + Number(x.boxes || 0)));
+    return m;
+  };
+  const a = sum(agenda), b = sum(imported), out: string[] = [];
+  new Set([...a.keys(), ...b.keys()]).forEach((code) => {
+    const x = a.get(code), y = b.get(code);
+    if (x === undefined) out.push(`${code} não estava na agenda (${y} cx)`);
+    else if (y === undefined) out.push(`${code} faltou (agenda ${x} cx)`);
+    else if (x !== y) out.push(`${code}: agenda ${x} cx, importado ${y} cx`);
+  });
+  return out;
+}
 
 export const CORTE_REASONS = ["Corte", "Aguardando valor no sistema", "Carga com erro"];
 
@@ -70,6 +113,9 @@ export interface CargoLoad {
   plate_original?: string | null;
   dt_original?: string | null;
   observation?: string | null;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
+  delete_reason?: string | null;
   cargo_products?: { code: string | null; description: string | null; boxes: number | null }[];
 }
 

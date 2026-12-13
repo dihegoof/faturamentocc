@@ -41,6 +41,7 @@ export function LoadTile({
   /** false enquanto a Remessa não importou a carga: nenhum tempo é mostrado. */
   showTime?: boolean;
   className?: string;
+  paletesAcima?: number | null;
 }) {
   const fat = profile === "faturamento";
   const { data: catalog = [] } = useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog, enabled: fat });

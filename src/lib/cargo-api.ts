@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import type { CargoLoad, CargoStatus, ParsedAgenda, ParsedLoad, Profile } from "./cargo";
 
 export async function fetchLoadsByDate(date: string): Promise<CargoLoad[]> {
@@ -522,8 +522,8 @@ export type PlatePalletRow = {
 export async function softDeleteLoad(id: string, deletedBy?: string, reason?: string) {
   const { error } = await supabase.rpc("soft_delete_load", {
     p_load_id: id,
-    p_deleted_by: deletedBy ?? null,
-    p_reason: reason ?? null,
+    ...(deletedBy != null ? { p_deleted_by: deletedBy } : {}),
+    ...(reason != null ? { p_reason: reason } : {}),
   });
   if (error) throw error;
 }
@@ -612,7 +612,7 @@ export const fetchErroVirada = fetchPendenciasVirada;
 
 /** Roda a virada manualmente (o job diário faz o mesmo). */
 export async function runVirada(date?: string) {
-  const { data, error } = await supabase.rpc("virada_do_dia", { p_date: date ?? null });
+  const { data, error } = await supabase.rpc("virada_do_dia", { ...(date != null ? { p_date: date } : {}) });
   if (error) throw error;
   return data as number;
 }
@@ -673,7 +673,7 @@ export async function agendaSyncOn(): Promise<boolean> {
 
 export async function setSetting(key: string, value: string, by?: string) {
   const { error } = await supabase.rpc("set_setting", {
-    p_key: key, p_value: value, p_by: by ?? null,
+    p_key: key, p_value: value, ...(by != null ? { p_by: by } : {}),
   });
   if (error) throw error;
 }
@@ -699,7 +699,7 @@ export async function importAgenda(
   loads: ParsedAgenda[],
   opts: {
     fileName?: string;
-    uploadedBy?: string;
+    uploadedBy?: string | undefined;
     loadDate?: string;
     /** Avisa o avanço da importação (quantas já foram gravadas). */
     onProgress?: (done: number, total: number) => void;
@@ -796,7 +796,7 @@ export async function confirmFromRemessa(
   dt: string, plate: string, carrier: string, profile: Profile = "remessa", details?: string,
 ) {
   const { data, error } = await supabase.rpc("confirm_load_from_remessa", {
-    p_dt: dt, p_plate: plate, p_carrier: carrier, p_profile: profile, p_details: details ?? null,
+    p_dt: dt, p_plate: plate, p_carrier: carrier, p_profile: profile, ...(details != null ? { p_details: details } : {}),
   });
   if (error) throw error;
   return data as string;
@@ -849,9 +849,9 @@ export async function registerLiquidationExport(p: {
     p_load_ids: p.loadIds,
     p_exported_by: p.exportedBy,
     p_mode: p.mode,
-    p_criteria: p.criteria,
+    p_criteria: p.criteria as Json,
     p_criteria_label: p.criteriaLabel,
-    p_file_name: p.fileName ?? null,
+    ...(p.fileName != null ? { p_file_name: p.fileName } : {}),
   });
   if (error) throw error;
   return data as string;

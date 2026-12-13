@@ -12,7 +12,7 @@ import { readAgendaSheet } from "@/lib/xlsx-read";
  * Upload da agenda do Faturamento. A carga entra como "Aguardando Remessa":
  * fica bloqueada para todos até a Remessa confirmar placa e transportadora.
  */
-export function AgendaSection({ uploadedBy }: { uploadedBy?: string }) {
+export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined }) {
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
