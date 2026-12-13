@@ -174,7 +174,15 @@ export async function updateLoad(
   ).catch(() => undefined);
 }
 
-export async function importLoads(loads: ParsedLoad[], source: string, profile: Profile = "remessa") {
+export async function importLoads(
+  loads: ParsedLoad[],
+  source: string,
+  profile: Profile = "remessa",
+  opts: {
+    /** Avisa o avanço da importação (quantas cargas já foram processadas). */
+    onProgress?: (done: number, total: number) => void;
+  } = {},
+) {
   let inserted = 0;
   let linked = 0;
   const skipped: string[] = [];
@@ -278,6 +286,14 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
     return erros;
   };
 
+  const totalCargas = loads.length;
+  let processadas = 0;
+  const avançar = () => {
+    processadas++;
+    opts.onProgress?.(processadas, totalCargas);
+  };
+  opts.onProgress?.(0, totalCargas);
+
   for (const l of loads) {
     const produtosRemessa = consolidarProdutos(l.products);
     const errosCodigo = conferirCodigos(l.load_number, produtosRemessa);
@@ -287,6 +303,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
         `Carga ${l.load_number} NÃO foi importada: corrija o código na Remessa e importe de novo.`,
       );
       bloqueadas.push(l.load_number);
+      avançar();
       continue;
     }
 
@@ -397,6 +414,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
             `Carga ${l.load_number} não foi vinculada à agenda: ${(e as Error).message ?? String(e)}. Nada foi alterado nela.`,
           );
         }
+        avançar();
         continue;
       }
     }
@@ -413,6 +431,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
     );
     if (mesmoTransporte) {
       skipped.push(l.load_number);
+      avançar();
       continue;
     }
 
@@ -428,6 +447,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
           `Carga ${l.load_number}: o banco bloqueou a inclusão como nova carga. Verifique a restrição de unicidade de cargo_loads, pois pode estar impedindo duas cargas com a mesma data e número, mesmo com Transportes diferentes.`,
         );
         bloqueadas.push(l.load_number);
+        avançar();
         continue;
       }
       throw error;
@@ -444,6 +464,7 @@ export async function importLoads(loads: ParsedLoad[], source: string, profile: 
     await logEvent(data.id, "Carga importada", profile,
       `Origem: ${source}${l.warnings.length ? ` | Avisos: ${l.warnings.join("; ")}` : ""}`, undefined, "pendente");
     inserted++;
+    avançar();
   }
 
   return { inserted, linked, skipped, bloqueadas, warnings };

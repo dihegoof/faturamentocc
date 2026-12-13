@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { buildImportEmail, checkBoxes, fmtNum, parseCargoText, formatPlateLine, mailtoHref, type ParsedLoad } from "@/lib/cargo";
 import { fetchCatalog, importLoads } from "@/lib/cargo-api";
+import { ImportProgress } from "@/components/cargo/ImportProgress";
 import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api"
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -30,6 +31,8 @@ export function ImportTextDialog({
   const [review, setReview] = useState<Linha[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  /** Progresso da importação: {feito, total}. */
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const { data: groups = [] } = useQuery({ queryKey: ["email-groups"], queryFn: fetchEmailGroups });
   const { data: members = [] } = useQuery({ queryKey: ["email-group-members"], queryFn: fetchEmailMembers });
 
@@ -71,7 +74,9 @@ export function ImportTextDialog({
     setSaving(true);
     try {
       const pendentes = review.filter((l) => !l.duplicate);
-      const result = await importLoads(pendentes, "texto");
+      const result = await importLoads(pendentes, "texto", "remessa", {
+        onProgress: (done, total) => setProgress({ done, total }),
+      });
       const { inserted, linked, skipped, warnings } = result;
       toast.success(
         `${inserted} importada(s) ` +
@@ -114,6 +119,7 @@ export function ImportTextDialog({
       toast.error((e as Error).message);
     } finally {
       setSaving(false);
+      setProgress(null);
     }
   };
 
@@ -125,7 +131,9 @@ export function ImportTextDialog({
             Importar cargas
           </DialogTitle>
         </DialogHeader>
-        {!review ? (
+        {progress ? (
+          <ImportProgress done={progress.done} total={progress.total} />
+        ) : !review ? (
           <>
             <p className="text-sm text-muted-foreground">Insira as linhas de cargas para importação</p>
             <Textarea

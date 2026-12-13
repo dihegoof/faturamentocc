@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { importAgenda } from "@/lib/cargo-api";
 import { parseAgenda, type ParsedAgenda } from "@/lib/cargo";
 import { readAgendaSheet } from "@/lib/xlsx-read";
+import { ImportProgress } from "@/components/cargo/ImportProgress";
 
 export function AgendaImportDialog({
   open,
@@ -84,26 +85,7 @@ export function AgendaImportDialog({
         </DialogHeader>
 
         {progress ? (
-          <div className="space-y-3 py-6">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-semibold">Importando cargas…</span>
-              <span className="text-muted-foreground">
-                {progress.done} / {progress.total} -{" "}
-                {Math.round((progress.done / Math.max(1, progress.total)) * 100)}%
-              </span>
-            </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-neutral-200">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-200"
-                style={{
-                  width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%`,
-                }}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Não feche esta janela, aguarde o fim do processo.
-            </p>
-          </div>
+          <ImportProgress done={progress.done} total={progress.total} />
         ) : !loads ? (
           <>
             <p className="text-sm text-muted-foreground">
