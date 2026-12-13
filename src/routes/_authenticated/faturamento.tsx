@@ -457,21 +457,34 @@ function Faturamento() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visiblePendings.map((l) => (
-                <LoadTile
-                  key={l.id}
-                  load={l}
-                  profile="faturamento"
-                  now={now}
-                  lockedBy={locks[l.id]}
-                  colored
-                  showTime={false}
-                  paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
-                  onOpen={() => {
-                    if (locks[l.id]) return;
-                    setPendingOpen(false);
-                    openLoad(l);
-                  }}
-                />
+                <div key={l.id} className="flex items-start gap-1.5">
+                  <LoadTile
+                    load={l}
+                    profile="faturamento"
+                    now={now}
+                    lockedBy={locks[l.id]}
+                    colored
+                    showTime={false}
+                    paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
+                    onOpen={() => {
+                      if (locks[l.id]) return;
+                      setPendingOpen(false);
+                      openLoad(l);
+                    }}
+                    className="min-w-0 flex-1"
+                  />
+                  {l.status === "finalizada" && l.has_exit === false && (
+                    <button
+                      type="button"
+                      onClick={() => registerExit(l)}
+                      title="Registrar saída da unidade"
+                      aria-label={`Registrar saída de ${l.plate ?? l.load_number}`}
+                      className="mt-1 shrink-0 rounded-full bg-tone-fin-com p-2 text-tone-fin-com-foreground shadow transition hover:scale-110"
+                    >
+                      <Truck className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           )}
