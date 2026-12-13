@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { parseNFDText } from "./devolucoes";
-import type { CatalogRow } from "./cargo-api";
+import type { CatalogRow, Client } from "./cargo-api";
 import { agruparDevolucoes as agruparDevolucoesLista } from "@/components/cargo/DevolucoesListaModal";
 
 const catalog = [
   {
     id: "item-generico",
-    code: "99999",
-    sap_code: null,
+    code: "00000",
+    sap_code: "92877",
     description: "CRYSTAL COPO 310ML SG 48UN CP 50CX PRD",
     short_name: "50 CXS COPO",
     boxes_per_pallet: 1,
@@ -42,6 +42,30 @@ const catalog = [
   },
 ] as unknown as CatalogRow[];
 
+const clients = [
+  {
+    id: "mcdonalds-jacarei",
+    name: "MCDONALD'S - Jacareí - SP",
+    cnpj: "49.319.411/0015-39",
+  },
+  {
+    id: "destinatario",
+    name: "FOUNTAIN AGUA MINERAL LTDA",
+    cnpj: "10.622.118/0001-05",
+  },
+] as Client[];
+
+const textoNfdReal = [
+  "NATUREZA DA OPERAÇÃO PROTOCOLO DE AUTORIZAÇÃO DE USO",
+  "DEVOLUCAO COMPRAS P/ COMERC",
+  "49.319.411/0015-39",
+  "10.622.118/0001-05",
+  "Nº 000.826.856",
+  "SÉRIE: 11",
+  "DEVOLUCAO REF SUA NF 118255 MOTIVO A V ARIA",
+  "0,00AGUA CRYSTAL COPO MB 48X310ML 0,00 457,65000 2.542,50 CX 150,0000000 16,9500005202 0,00",
+].join("\n");
+
 describe("lista de devoluções", () => {
   it("não mostra uma devolução excluída, inclusive para o admin que pode ler o histórico", () => {
     const cards = agruparDevolucoesLista([
@@ -54,19 +78,14 @@ describe("lista de devoluções", () => {
 });
 
 describe("leitura da NFD", () => {
-  it("lê a NFD 826856-11 com CX antes da quantidade e identifica o copo 310ML como 92536", () => {
-    const texto = [
-      "49.319.411/0015-39",
-      "DEVOLUCAO COMPRAS P/ COMERC",
-      "Nº 000.826.856",
-      "DEVOLUCAO REF SUA NF 118255 MOTIVO A V ARIA",
-      "0,00AGUA CRYSTAL COPO MB 48X310ML 0,00 457,65000 2.542,50 CX 150,0000000 16,9500005202 0,00",
-    ].join("\n");
-
-    const resultado = parseNFDText(texto, [], catalog);
+  it("lê a NFD anexada e encontra cliente, NF referenciada e SKU pelos dados cadastrados", () => {
+    const resultado = parseNFDText(textoNfdReal, clients, catalog);
 
     expect(resultado.nf_number).toBe("000826856");
+    expect(resultado.nf_serie).toBe("11");
     expect(resultado.nf_referenciada).toBe("118255");
+    expect(resultado.client_id).toBe("mcdonalds-jacarei");
+    expect(resultado.destino).toBe("MCDONALD'S - Jacareí - SP");
     expect(resultado.products).toHaveLength(1);
     expect(resultado.products[0]).toMatchObject({
       sku_nfd: "92536",
@@ -75,23 +94,42 @@ describe("leitura da NFD", () => {
     });
   });
 
-  it("usa o SKU impresso e não escolhe outro item quando o nome curto está vazio", () => {
+  it("prioriza o nome do produto quando o código impresso pertence a outro item", () => {
     const texto = [
-      "49.319.411/0015-39",
+      "NATUREZA DA OPERAÇÃO",
       "DEVOLUCAO COMPRAS P/ COMERC",
+      "49.319.411/0015-39",
       "Nº 000.000.123",
       "REF SUA NF 456789",
-      "92520 CRYSTAL 1,5L COM GÁS 06UN 2 CX",
-      "CRYSTAL 05L C/2 CP 1 UN",
+      "92520 AGUA CRYSTAL COPO MB 48X310ML 2 CX",
     ].join("\n");
 
-    const resultado = parseNFDText(texto, [], catalog);
+    const resultado = parseNFDText(texto, clients, catalog);
 
-    expect(resultado.products.map((produto) => produto.sku_nfd)).toEqual(["92520", "92581"]);
-    expect(resultado.products.map((produto) => produto.produto_id)).toEqual([
-      "item-92520",
-      "item-92581",
-    ]);
-    expect(resultado.products.map((produto) => produto.qtd_devolvida)).toEqual([2, 1]);
+    expect(resultado.products[0]?.sku_nfd).toBe("92536");
+    expect(resultado.products[0]?.produto_id).toBe("item-92536");
+    expect(resultado.products[0]?.qtd_devolvida).toBe(2);
+  });
+
+  it("aceita a abreviação Dev. no campo Natureza da Operação", () => {
+    const texto = textoNfdReal.replace("DEVOLUCAO COMPRAS P/ COMERC", "DEV. COMPRAS P/ COMERC");
+
+    expect(() => parseNFDText(texto, clients, catalog)).not.toThrow();
+  });
+
+  it("rejeita uma nota cuja Natureza da Operação não é Devolução ou Dev.", () => {
+    const texto = textoNfdReal.replace("DEVOLUCAO COMPRAS P/ COMERC", "VENDA DE MERCADORIA");
+
+    expect(() => parseNFDText(texto, clients, catalog)).toThrow(
+      "Natureza da Operação deve ser Devolução ou Dev.",
+    );
+  });
+
+  it("rejeita uma devolução sem NF de referência nas informações complementares", () => {
+    const texto = textoNfdReal.replace("DEVOLUCAO REF SUA NF 118255 MOTIVO A V ARIA", "SEM REFERENCIA");
+
+    expect(() => parseNFDText(texto, clients, catalog)).toThrow(
+      "NF de referência não encontrada nas informações complementares",
+    );
   });
 });

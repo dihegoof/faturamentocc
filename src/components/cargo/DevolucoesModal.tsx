@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchCatalog, fetchClients } from "@/lib/cargo-api";
 import { supabase } from "@/integrations/supabase/client";
-import { NFD_FIXED, parseNFDText } from "@/lib/devolucoes";
+import { matchCatalogProduct, parseNFDText } from "@/lib/devolucoes";
 import { extractPdfText } from "@/lib/pdf-text";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +27,7 @@ type ProdutoRevisao = {
 type RevisaoNfd = {
   arquivo: string;
   numeroNfd: string;
+  serieNfd: string;
   numeroNfReferenciada: string;
   clienteId: string;
   destino: string;
@@ -55,95 +56,6 @@ type ProdutoCatalogoNfd = {
   sap_code?: string | null;
 };
 
-const normalizarProdutoNfd = (valor: string) =>
-  valor
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, " ")
-    .trim();
-
-// Separa número de letra ("500ML" vira "500 ML"), para bater "500 ml" com "500ml".
-const tokensProduto = (valor: string): string[] =>
-  normalizarProdutoNfd(valor)
-    .replace(/([A-Z])(\d)/g, "$1 $2")
-    .replace(/(\d)([A-Z])/g, "$1 $2")
-    .split(" ")
-    .filter(Boolean);
-
-// Palavras genéricas da NFD (unidades, cabeçalhos, dados fiscais) que não identificam produto.
-const PALAVRAS_GENERICAS = new Set([
-  "CX",
-  "UN",
-  "KG",
-  "LT",
-  "L",
-  "ML",
-  "DE",
-  "DO",
-  "DA",
-  "COM",
-  "SEM",
-  "PARA",
-  "PRODUTO",
-  "PRODUTOS",
-  "SERVICO",
-  "DESCRICAO",
-  "DADOS",
-  "DATA",
-  "EMITENTE",
-  "RFG",
-  "COMERCIO",
-  "TRANSPORTES",
-  "SERVICOS",
-  "LTDA",
-  "DEVOLUCAO",
-  "COMPRAS",
-  "COMERC",
-  "NATUREZA",
-  "OPERACAO",
-  "CNPJ",
-]);
-
-const palavraValida = (palavra: string) =>
-  !PALAVRAS_GENERICAS.has(palavra) && (palavra.length >= 2 || /\d/.test(palavra));
-
-/** Quanto a descrição da NFD combina com um item do catálogo. Número pesa mais; palavra do catálogo ausente na NFD desconta. */
-function pontuarItem(item: ProdutoCatalogoNfd, palavrasNfd: Set<string>): number {
-  const termos = new Set(
-    tokensProduto(`${item.description} ${item.short_name ?? ""}`).filter(palavraValida),
-  );
-
-  let pontos = 0;
-  termos.forEach((termo) => {
-    if (palavrasNfd.has(termo)) {
-      pontos += /\d/.test(termo) ? 5 : 2;
-    } else {
-      pontos -= 1;
-    }
-  });
-  return pontos;
-}
-
-/** Só devolve o item quando há um vencedor claro. Empate ou pontuação baixa deixa o SKU para a pessoa escolher. */
-function acharItemPorDescricao(
-  descricao: string,
-  catalogo: ProdutoCatalogoNfd[],
-): ProdutoCatalogoNfd | undefined {
-  const palavrasNfd = new Set(tokensProduto(descricao).filter(palavraValida));
-  if (palavrasNfd.size === 0) return undefined;
-
-  const ranking = catalogo
-    .map((item) => ({ item, pontos: pontuarItem(item, palavrasNfd) }))
-    .sort((a, b) => b.pontos - a.pontos);
-
-  const melhor = ranking[0];
-  const segundo = ranking[1];
-  if (!melhor || melhor.pontos < 3) return undefined;
-  if (segundo && segundo.pontos === melhor.pontos) return undefined;
-  return melhor.item;
-}
-
 function extrairProdutosRevisao(
   catalogo: ProdutoCatalogoNfd[],
   produtosParser: ProdutoParserNfd[],
@@ -159,7 +71,7 @@ function extrairProdutosRevisao(
     const itemLido = catalogo.find(
       (item) => item.code === skuLido || item.sap_code === skuLido,
     );
-    const item = itemLido ?? acharItemPorDescricao(descricao, catalogo);
+    const item = itemLido ?? matchCatalogProduct(descricao, catalogo);
     produtos.push({
       sku: item?.code ?? skuLido,
       quantidade: quantidade > 0 ? String(quantidade) : "",
@@ -242,6 +154,7 @@ export function DevolucoesModal({
       setRevisao({
         arquivo: arquivo.name,
         numeroNfd: numeroFinal,
+        serieNfd: dados.nf_serie || serie,
         numeroNfReferenciada: dados.nf_referenciada || "",
         clienteId: dados.client_id || "",
         destino: cliente?.name || dados.destino,
@@ -271,7 +184,9 @@ export function DevolucoesModal({
       status: "aguardando_validacao",
       data_chegou: revisao.dataChegou,
       numero_nfd: revisao.numeroNfd,
-      numero_nf_referenciada: revisao.numeroNfReferenciada || null,
+      serie_nfd: revisao.serieNfd,
+      numero_nf_referenciada: revisao.numeroNfReferenciada,
+      client_id: revisao.clienteId,
       destino: revisao.destino,
       sku: produto.sku,
       qtd_devolvida: Number(produto.quantidade),
@@ -328,10 +243,15 @@ export function DevolucoesModal({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-10 hover:bg-muted"
+                disabled={carregandoClientes || carregandoCatalogo}
+                className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-10 hover:bg-muted disabled:cursor-wait disabled:opacity-60"
               >
                 <Upload className="h-8 w-8 text-muted-foreground" />
-                <span className="font-semibold">Selecionar PDF da NFD</span>
+                <span className="font-semibold">
+                  {carregandoClientes || carregandoCatalogo
+                    ? "Carregando clientes e produtos…"
+                    : "Selecionar PDF da NFD"}
+                </span>
                 <input
                   ref={fileRef}
                   type="file"

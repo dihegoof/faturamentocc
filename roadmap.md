@@ -7,3 +7,5 @@
 - [x] E-mail de importação em texto puro, SKUs da mesma carga juntos e linha em branco entre cargas.
 - [x] Excluir devolução na lista usada pelo app e aproveitar o SKU identificado pelo parser da NFD.
 - [x] Olho ao lado do DT antigo abre verso animado, vermelho claro e somente leitura da carga.
+- [x] NFD: vincular cliente pelo CNPJ emitente, aceitar natureza Devolução/Dev. e relacionar produtos pela descrição.
+- [x] Troca de DT: alternar antigo/atual no mesmo campo, mantendo o olho e o restante do card.

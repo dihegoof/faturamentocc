@@ -66,12 +66,35 @@ describe("verso da carga após troca de DT", () => {
     expect(screen.getByText(/consulta somente leitura/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Voltar aos dados atuais" })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Ver dados atuais da carga" })[0]!);
 
     expect(screen.queryByText("Correção Carga 33")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Ver dados anteriores à troca do transporte" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("troca entre DT antigo e atual", () => {
+  it("troca os valores de posição e mantém o olho para alternar nos dois sentidos", () => {
+    renderModal("faturamento");
+
+    const transporteAtual = screen.getByText("Transporte").parentElement;
+    expect(transporteAtual?.textContent).toMatch(/107034190.*107038489/);
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Ver dados anteriores à troca do transporte" })[0]!,
+    );
+
+    const transporteAntigo = screen.getByText("Transporte").parentElement;
+    expect(transporteAntigo?.textContent).toMatch(/107038489.*107034190/);
+    expect(screen.getAllByRole("button", { name: "Ver dados atuais da carga" })).toHaveLength(2);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Ver dados atuais da carga" })[0]!);
+
+    expect(screen.getByText("Transporte").parentElement?.textContent).toMatch(
+      /107034190.*107038489/,
+    );
   });
 });
 

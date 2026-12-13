@@ -123,8 +123,9 @@ export function LoadModal({
           ...loadProp,
           dt: loadProp.dt_original,
           plate: loadProp.plate_original ?? loadProp.plate,
-          dt_original: null,
-          plate_original: null,
+          // No verso, os dois valores trocam de posição e o olho continua no mesmo campo.
+          dt_original: loadProp.dt,
+          plate_original: loadProp.plate_original ? loadProp.plate : null,
         }
       : null;
   const showingOriginal = showOriginal && !!originalLoad;
@@ -257,7 +258,12 @@ export function LoadModal({
               <>
               <DialogHeader>
                 <DialogTitle className="rounded-md bg-secondary px-3 py-2.5 font-mono text-base font-semibold text-secondary-foreground">
-                  <TitleLine load={load} profile={profile} onShowOriginal={() => setShowOriginal(true)} />
+                  <TitleLine
+                    load={load}
+                    profile={profile}
+                    showingOriginal={showingOriginal}
+                    onToggleOriginal={() => setShowOriginal((atual) => !atual)}
+                  />
                 </DialogTitle>
               </DialogHeader>
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -313,7 +319,8 @@ export function LoadModal({
                     field="dt"
                     editable={fat && canEdit}
                     {...(onDtChanged ? { onChanged: onDtChanged } : {})}
-                    onShowOriginal={() => setShowOriginal(true)}
+                    showingOriginal={showingOriginal}
+                    onToggleOriginal={() => setShowOriginal((atual) => !atual)}
                   />
                 </Field>
                 <Field label="Cód. cliente">
@@ -568,13 +575,18 @@ export function LoadModal({
 function TitleLine({
   load,
   profile,
-  onShowOriginal,
+  showingOriginal,
+  onToggleOriginal,
 }: {
   load: CargoLoad;
   profile: Profile;
-  onShowOriginal: () => void;
+  showingOriginal: boolean;
+  onToggleOriginal: () => void;
 }) {
   const plate = normalizePlate(load.plate ?? "") || "—";
+  const eyeLabel = showingOriginal
+    ? "Ver dados atuais da carga"
+    : "Ver dados anteriores à troca do transporte";
   const oldPlate = load.plate_original && load.plate_original !== load.plate ? load.plate_original : null;
   const oldDt = load.dt_original && load.dt_original !== load.dt ? load.dt_original : null;
 
@@ -590,9 +602,9 @@ function TitleLine({
               <s className="opacity-50">{dtSuffix(oldDt)}</s>
               <button
                 type="button"
-                title="Ver dados anteriores à troca do transporte"
-                aria-label="Ver dados anteriores à troca do transporte"
-                onClick={onShowOriginal}
+                title={eyeLabel}
+                aria-label={eyeLabel}
+                onClick={onToggleOriginal}
                 className="rounded p-0.5 opacity-70 hover:bg-muted hover:opacity-100"
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -622,12 +634,14 @@ function Correctable({
   field,
   editable,
   onChanged,
-  onShowOriginal,
+  showingOriginal = false,
+  onToggleOriginal,
 }: {
   load: CargoLoad;
   field: "plate" | "dt";
   editable: boolean;
-  onShowOriginal?: () => void;
+  showingOriginal?: boolean;
+  onToggleOriginal?: () => void;
   onChanged?: (info: {
     oldDt: string;
     newDt: string;
@@ -708,12 +722,12 @@ function Correctable({
       {original && original !== load[field] && (
         <span className="inline-flex items-center gap-0.5">
           <s className="font-mono text-xs text-muted-foreground">{original}</s>
-          {field === "dt" && onShowOriginal && (
+          {field === "dt" && onToggleOriginal && (
             <button
               type="button"
-              title="Ver dados anteriores à troca do transporte"
-              aria-label="Ver dados anteriores à troca do transporte"
-              onClick={onShowOriginal}
+              title={showingOriginal ? "Ver dados atuais da carga" : "Ver dados anteriores à troca do transporte"}
+              aria-label={showingOriginal ? "Ver dados atuais da carga" : "Ver dados anteriores à troca do transporte"}
+              onClick={onToggleOriginal}
               className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <Eye className="h-3.5 w-3.5" />
