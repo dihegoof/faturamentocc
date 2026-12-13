@@ -25,6 +25,7 @@ type DevolucaoLinha = {
   motivo_devolucao?: string | null;
   obs?: string | null;
   created_at?: string | null;
+  deleted_at?: string | null;
 };
 
 type DbError = { message: string } | null;
@@ -86,10 +87,10 @@ function formatarQuantidade(valor: number | string | null | undefined): string {
     : String(valor);
 }
 
-function agruparDevolucoes(linhas: DevolucaoLinha[]): DevolucaoCard[] {
+export function agruparDevolucoes(linhas: DevolucaoLinha[]): DevolucaoCard[] {
   const grupos = new Map<string, DevolucaoCard>();
 
-  linhas.forEach((linha, indice) => {
+  linhas.filter((linha) => !linha.deleted_at).forEach((linha, indice) => {
     const numeroNfd = String(linha.numero_nfd ?? "").trim();
     const chave = numeroNfd || String(linha.id ?? `sem-nfd-${indice}`);
 

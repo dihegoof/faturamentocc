@@ -30,7 +30,18 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
       const usuarioId = sessao.user?.id;
       if (!usuarioId) throw new Error("Sessão expirada. Entre novamente.");
 
-      const { data, error } = await supabase
+      const { data: existentes, error: erroBusca } = await supabase
+        .from("devolucoes")
+        .select("id")
+        .eq("numero_nfd", numeroNfd)
+        .is("deleted_at", null);
+
+      if (erroBusca) throw new Error(erroBusca.message);
+      if (!existentes.length) {
+        throw new Error("Nenhuma devolução ativa foi encontrada. Atualize a lista e tente novamente.");
+      }
+
+      const { error } = await supabase
         .from("devolucoes")
         .update({
           deleted_at: new Date().toISOString(),
@@ -38,13 +49,9 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
           delete_reason: motivo.trim(),
         })
         .eq("numero_nfd", numeroNfd)
-        .is("deleted_at", null)
-        .select("id");
+        .is("deleted_at", null);
 
       if (error) throw new Error(error.message);
-      if (!data.length) {
-        throw new Error("Nenhuma devolução foi excluída. Atualize a lista e tente novamente.");
-      }
 
       await queryClient.invalidateQueries({ queryKey: ["devolucoes"] });
       toast.success(`Devolução ${numeroNfd} excluída.`);

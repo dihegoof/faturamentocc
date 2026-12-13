@@ -212,7 +212,7 @@ export function LoadModal({
           onFocusOutside={(e) => e.preventDefault()}
           className={cn(
             "max-h-[92vh] max-w-3xl overflow-y-auto transition-colors",
-            showingOriginal && "border-destructive/30 bg-tone-corte/45",
+            showingOriginal && "border-destructive/30 bg-tone-corte",
           )}
         >
           {load && (

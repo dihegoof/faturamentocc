@@ -237,16 +237,13 @@ export function DevolucoesModal({
       const serie = texto.match(/S[ÉE]RIE\s*[:.]?\s*(\d+)/i)?.[1] ?? "";
       const numeroFinal = serie ? `${nfNum}-${serie}` : nfNum;
 
-      const cnpjNota = texto.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/)?.[0] ?? "";
-      const cliente = clientes.find(
-        (c) => c.cnpj === cnpjNota || c.cnpj === cnpjNota.replace(/\D/g, ""),
-      );
+      const cliente = clientes.find((c) => c.id === dados.client_id);
 
       setRevisao({
         arquivo: arquivo.name,
         numeroNfd: numeroFinal,
         numeroNfReferenciada: dados.nf_referenciada || "",
-        clienteId: cliente?.id || "",
+        clienteId: dados.client_id || "",
         destino: cliente?.name || dados.destino,
         dataChegou: dataHoje(),
         motivo: texto.match(/MOTIVO\s+(.+)/i)?.[1] || "",
