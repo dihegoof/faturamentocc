@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { normalizeInvoiceNumbers } from "./cargo";
 import type { CargoLoad, CargoStatus, ParsedAgenda, ParsedLoad, Profile } from "./cargo";
 
 export async function fetchLoadsByDate(date: string): Promise<CargoLoad[]> {
@@ -143,6 +144,7 @@ export type LoadPatch = Partial<Omit<CargoLoad, "cargo_products">>;
 /** Patch actually written: a status change also restarts the timers. */
 export function buildLoadPatch(load: CargoLoad, patch: LoadPatch): LoadPatch {
   const full: LoadPatch = { ...patch };
+  if (patch.invoice_numbers !== undefined) full.invoice_numbers = normalizeInvoiceNumbers(patch.invoice_numbers);
   if (patch.status && patch.status !== load.status) {
     const now = new Date().toISOString();
     full.status_changed_at = now;

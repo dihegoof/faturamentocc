@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   cleanDestination,
+  excedePaletesHistorico,
   cteTimer,
   dtSuffix,
   findCatalog,
@@ -17,7 +18,7 @@ import {
   type CargoLoad,
   type Profile,
 } from "@/lib/cargo";
-import { fetchCatalog } from "@/lib/cargo-api";
+import { fetchCatalog, fetchPlateHistory } from "@/lib/cargo-api";
 import { cn } from "@/lib/utils";
 import { WaitTimer } from "./WaitTimer";
 import { isLiquidated, toneFor } from "./tones";
@@ -31,6 +32,7 @@ export function LoadTile({
   colored = true,
   showTime = true,
   className,
+  paletesAcima,
 }: {
   load: CargoLoad;
   profile: Profile;
@@ -44,6 +46,14 @@ export function LoadTile({
   paletesAcima?: number | null;
 }) {
   const fat = profile === "faturamento";
+  const { data: plateHistory = [] } = useQuery({
+    queryKey: ["plate-history", load.plate, 50],
+    queryFn: () => fetchPlateHistory(load.plate!, 50),
+    enabled: !!load.plate && paletesAcima === undefined,
+  });
+  const exceeded = paletesAcima === undefined
+    ? excedePaletesHistorico(load.pallets, plateHistory, load)
+    : paletesAcima;
   const { data: catalog = [] } = useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog, enabled: fat });
   const dest = fat
     ? [load.destination_code, load.destination].filter(Boolean).join(" ")
@@ -92,7 +102,17 @@ export function LoadTile({
       <div className="text-lg font-bold leading-tight tracking-tight">{titulo}</div>
       <div className="mt-1 flex items-center justify-between gap-2 text-xs opacity-80">
         <span>Carga {load.load_number}</span>
-        <span className="font-semibold uppercase">{finalLabel}</span>
+        <span className="flex items-center gap-1 font-semibold uppercase">
+          {exceeded != null && (
+            <span
+              role="img"
+              aria-label={`Atenção: excede o histórico de ${fmtNum(exceeded)} paletes da placa`}
+              title={`Maior volume anterior desta placa: ${fmtNum(exceeded)} paletes`}
+              className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-tone-corte text-destructive text-xs font-bold"
+            >!</span>
+          )}
+          {finalLabel}
+        </span>
       </div>
       {(fat || !aguardando) && <div className="mt-1 truncate text-xs opacity-80">{dest || "—"}</div>}
 

@@ -519,6 +519,12 @@ export const splitList = (v: string | null | undefined) =>
 
 export const joinList = (xs: string[]) => (xs.length ? [...new Set(xs)].join(", ") : null);
 
+/** Nossa série é 2 somente quando a NF não traz uma série explícita. */
+export function normalizeInvoiceNumbers(value: string | null | undefined): string | null {
+  return joinList(splitList(value).map((nf) => /^\d+$/.test(nf) ? `${nf}-2` : nf));
+}
+
+
 export interface CatalogProduct {
   code: string;
   description: string;
@@ -1015,7 +1021,8 @@ export function excedePaletesHistorico(
   atual: { load_date: string; load_number: string },
 ): number | null {
   const outras = historico.filter(
-    (h) => !(h.load_date === atual.load_date && h.load_number === atual.load_number),
+    (h) => h.load_date <= atual.load_date &&
+      !(h.load_date === atual.load_date && h.load_number === atual.load_number),
   );
   if (!outras.length) return null;
   const max = Math.max(...outras.map((h) => Number(h.pallets ?? 0)));

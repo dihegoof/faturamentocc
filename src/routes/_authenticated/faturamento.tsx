@@ -56,6 +56,7 @@ import {
   todayISO,
   sortByStatusOrder,
   excedePaletesHistorico,
+  normalizeInvoiceNumbers,
   type CargoLoad,
 } from "@/lib/cargo";
 
@@ -119,7 +120,7 @@ function Faturamento() {
     fetchHistoricoPaletesPorPlaca(placasKey.split("|"))
       .then(setHistorico)
       .catch(() => undefined);
-  }, [placasKey]);
+  }, [placasKey, range]);
 
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "pendente",
@@ -588,7 +589,7 @@ function DtSwapDialog({
     carrier: swap.carrier,
     cteAuto,
     motivo,
-    nfs,
+    nfs: normalizeInvoiceNumbers(nfs) ?? "",
     mencaoTransportadora,
     mencaoTorre,
     mencaoAbastecimento,
@@ -674,7 +675,7 @@ function DtSwapDialog({
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Notas fiscais</Label>
-              <Input value={nfs} onChange={(e) => setNfs(e.target.value)} className="h-9" />
+              <Input value={nfs} onChange={(e) => setNfs(e.target.value)} onBlur={() => setNfs(normalizeInvoiceNumbers(nfs) ?? "")} className="h-9" />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Motivo</Label>

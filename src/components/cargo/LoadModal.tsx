@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, Copy, Eye, History, Mail, MessageSquare, Pencil, Trash2, Undo2, X } from "lucide-react";
+import { Check, Copy, Eye, History, Mail, MessageSquare, Pencil, Trash2, Container, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ import {
   sapClipboard,
   splitList,
   normalizePlate,
+  normalizeInvoiceNumbers,
   statusLabel,
   type CargoLoad,
   type Profile,
@@ -29,6 +30,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CopyValue } from "./CopyValue";
 import { CteDialog } from "./CteDialog";
+import { PlateHistory } from "./PlateHistory";
 import { fetchEmailGroups } from "@/lib/email-groups-api";
 
 type CatalogItem = Awaited<ReturnType<typeof fetchCatalog>>[number];
@@ -117,6 +119,7 @@ export function LoadModal({
   const [carrierOpen, setCarrierOpen] = useState(false);
   const [obsOpen, setObsOpen] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [plateHistoryOpen, setPlateHistoryOpen] = useState(false);
   const originalLoad: CargoLoad | null =
     loadProp && loadProp.dt_original && loadProp.dt_original !== loadProp.dt
       ? {
@@ -201,7 +204,12 @@ export function LoadModal({
 
   return (
     <>
-      {}
+      <Dialog open={plateHistoryOpen && !!load} onOpenChange={setPlateHistoryOpen}>
+        <DialogContent className="max-h-[75vh] max-w-sm overflow-y-auto">
+          <DialogHeader><DialogTitle>Histórico de paletes</DialogTitle></DialogHeader>
+          {load?.plate && <PlateHistory plate={load.plate} limit={50} />}
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!load} onOpenChange={(o) => !o && onClose()} modal={false}>
         {load && (
           <div
@@ -227,34 +235,6 @@ export function LoadModal({
         >
           {load && (
             <div key={showingOriginal ? "original" : "atual"} className="load-modal-turn space-y-4">
-              {showingOriginal && originalLoad && (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-semibold text-destructive">
-                      Correção Carga {load.load_number}
-                    </span>
-                    <span className="text-muted-foreground">
-                      Dados anteriores à troca do transporte
-                    </span>
-                    <span className="text-muted-foreground">
-                      Transporte atual: {loadProp?.dt || "—"}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="ml-auto"
-                      onClick={() => setShowOriginal(false)}
-                    >
-                      <Undo2 className="h-4 w-4" /> Voltar aos dados atuais
-                    </Button>
-                  </div>
-                  <p className="rounded-md border border-destructive/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground">
-                    Esta é uma consulta somente leitura. Para alterar a carga, volte aos dados
-                    atuais.
-                  </p>
-                </div>
-              )}
               <>
               <DialogHeader>
                 <DialogTitle className="rounded-md bg-secondary px-3 py-2.5 font-mono text-base font-semibold text-secondary-foreground">
@@ -326,7 +306,16 @@ export function LoadModal({
                 <Field label="Cód. cliente">
                   <CopyValue value={client?.customer_code} label="Código do cliente" />
                 </Field>
-                <Field label="Pallets">
+                <Field label="Pallets" headerAction={!data?.products.length ? <button
+                    type="button"
+                    aria-label="Ver histórico de paletes da placa"
+                    title="Histórico de paletes da placa"
+                    disabled={!load.plate}
+                    onClick={() => setPlateHistoryOpen(true)}
+                    className="mb-1 block rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-40"
+                  >
+                    <Container className="h-4 w-4" />
+                  </button> : null}>
                   <CopyValue value={fmtNum(load.pallets)} label="Pallets" />
                 </Field>
 
@@ -353,7 +342,7 @@ export function LoadModal({
 
                 <Field label="Origem">{load.origin || "—"}</Field>
                 <Field label="Notas">
-                  <CopyValue value={load.invoice_numbers ?? undefined} label="Notas fiscais" />
+                  <CopyValue value={normalizeInvoiceNumbers(load.invoice_numbers)} label="Notas fiscais" />
                 </Field>
                 {client && <Field label="Cliente">{client.name}</Field>}
               </dl>
@@ -370,7 +359,19 @@ export function LoadModal({
                           <th className="p-2">{fat ? "Cód. SAP" : "ID prod."}</th>
                           <th className="p-2">Descrição</th>
                           <th className="p-2 text-right">Caixas</th>
-                          <th className="p-2 text-right">Paletes</th>
+                          <th className="p-2 text-right">
+                            <button
+                              type="button"
+                              aria-label="Ver histórico de paletes da placa"
+                              title="Histórico de paletes da placa"
+                              disabled={!load.plate}
+                              onClick={() => setPlateHistoryOpen(true)}
+                              className="mb-1 ml-auto block rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-40"
+                            >
+                              <Container className="h-4 w-4" />
+                            </button>
+                            Paletes
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -620,9 +621,10 @@ function TitleLine({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, headerAction }: { label: string; children: React.ReactNode; headerAction?: React.ReactNode }) {
   return (
     <div className="rounded-md border p-2">
+      {headerAction}
       <dt className="text-xs uppercase text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 font-semibold">{children}</dd>
     </div>
@@ -765,15 +767,17 @@ function PillInput({
   copyable = false,
   copiarAmbas,
   editable = true,
+  normalize,
 }: {
   label: string;
+  normalize?: (value: string | null) => string | null;
   value: string | null;
   onSave: (v: string | null) => Promise<void>;
   copyable?: boolean;
   copiarAmbas?: () => void;
   editable?: boolean;
 }) {
-  const items = splitList(value);
+  const items = splitList(normalize ? normalize(value) : value);
   const [draft, setDraft] = useState("");
 
   const commit = async (next: string[]) => {
@@ -785,7 +789,7 @@ function PillInput({
   };
 
   const add = () => {
-    const extra = splitList(draft);
+    const extra = splitList(normalize ? normalize(draft) : draft);
     setDraft("");
     if (extra.some((x) => !items.includes(x))) void commit([...items, ...extra]);
   };
@@ -851,7 +855,7 @@ function PillInput({
             onPaste={(e) => {
               e.preventDefault();
               const t = e.clipboardData.getData("text");
-              const extra = splitList(t);
+              const extra = splitList(normalize ? normalize(t) : t);
               if (extra.length) {
                 void commit([...items, ...extra.filter((x) => !items.includes(x))]);
               }
@@ -905,6 +909,8 @@ function OrdersSection({ load, editable = true }: { load: CargoLoad; editable?: 
         label="Notas fiscais"
         value={load.invoice_numbers}
         onSave={save("invoice_numbers", "Notas")}
+        normalize={normalizeInvoiceNumbers}
+        copyable
         editable={editable}
       />
     </section>

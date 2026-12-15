@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchPlateHistory } from "@/lib/cargo-api";
-import { formatPlateLine, summarizePallets } from "@/lib/cargo";
+import { normalizePlate, fmtNum } from "@/lib/cargo";
 
 export function PlateHistory({ plate, limit = 5 }: { plate: string; limit?: number }) {
-  const { data: rows = [], isLoading } = useQuery({
+  const { data: rows = [], isLoading, isError } = useQuery({
     queryKey: ["plate-history", plate, limit],
     queryFn: () => fetchPlateHistory(plate, limit),
     enabled: !!plate,
@@ -11,37 +11,24 @@ export function PlateHistory({ plate, limit = 5 }: { plate: string; limit?: numb
 
   if (!plate) return null;
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando histórico…</p>;
+  if (isError) return <p className="text-sm text-destructive">Não foi possível carregar o histórico. Feche e tente novamente.</p>;
   if (!rows.length) return <p className="text-sm text-muted-foreground">Sem cargas anteriores para esta placa.</p>;
 
-  const { max } = summarizePallets(rows);
-
+  const ordered = [...rows].sort((a, b) => b.load_date.localeCompare(a.load_date));
   return (
-    <div className="space-y-2">
-      <p className="text-sm">
-        <strong>{rows.length}</strong> últimas cargas | capacidade até <strong>{max} plt</strong>
-      </p>
-      <table className="w-full text-sm">
-        <thead className="text-left text-muted-foreground">
-          <tr>
-            <th className="p-2">Data</th>
-            <th className="p-2">Carga</th>
-            <th className="p-2">Pallets</th>
-            <th className="p-2">Caixas</th>
-            <th className="p-2">Transportadora</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={`${r.load_date}-${r.load_number}`} className="border-t">
-              <td className="p-2">{r.load_date}</td>
-              <td className="p-2">{r.load_number}</td>
-              <td className="p-2 font-semibold">{r.pallets}</td>
-              <td className="p-2">{r.boxes_total}</td>
-              <td className="p-2">{formatPlateLine({ plate, dt: null, carrier: r.carrier })}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">Últimas {limit} cargas da placa</p>
+      {ordered.map((row) => (
+        <div key={`${row.load_date}-${row.load_number}`} className="rounded-md border bg-card p-3">
+          <p className="mb-1 text-xs text-muted-foreground">
+            {new Date(row.load_date + "T12:00:00").toLocaleDateString("pt-BR")}
+          </p>
+          <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+            <span className="font-mono">{normalizePlate(plate)}</span>
+            <span>{fmtNum(row.pallets)} paletes</span>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

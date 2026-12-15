@@ -12,6 +12,7 @@ function useCargoRealtime() {
       .channel(`loads-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "cargo_loads" }, () => {
         qc.invalidateQueries({ queryKey: ["loads"] });
+        qc.invalidateQueries({ queryKey: ["plate-history"] });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "cargo_history" }, () => {
         qc.invalidateQueries({ queryKey: ["load-detail"] });
@@ -119,6 +120,7 @@ export function useUpdateLoad() {
       .finally(() => {
         void qc.invalidateQueries({ queryKey: ["loads"] });
         void qc.invalidateQueries({ queryKey: ["load-detail", load.id] });
+        void qc.invalidateQueries({ queryKey: ["plate-history"] });
       });
   };
 }

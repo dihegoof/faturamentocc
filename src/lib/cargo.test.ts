@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPlateLine, parseCargoText, palletsFor, buildCteEmail, buildImportEmail, cteRecipients, checkBoxes, splitList, joinList, cardTone, cleanDestination, matchesSearch , findCatalog, sapClipboard, plateClipboard, fmtNum, formatElapsed, cteTimer, mailtoHref } from "./cargo";
+import { normalizeInvoiceNumbers, excedePaletesHistorico, formatPlateLine, parseCargoText, palletsFor, buildCteEmail, buildImportEmail, cteRecipients, checkBoxes, splitList, joinList, cardTone, cleanDestination, matchesSearch , findCatalog, sapClipboard, plateClipboard, fmtNum, formatElapsed, cteTimer, mailtoHref } from "./cargo";
 
 describe("cargo rules", () => {
   it("formats plate line as GHE1B55 ED - 9939 | Transportadora", () => {
@@ -224,5 +224,35 @@ describe("v3 helpers", () => {
     expect(cteTimer({ wait_started_at: w, cte_requested_at: null }).label).toBe("Atualizado há");
     expect(cteTimer({ wait_started_at: w, cte_requested_at: "2026-11-13T10:05:00.000Z" }).label).toBe("Solicitado há");
     expect(cteTimer({ wait_started_at: w, cte_requested_at: "2026-11-13T09:00:00.000Z" }).label).toBe("Atualizado há");
+  });
+});
+
+
+describe("série das notas fiscais", () => {
+  it("adiciona série 2 quando a nota não tem série", () => {
+    expect(normalizeInvoiceNumbers("118255")).toBe("118255-2");
+  });
+  it("preserva a série informada e normaliza várias notas", () => {
+    expect(normalizeInvoiceNumbers("118255-11; 118256, 118257-1")).toBe("118255-11, 118256-2, 118257-1");
+  });
+  it("preserva notas vazias", () => {
+    expect(normalizeInvoiceNumbers(null)).toBeNull();
+  });
+});
+describe("limite de paletes pelo histórico da placa", () => {
+  const atual = { load_date: "2026-12-15", load_number: "20" };
+  const history = [
+    { load_date: "2026-12-14", load_number: "10", pallets: 26 },
+    { ...atual, pallets: 30 },
+    { load_date: "2026-12-16", load_number: "30", pallets: 40 },
+  ];
+  it("alerta quando ultrapassa o maior volume anterior, sem comparar com a própria carga ou futuras", () => {
+    expect(excedePaletesHistorico(30, history, atual)).toBe(26);
+  });
+  it("não alerta quando iguala o maior volume anterior", () => {
+    expect(excedePaletesHistorico(26, history, atual)).toBeNull();
+  });
+  it("não alerta sem histórico", () => {
+    expect(excedePaletesHistorico(30, [], atual)).toBeNull();
   });
 });

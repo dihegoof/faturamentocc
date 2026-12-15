@@ -10,3 +10,7 @@
 - [x] NFD: vincular cliente pelo CNPJ emitente, aceitar natureza Devolução/Dev. e relacionar produtos pela descrição.
 - [x] Troca de DT: alternar antigo/atual no mesmo campo, mantendo o olho e o restante do card.
 - [x] Importação por texto na Remessa com barra de progresso igual à da agenda.
+
+- [x] Retirar cabeçalho extra do verso e manter alternância pelo DT.
+- [x] Restaurar alerta de paletes e abrir histórico por placa pelo baú.
+- [x] Aplicar série -2 nas NFs sem série e preservar na cópia.
