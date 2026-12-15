@@ -16,7 +16,7 @@ vi.mock("@/lib/cargo-api", async (importOriginal) => {
     ...actual,
     fetchPlateHistory: vi.fn().mockResolvedValue([]),
     fetchCatalog: vi.fn().mockResolvedValue([]),
-    fetchClientByCenter: vi.fn().mockResolvedValue(null),
+    fetchClientForLoad: vi.fn().mockResolvedValue(null),
     fetchLoadDetail: vi.fn().mockResolvedValue({ products: [], history: [] }),
   };
 });

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { fetchCatalog, fetchClientByCenter, fetchLoadDetail, softDeleteLoad } from "@/lib/cargo-api";
+import { fetchCatalog, fetchClientForLoad, fetchLoadDetail, softDeleteLoad } from "@/lib/cargo-api";
 import { useUpdateLoad } from "@/hooks/use-loads";
 import {
   CORTE_REASONS,
@@ -182,10 +182,11 @@ export function LoadModal({
     enabled: !!load,
   });
   const centerCode = load?.destination_code ?? "";
+  const destinationName = load?.destination ?? "";
   const { data: client } = useQuery({
-    queryKey: ["client-by-center", centerCode],
-    queryFn: () => fetchClientByCenter(centerCode),
-    enabled: !!centerCode,
+    queryKey: ["client-for-load", centerCode, destinationName],
+    queryFn: () => fetchClientForLoad(centerCode, destinationName),
+    enabled: !!(centerCode || destinationName),
   });
   const fat = profile === "faturamento";
   const { data: catalog = [] } = useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog, enabled: fat });

@@ -82,11 +82,25 @@ export async function fetchClients(): Promise<Client[]> {
   return data;
 }
 
-export async function fetchClientByCenter(centerCode: string): Promise<Client | null> {
+export async function fetchClientForLoad(centerCode: string, destination: string): Promise<Client | null> {
+  const center = centerCode.trim().toUpperCase();
+  if (center) {
+    const { data, error } = await supabase
+      .from("clients")
+      .select("*")
+      .eq("center_code", center)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    if (data) return data;
+  }
+
+  const name = destination.trim();
+  if (!name) return null;
   const { data, error } = await supabase
     .from("clients")
     .select("*")
-    .eq("center_code", centerCode.trim().toUpperCase())
+    .eq("name", name)
     .limit(1)
     .maybeSingle();
   if (error) throw error;

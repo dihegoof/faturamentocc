@@ -168,7 +168,7 @@ function Remessa() {
           <PackageOpen className="h-4 w-4" /> Devoluções
         </Button>
         <Button size="sm" variant="secondary" onClick={() => setMb(true)}>
-          <PackagePlus className="h-4 w-4" /> Importar MB
+          <PackagePlus className="h-4 w-4" /> Importar franquia
         </Button>
       </AppHeader>
       <main className="mx-auto max-w-[1500px] space-y-5 p-4 md:p-6">
