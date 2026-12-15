@@ -312,9 +312,9 @@ export function LoadModal({
                     title="Histórico de paletes da placa"
                     disabled={!load.plate}
                     onClick={() => setPlateHistoryOpen(true)}
-                    className="mb-1 block rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-40"
+                    className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted disabled:opacity-40"
                   >
-                    <Container className="h-4 w-4" />
+                    <Container className="h-3 w-3" />
                   </button> : null}>
                   <CopyValue value={fmtNum(load.pallets)} label="Pallets" />
                 </Field>
@@ -360,17 +360,19 @@ export function LoadModal({
                           <th className="p-2">Descrição</th>
                           <th className="p-2 text-right">Caixas</th>
                           <th className="p-2 text-right">
+                            <span className="inline-flex items-center gap-1">
+                            Paletes
                             <button
                               type="button"
                               aria-label="Ver histórico de paletes da placa"
                               title="Histórico de paletes da placa"
                               disabled={!load.plate}
                               onClick={() => setPlateHistoryOpen(true)}
-                              className="mb-1 ml-auto block rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-40"
+                              className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted disabled:opacity-40"
                             >
-                              <Container className="h-4 w-4" />
+                              <Container className="h-3 w-3" />
                             </button>
-                            Paletes
+                            </span>
                           </th>
                         </tr>
                       </thead>
@@ -624,8 +626,7 @@ function TitleLine({
 function Field({ label, children, headerAction }: { label: string; children: React.ReactNode; headerAction?: React.ReactNode }) {
   return (
     <div className="rounded-md border p-2">
-      {headerAction}
-      <dt className="text-xs uppercase text-muted-foreground">{label}</dt>
+      <dt className="flex items-center gap-1 text-xs uppercase text-muted-foreground">{label}{headerAction}</dt>
       <dd className="mt-0.5 font-semibold">{children}</dd>
     </div>
   );
