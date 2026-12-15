@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { CheckCircle2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { confirmLiquidation, fetchLiquidationPendings } from "@/lib/cargo-api";
+import type { CargoLoad } from "@/lib/cargo";
 
 export function LiquidationPending({ user }: { user: string }) {
   const qc = useQueryClient();
@@ -15,10 +16,22 @@ export function LiquidationPending({ user }: { user: string }) {
 
   const confirmar = useMutation({
     mutationFn: (id: string) => confirmLiquidation(id, user),
-    onSuccess: (n) => {
+    onSuccess: async (n, exportId) => {
+      const confirmedAt = new Date().toISOString();
+      if (n > 0) {
+        qc.setQueriesData<CargoLoad[]>({ queryKey: ["loads"] }, (current) =>
+          current?.map((load) =>
+            load.liquidation_export_id === exportId
+              ? { ...load, liquidated_at: confirmedAt, liquidated_by: user }
+              : load,
+          ),
+        );
+      }
       toast.success(`${n} carga(s) liquidada(s) com sucesso`);
-      qc.invalidateQueries({ queryKey: ["liquidation-pendings"] });
-      qc.invalidateQueries({ queryKey: ["loads"] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["liquidation-pendings"] }),
+        qc.invalidateQueries({ queryKey: ["loads"] }),
+      ]);
     },
     onError: (e: Error) => toast.error(e.message),
   });

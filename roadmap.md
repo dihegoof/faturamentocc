@@ -15,3 +15,4 @@
 - [x] Restaurar alerta de paletes e abrir histórico por placa pelo baú.
 - [x] Aplicar série -2 nas NFs sem série e preservar na cópia.
 - [x] Importação de franquia: localizar o código do cliente pela sigla do centro ou pelo nome do destino.
+- [x] Confirmar liquidação e atualizar imediatamente a cor dos cards do lote.

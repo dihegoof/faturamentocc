@@ -37,3 +37,4 @@ use the editor.
 - Normalize invoice series with the cargo helper at entry, display/copy and patch creation; never apply it to orders or return invoices. Why: default series must not overwrite an explicit series or unrelated identifiers.
 - Reuse the existing plate history API for cargo history and warnings; historical cards are read-only. Why: keep database permissions and storage rules unchanged.
 - Resolve a load's client by center code first, then by exact destination name for franchise clients without a center code. Why: display the registered customer code without adding or repurposing database columns.
+- After liquidation succeeds, update cached loads by liquidation export ID before refetching. Why: cards must show the liquidated tone immediately without depending on realtime timing.

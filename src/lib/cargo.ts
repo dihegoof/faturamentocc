@@ -110,6 +110,9 @@ export interface CargoLoad {
   created_at: string;
   linked_at?: string | null;
   has_exit?: boolean | null;
+  liquidated_at?: string | null;
+  liquidated_by?: string | null;
+  liquidation_export_id?: string | null;
   plate_original?: string | null;
   dt_original?: string | null;
   observation?: string | null;
