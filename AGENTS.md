@@ -38,3 +38,5 @@ use the editor.
 - Reuse the existing plate history API for cargo history and warnings; historical cards are read-only. Why: keep database permissions and storage rules unchanged.
 - Resolve a load's client by center code first, then by exact destination name for franchise clients without a center code. Why: display the registered customer code without adding or repurposing database columns.
 - After liquidation succeeds, update cached loads by liquidation export ID before refetching. Why: cards must show the liquidated tone immediately without depending on realtime timing.
+- Apply cargo realtime updates directly to cached loads; debounce refetches for inserts and reconnects, and do not invalidate the whole list after every optimistic update. Why: prevent request races and visible card flicker.
+- Liquidated loads open the same complete modal with every write action disabled, while history and copy actions remain available. Why: liquidation ends operations, not consultation.

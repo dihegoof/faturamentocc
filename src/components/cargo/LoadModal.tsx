@@ -134,12 +134,21 @@ export function LoadModal({
   const showingOriginal = showOriginal && !!originalLoad;
   // O card mostra os dados atuais; ao clicar no olho, mostra os anteriores sem poder editá-los.
   const load = showingOriginal && originalLoad ? originalLoad : loadProp;
-  const canEdit = !showingOriginal;
+  // Liquidação encerra a operação, mas o card completo continua disponível para consulta.
+  const canEdit = !showingOriginal && !loadProp?.liquidated_at;
   const isOpen = !!load;
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setShowOriginal(false), [load?.id]);
+
+  useEffect(() => {
+    if (canEdit) return;
+    setCteOpen(false);
+    setObsOpen(false);
+    setDelOpen(false);
+    setCarrierOpen(false);
+  }, [canEdit]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -689,7 +698,7 @@ function Correctable({
     );
   };
 
-  if (editing) {
+  if (editing && editable) {
     return (
       <span className="flex items-center gap-1">
         <Input
@@ -944,6 +953,13 @@ function StatusSection({
   const [errorMode, setErrorMode] = useState(false);
   const [other, setOther] = useState("");
   const isLockedFinal = (c: Choice) => current === "finalizada" && c !== "finalizada";
+
+  useEffect(() => {
+    if (!editable) {
+      setErrorMode(false);
+      setOther("");
+    }
+  }, [editable]);
 
   const canLeavePending = () => {
     const precisaDados = load.status === "pendente" || isOverdue(load);

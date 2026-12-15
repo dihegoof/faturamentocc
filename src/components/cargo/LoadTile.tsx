@@ -74,7 +74,7 @@ export function LoadTile({
         : "Finalizada | com saída"
       : statusLabel(load.status);
   const open = () => {
-    if (!lockedBy && !liquidated) onOpen();
+    if (!lockedBy) onOpen();
   };
   const cte = showTime && load.status === "impressa" ? cteTimer(load) : null;
 
@@ -94,7 +94,7 @@ export function LoadTile({
       className={cn(
         "relative w-full cursor-pointer rounded-lg p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
         toneFor(load, colored),
-        liquidated && "cursor-default ring-2 ring-current/30 hover:translate-y-0",
+        liquidated && "ring-2 ring-current/30",
         lockedBy && "cursor-not-allowed opacity-40 grayscale hover:translate-y-0",
         className,
       )}

@@ -16,3 +16,5 @@
 - [x] Aplicar série -2 nas NFs sem série e preservar na cópia.
 - [x] Importação de franquia: localizar o código do cliente pela sigla do centro ou pelo nome do destino.
 - [x] Confirmar liquidação e atualizar imediatamente a cor dos cards do lote.
+- [x] Aplicar atualizações em tempo real sem recarregar a lista a cada clique ou foco da janela.
+- [x] Abrir cargas liquidadas para consulta completa, mantendo todas as edições desabilitadas.
