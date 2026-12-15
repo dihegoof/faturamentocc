@@ -180,7 +180,7 @@ export function ImportMBDialog({
       }
 
       if (inserted) {
-        toast.success(`Carga MB ${form.load_number} importada com sucesso`);
+        toast.success(`Carga franquia ${form.load_number} importada com sucesso`);
         qc.invalidateQueries({ queryKey: ["loads"] });
 
         await abrirEmailImportacao(valid);
@@ -201,7 +201,7 @@ export function ImportMBDialog({
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Importar carga MB
+            Importar carga de franquia
           </DialogTitle>
         </DialogHeader>
 
@@ -368,7 +368,7 @@ export function ImportMBDialog({
 
         <DialogFooter>
           <Button onClick={save} disabled={saving}>
-            {saving ? "Gravando…" : "Gravar carga MB"}
+            {saving ? "Gravando…" : "Gravar carga franquia"}
           </Button>
         </DialogFooter>
       </DialogContent>

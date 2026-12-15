@@ -67,7 +67,7 @@ export function MbDtDialog({
 
         <p className="text-sm text-muted-foreground">
           A carga <strong>{load?.load_number}</strong>
-          {load?.plate ? ` | ${load.plate}` : ""} é franquia MB, necessário
+          {load?.plate ? ` | ${load.plate}` : ""} é franquia, necessário
           inserção de um número de transporte:
         </p>
 
@@ -84,12 +84,6 @@ export function MbDtDialog({
             className="h-9 font-mono"
           />
         </div>
-
-        <p className="flex items-start gap-2 text-xs text-muted-foreground">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          O transporte é o meio de indentificação da carga porém pode ser alterado
-        </p>
-
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="outline" onClick={onClose} disabled={busy}>Depois</Button>
             <Button onClick={salvar} disabled={busy || !dt.trim()}>

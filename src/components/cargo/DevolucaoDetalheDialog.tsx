@@ -147,7 +147,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
             placeholder={
               observacaoLiberada
                 ? "Escreva uma observação para esta devolução"
-                : "Liberada depois que a Remessa validar a descarga"
+                : "Liberada após validação da remessa"
             }
           />
           {observacaoLiberada && (

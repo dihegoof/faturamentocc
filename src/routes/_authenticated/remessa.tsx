@@ -109,7 +109,7 @@ function Remessa() {
     range.filter((l) => isAwaitingRemessa(l)),
     today,
   );
-  /** Previstas para depois de hoje: aparecem, mas bloqueadas. */
+
   const upcoming = sortByStatusOrder(
     range.filter((l) => isFutureLoad(l, today)),
   );
