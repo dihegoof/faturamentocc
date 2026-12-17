@@ -51,7 +51,7 @@ export const MESSAGES = {
   "Voltar e editar": "Voltar e editar",
 
   // Acesso e usuários
-  "(atrasada)": "(atrasada)",
+  "(atrasada)": "(fora do prazo)",
   "CARGAS | FOUNTAIN AGUA MINERAL LTDA": "CARGAS | FOUNTAIN AGUA MINERAL LTDA",
   "Cargas pendentes de finalização, por favor verificar:": "Cargas pendentes de finalização, por favor verificar:",
   "Cargas previstas seguem bloqueadas até a importação": "Cargas previstas seguem bloqueadas até a importação",
