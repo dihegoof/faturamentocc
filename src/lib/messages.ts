@@ -760,6 +760,10 @@ export const MESSAGES = {
   "Nº Carga": "Nº Carga",
   "Com saída": "Com saída",
   "Sem saída": "Sem saída",
+  "Finalizada | sem saída": "Finalizada | sem saída",
+  "Finalizada | com saída": "Finalizada | com saída",
+  "{carga} foi importada pela Remessa.": "{carga} foi importada pela Remessa.",
+  "{quantidade} cargas foram importadas pela Remessa.": "{quantidade} cargas foram importadas pela Remessa.",
 
 } as const;
 

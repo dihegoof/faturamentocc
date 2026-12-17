@@ -69,11 +69,11 @@ export function LoadTile({
       ? formatPlateLine(load, profile)
       : `${normalizePlate(load.plate ?? "") || "—"} - ${dtSuffix(load.dt)} | ${load.carrier || "—"}`;
   const finalLabel = liquidated
-    ? "Liquidada"
+    ? msg("Liquidada")
     : load.status === "finalizada"
       ? load.has_exit === false
-        ? "Finalizada | sem saída"
-        : "Finalizada | com saída"
+        ? msg("Finalizada | sem saída")
+        : msg("Finalizada | com saída")
       : statusLabel(load.status);
   const open = () => {
     if (!lockedBy) onOpen();

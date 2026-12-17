@@ -54,7 +54,8 @@ export function diffAgendaProducts(
   return out;
 }
 
-export const CORTE_REASONS = [msg("Corte"), msg("Aguardando valor no sistema"), msg("Carga com erro")];
+/** Valores operacionais estáveis; traduza apenas o rótulo na interface. */
+export const CORTE_REASONS = ["Corte", "Aguardando valor no sistema", "Carga com erro"] as const;
 
 export function cardTone(load: Pick<CargoLoad, "status" | "has_exit">): string {
   if (load.status === "finalizada") return load.has_exit === false ? "finalizada-sem" : "finalizada-com";

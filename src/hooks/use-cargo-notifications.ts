@@ -59,7 +59,7 @@ export function playCargoSound(context: AudioContext, kind: CargoNotificationKin
 }
 
 function loadLabel(load: CargoLoad | null): string {
-  return load?.plate ?? (load ? `Carga ${load.load_number}` : "Carga");
+  return load?.plate ?? (load ? msg("Carga {load_number}", { load_number: load.load_number }) : msg("Carga"));
 }
 
 export function useCargoNotifications(profile: Profile) {
@@ -134,8 +134,8 @@ export function useCargoNotifications(profile: Profile) {
       pendingImportsRef.current = { count: 0, last: null };
       if (!enabledRef.current || !pending.count) return;
       const description = pending.count === 1
-        ? `${loadLabel(pending.last)} foi importada pela Remessa.`
-        : `${pending.count} cargas foram importadas pela Remessa.`;
+        ? msg("{carga} foi importada pela Remessa.", { carga: loadLabel(pending.last) })
+        : msg("{quantidade} cargas foram importadas pela Remessa.", { quantidade: pending.count });
       toast.info(msg("Nova importação da Remessa"), { description });
       void ring("imported");
     }, 450);

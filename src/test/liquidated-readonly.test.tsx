@@ -4,9 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { LoadModal } from "@/components/cargo/LoadModal";
 import { LoadTile } from "@/components/cargo/LoadTile";
 import type { CargoLoad } from "@/lib/cargo";
+import { MESSAGES } from "@/lib/messages";
+
+const { updateLoad } = vi.hoisted(() => ({ updateLoad: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock("@/hooks/use-loads", () => ({
-  useUpdateLoad: () => vi.fn().mockResolvedValue(undefined),
+  useUpdateLoad: () => updateLoad,
 }));
 
 vi.mock("@/lib/cargo-api", async (importOriginal) => {
@@ -54,6 +57,48 @@ function withQuery(children: React.ReactNode) {
 }
 
 describe("carga liquidada somente para consulta", () => {
+  it("usa o rótulo editado sem mudar o motivo de erro gravado", () => {
+    const dictionary = MESSAGES as Record<string, string>;
+    const original = dictionary["Corte"]!;
+    dictionary["Corte"] = "Produto indisponível";
+    updateLoad.mockClear();
+    try {
+      render(withQuery(
+        <LoadModal
+          load={{ ...liquidatedLoad, liquidated_at: null, status: "faturado" }}
+          onClose={() => {}}
+          profile="faturamento"
+        />,
+      ));
+      fireEvent.click(screen.getByRole("button", { name: /^Erro$/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Produto indisponível$/ }));
+      expect(updateLoad).toHaveBeenCalledWith(
+        expect.anything(),
+        { status: "corte", corte_reason: "Corte" },
+        expect.any(String),
+        "faturamento",
+        "Corte",
+      );
+    } finally {
+      dictionary["Corte"] = original;
+    }
+  });
+
+  it("usa o mesmo texto editado nos dois indicadores de liquidação", () => {
+    const dictionary = MESSAGES as Record<string, string>;
+    const original = dictionary["Liquidada"]!;
+    dictionary["Liquidada"] = "Liquidação concluída";
+    try {
+      render(withQuery(
+        <LoadTile load={liquidatedLoad} profile="faturamento" now={Date.now()} onOpen={() => {}} paletesAcima={null} />,
+      ));
+      expect(screen.getAllByText(/Liquidação concluída/)).toHaveLength(2);
+      expect(screen.queryByText("Liquidada")).not.toBeInTheDocument();
+    } finally {
+      dictionary["Liquidada"] = original;
+    }
+  });
+
   it("abre o modal ao clicar no card liquidado", () => {
     const onOpen = vi.fn();
     render(withQuery(

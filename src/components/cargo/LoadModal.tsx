@@ -594,8 +594,8 @@ function TitleLine({
 }) {
   const plate = normalizePlate(load.plate ?? "") || "—";
   const eyeLabel = showingOriginal
-    ? "Ver dados atuais da carga"
-    : "Ver dados anteriores à troca do transporte";
+    ? msg("Ver dados atuais da carga")
+    : msg("Ver dados anteriores à troca do transporte");
   const oldPlate = load.plate_original && load.plate_original !== load.plate ? load.plate_original : null;
   const oldDt = load.dt_original && load.dt_original !== load.dt ? load.dt_original : null;
 
@@ -1078,7 +1078,7 @@ function StatusSection({
           <div className="flex flex-wrap gap-2">
             {CORTE_REASONS.map((r) => (
               <Button key={r} size="sm" variant="outline" onClick={() => apply("corte", r)}>
-                {r}
+                {msg(r)}
               </Button>
             ))}
           </div>
