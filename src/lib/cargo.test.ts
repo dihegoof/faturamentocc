@@ -26,6 +26,26 @@ import {
 } from "./cargo";
 
 describe("cargo rules", () => {
+  it("bloqueia nome de outro cliente mesmo quando os destinos compartilham palavras", () => {
+    const clients = [
+      { center_code: "A", name: "SPAL - Gravataí" },
+      { center_code: "B", name: "SPAL - Gravataí Norte" },
+    ];
+    const load = { load_number: "32", destination_code: "A", destination: "SPAL - Gravataí Norte" };
+    expect(validateLoadDestination(load, clients).error).toContain("Importação bloqueada".toLowerCase());
+    expect(validateLoadDestination({ ...load, destination_code: "B", destination: "SPAL - Gravataí" }, clients).client).toBeNull();
+    expect(validateLoadDestination({ ...load, destination: "Gravataí Norte" }, clients).client).toBeNull();
+    expect(validateLoadDestination({ ...load, destination: "OPL Gravatai" }, clients).client?.center_code).toBe("A");
+  });
+
+  it("prioriza nome exato da franquia sem centro sobre nomes semelhantes", () => {
+    const clients = [
+      { center_code: null, name: "SOROCABA REFRESCOS - FOB" },
+      { center_code: "S", name: "SOROCABA REFRESCOS - FOB NORTE" },
+    ];
+    expect(validateLoadDestination({ load_number: "40", destination_code: "", destination: "Sorocaba Refrescos - FOB" }, clients).client).toBe(clients[0]);
+  });
+
   it("bloqueia BFGF com CD BH e aponta o centro correto BFAG", () => {
     const text = "16/12/2026\t32\tB0AC\tBFGF\tCD BH\t92527\tCRYSTAL 500ML SEM GÁS 12UN\t2.016\t12\tEGSC\tTZN6D62\t107050724";
     const { loads } = parseCargoText(text);

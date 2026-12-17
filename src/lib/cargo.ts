@@ -179,8 +179,7 @@ export function destinationNamesMatch(
   const b = destinationWords(registered);
   if (!a.size || !b.size) return false;
   const aInB = [...a].every((word) => b.has(word));
-  const bInA = [...b].every((word) => a.has(word));
-  return aInB || bInA;
+  return aInB;
 }
 
 export function destinationPairMatches(a: DestinationPair, b: DestinationPair): boolean {
@@ -195,7 +194,11 @@ export function validateLoadDestination<T extends DestinationDirectoryEntry>(
   const center = normalizeCenter(load.destination_code);
   const destination = load.destination.trim();
   const centerClients = clients.filter((client) => normalizeCenter(client.center_code) === center);
-  const nameMatches = clients.filter((client) => destinationNamesMatch(destination, client.name));
+  const normalizedName = (value: string) => value.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ").trim();
+  const exactMatches = clients.filter((client) => normalizedName(client.name) === normalizedName(destination));
+  const nameMatches = exactMatches.length ? exactMatches : clients.filter((client) => destinationNamesMatch(destination, client.name));
   const suggestion = nameMatches.find((client) => normalizeCenter(client.center_code) !== center);
   const suggestionText = suggestion
     ? ` Para "${destination}", o cadastro aponta ${normalizeCenter(suggestion.center_code) || "cliente sem centro"} - ${suggestion.name}.`
@@ -216,7 +219,7 @@ export function validateLoadDestination<T extends DestinationDirectoryEntry>(
       };
     }
     const client = centerClients[0]!;
-    if (!destinationNamesMatch(destination, client.name)) {
+    if ((exactMatches.length > 0 && !exactMatches.includes(client)) || !destinationNamesMatch(destination, client.name)) {
       return {
         client: null,
         error: `Carga ${load.load_number}: o centro ${center} pertence a "${client.name}", mas a carga informou "${destination}".${suggestionText} Corrija o centro ou o destino; importação bloqueada.`,
