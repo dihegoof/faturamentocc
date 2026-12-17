@@ -4,8 +4,10 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { buildLoadPatch, fetchLoadsSince, updateLoad, type LoadPatch } from "@/lib/cargo-api";
 import { localDay, todayISO, type CargoLoad, type Profile } from "@/lib/cargo";
+import { useCargoNotifications } from "@/hooks/use-cargo-notifications";
 
 type LoadCacheEvent = "INSERT" | "UPDATE" | "DELETE";
+type NotifyLoadEvent = ReturnType<typeof useCargoNotifications>["notify"];
 
 function belongsToLoadsQuery(load: CargoLoad, key: readonly unknown[]): boolean {
   const start = key[1] === "range" && typeof key[2] === "string" ? key[2] : null;
@@ -57,7 +59,7 @@ export function applyLoadCacheEvent(
   return plateHistoryChanged;
 }
 
-function useCargoRealtime(start: string) {
+function useCargoRealtime(start: string, notify: NotifyLoadEvent) {
   const qc = useQueryClient();
   useEffect(() => {
     const timers: Record<string, ReturnType<typeof setTimeout> | undefined> = {};
@@ -73,6 +75,14 @@ function useCargoRealtime(start: string) {
       next: CargoLoad | null,
       previous: Partial<CargoLoad>,
     ) => {
+      const id = next?.id ?? previous.id;
+      const cached = id
+        ? qc.getQueriesData<CargoLoad[]>({ queryKey: ["loads"] })
+            .flatMap(([, loads]) => loads ?? [])
+            .find((load) => load.id === id)
+        : undefined;
+      // O banco nem sempre envia o registro anterior completo; o cache evita repetir aviso de erro.
+      notify(event, next, { ...cached, ...previous });
       const historyChanged = applyLoadCacheEvent(qc, event, next, previous);
       // Um INSERT ainda não traz os produtos; uma leitura agrupada completa somente a importação.
       if (event === "INSERT") scheduleInvalidation("loads", ["loads"]);
@@ -111,7 +121,7 @@ function useCargoRealtime(start: string) {
       for (const timer of Object.values(timers)) if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
     };
-  }, [qc, start]);
+  }, [qc, start, notify]);
 }
 
 export function last30(): string[] {
@@ -126,10 +136,11 @@ export function last30(): string[] {
 }
 
 /** Loads predicted in the last 30 days (or later) plus everything imported today, kept live. */
-export function useLoadsRange() {
+export function useLoadsRange(profile: Profile) {
   const days = useMemo(last30, []);
   const start = days[29] ?? todayISO();
-  useCargoRealtime(start);
+  const sound = useCargoNotifications(profile);
+  useCargoRealtime(start, sound.notify);
   const query = useQuery({
     queryKey: ["loads", "range", start],
     queryFn: () => {
@@ -138,7 +149,7 @@ export function useLoadsRange() {
       return fetchLoadsSince(start, midnight.toISOString());
     },
   });
-  return { ...query, days };
+  return { ...query, days, sound };
 }
 
 /** Re-renders every 30s so wait timers stay current. */

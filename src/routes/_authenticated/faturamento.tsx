@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PackageOpen } from "lucide-react";
+import { CargoSoundButton } from "@/components/cargo/CargoSoundButton";
 import { DevolucoesListaModal } from "@/components/cargo/DevolucoesListaModal";
 import { DevolucoesModal } from "@/components/cargo/DevolucoesModal";
 import {
@@ -86,7 +87,7 @@ const diaDeEntrada = (l: CargoLoad) =>
   toISODia(new Date(l.source === "agenda" && l.wait_started_at ? l.wait_started_at : l.created_at));
 
 function Faturamento() {
-  const { data: range = [], isLoading } = useLoadsRange();
+  const { data: range = [], isLoading, sound } = useLoadsRange("faturamento");
   const now = useNow(1000);
   const update = useUpdateLoad();
   const { data: me } = useQuery({ queryKey: ["me-profile"], queryFn: getCurrentUser });
@@ -295,6 +296,7 @@ function Faturamento() {
   return (
     <div className="min-h-screen">
       <AppHeader profile="faturamento">
+        <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
         <Button size="sm" variant="secondary" onClick={() => setLiqOpen(true)}>
           <Download className="h-4 w-4" /> Liquidação
         </Button>

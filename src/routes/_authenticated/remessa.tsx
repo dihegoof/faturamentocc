@@ -31,6 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ListFilter } from "@/components/cargo/ListFilter";
 import { AwaitingButton, AwaitingDialog } from "@/components/cargo/AwaitingDialog";
+import { CargoSoundButton } from "@/components/cargo/CargoSoundButton";
 
 export const Route = createFileRoute("/_authenticated/remessa")({
   head: () => ({
@@ -54,7 +55,7 @@ const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(
 const toISODia = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 function Remessa() {
-  const { data: range = [], days } = useLoadsRange();
+  const { data: range = [], days, sound } = useLoadsRange("remessa");
   const now = useNow();
   const today = todayISO();
   const [date, setDate] = useState(today);
@@ -161,6 +162,7 @@ function Remessa() {
   return (
     <div className="min-h-screen">
       <AppHeader profile="remessa">
+        <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
         <Button size="sm" variant="secondary" onClick={() => setImportText(true)}>
           <ClipboardPaste className="h-4 w-4" /> Importar cargas
         </Button>
