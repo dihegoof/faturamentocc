@@ -41,3 +41,4 @@ use the editor.
 - Apply cargo realtime updates directly to cached loads; debounce refetches for inserts and reconnects, and do not invalidate the whole list after every optimistic update. Why: prevent request races and visible card flicker.
 - Liquidated loads open the same complete modal with every write action disabled, while history and copy actions remain available. Why: liquidation ends operations, not consultation.
 - Reuse cargo row realtime events for role-specific sound alerts, batch import rings and keep browser audio unlock/mute controls visible. Why: notify the other operation without new database rules or a sound flood during bulk imports.
+- Keep user-facing labels, validations, toasts and e-mail copy in `src/lib/messages.ts`; edit dictionary values only and preserve their placeholders. Why: copy changes must not touch operational behavior.

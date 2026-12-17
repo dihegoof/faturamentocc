@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { msg } from "@/lib/messages";
+
 
 type Props = {
   numeroNfd: string;
@@ -20,7 +22,7 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
 
   const excluir = async () => {
     if (!motivo.trim()) {
-      toast.warning("Informe o motivo da exclusão.");
+      toast.warning(msg("Informe o motivo da exclusão."));
       return;
     }
 
@@ -28,7 +30,7 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
     try {
       const { data: sessao } = await supabase.auth.getUser();
       const usuarioId = sessao.user?.id;
-      if (!usuarioId) throw new Error("Sessão expirada. Entre novamente.");
+      if (!usuarioId) throw new Error(msg("Sessão expirada. Entre novamente."));
 
       const { data: existentes, error: erroBusca } = await supabase
         .from("devolucoes")
@@ -38,7 +40,7 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
 
       if (erroBusca) throw new Error(erroBusca.message);
       if (!existentes.length) {
-        throw new Error("Nenhuma devolução ativa foi encontrada. Atualize a lista e tente novamente.");
+        throw new Error(msg("Nenhuma devolução ativa foi encontrada. Atualize a lista e tente novamente."));
       }
 
       const { error } = await supabase
@@ -54,12 +56,12 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
       if (error) throw new Error(error.message);
 
       await queryClient.invalidateQueries({ queryKey: ["devolucoes"] });
-      toast.success(`Devolução ${numeroNfd} excluída.`);
+      toast.success(msg("Devolução {numeroNfd} excluída.", { "numeroNfd": numeroNfd }));
       setConfirmando(false);
       setMotivo("");
       onExcluida?.();
     } catch (erro) {
-      toast.error((erro as Error).message || "Não foi possível excluir a devolução.");
+      toast.error((erro as Error).message || msg("Não foi possível excluir a devolução."));
     } finally {
       setSalvando(false);
     }
@@ -69,19 +71,18 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
     return (
       <Button variant="destructive" size="sm" onClick={() => setConfirmando(true)}>
         <Trash2 className="mr-2 h-4 w-4" />
-        Excluir devolução
-      </Button>
+        {msg("Excluir devolução")}</Button>
     );
   }
 
   return (
     <div className="w-full space-y-2 rounded-md border border-destructive/40 p-3">
-      <Label htmlFor="dev-motivo-exclusao">Motivo da exclusão</Label>
+      <Label htmlFor="dev-motivo-exclusao">{msg("Motivo da exclusão")}</Label>
       <Input
         id="dev-motivo-exclusao"
         value={motivo}
         onChange={(e) => setMotivo(e.target.value)}
-        placeholder="Ex.: NFD lançada em duplicidade"
+        placeholder={msg("Ex.: NFD lançada em duplicidade")}
       />
       <div className="flex justify-end gap-2">
         <Button
@@ -90,15 +91,14 @@ export function ExcluirDevolucaoButton({ numeroNfd, onExcluida }: Props) {
           onClick={() => setConfirmando(false)}
           disabled={salvando}
         >
-          Cancelar
-        </Button>
+          {msg("Cancelar")}</Button>
         <Button
           variant="destructive"
           size="sm"
           onClick={() => void excluir()}
           disabled={salvando}
         >
-          {salvando ? "Excluindo…" : `Confirmar exclusão da ${numeroNfd}`}
+          {salvando ? msg("Excluindo…") : msg("Confirmar exclusão da {numeroNfd}", { "numeroNfd": numeroNfd })}
         </Button>
       </div>
     </div>

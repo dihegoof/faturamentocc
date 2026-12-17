@@ -12,6 +12,8 @@ import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
 import { cteInitialChips, resolveRecipients, type RecipientChip } from "@/lib/recipients";
 import { useUpdateLoad } from "@/hooks/use-loads";
 import { buildCteEmail, carrierMatches, formatPlateLine, mailtoHref, type CargoLoad } from "@/lib/cargo";
+import { msg } from "@/lib/messages";
+
 
 /** CT-e manual e-mail. Other "impressa" loads of the same carrier can be added to the same e-mail. */
 export function CteDialog({
@@ -68,7 +70,7 @@ export function CteDialog({
     Promise.all(
       list.map((l) => update(l, { cte_requested_at: now }, "CT-e manual solicitado", "faturamento", email.subject)),
     ).catch((e: Error) => toast.error(e.message));
-    toast.success("Solicitação registrada com sucesso");
+    toast.success(msg("Solicitação registrada com sucesso"));
     onClose();
   };
 
@@ -76,25 +78,24 @@ export function CteDialog({
     <Dialog open={!!loads?.length} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Solicitar CT-e manual</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{msg("Solicitar CT-e manual")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-2 text-sm">
           <div>
-            <div className="font-semibold">Para</div>
-            <RecipientField value={to} onChange={setTo} members={members} placeholder="Digite um e-mail ou grupo" />
+            <div className="font-semibold">{msg("Para")}</div>
+            <RecipientField value={to} onChange={setTo} members={members} placeholder={msg("Digite um e-mail ou grupo")} />
             {semDestino && (
               <p className="mt-1 text-xs font-semibold text-destructive">
-                Nenhum e-mail para "{list[0]?.carrier ?? "—"}". Cadastre o grupo da transportadora no Painel.
-              </p>
+                {msg("Nenhum e-mail para \"")}{list[0]?.carrier ?? "—"}{msg("\". Cadastre o grupo da transportadora no Painel.")}</p>
             )}
           </div>
           <div>
-            <div className="font-semibold">Cc</div>
-            <RecipientField value={cc} onChange={setCc} members={members} placeholder="Digite um e-mail ou grupo" />
+            <div className="font-semibold">{msg("Cc")}</div>
+            <RecipientField value={cc} onChange={setCc} members={members} placeholder={msg("Digite um e-mail ou grupo")} />
           </div>
           {others.length > 0 && (
             <div className="rounded-md border p-2">
-              <div className="mb-1 font-semibold">Juntar outras cargas da {list[0]?.carrier} no mesmo e-mail</div>
+              <div className="mb-1 font-semibold">{msg("Juntar outras cargas da")}{" "}{list[0]?.carrier} {msg("no mesmo e-mail")}</div>
               <div className="space-y-1">
                 {others.map((o) => (
                   <label key={o.id} className="flex items-center gap-2 text-xs">
@@ -103,15 +104,15 @@ export function CteDialog({
                       onCheckedChange={(v) => setExtra((x) => (v ? [...x, o.id] : x.filter((id) => id !== o.id)))}
                     />
                     <span className="font-semibold">{formatPlateLine(o)}</span>
-                    <span className="text-muted-foreground">Carga {o.load_number}</span>
+                    <span className="text-muted-foreground">{msg("Carga")}{" "}{o.load_number}</span>
                   </label>
                 ))}
               </div>
             </div>
           )}
-          <div className="font-semibold">Assunto</div>
+          <div className="font-semibold">{msg("Assunto")}</div>
           <Input readOnly value={email.subject} />
-          <div className="font-semibold">Mensagem</div>
+          <div className="font-semibold">{msg("Mensagem")}</div>
           <Textarea readOnly rows={11} value={email.body} className="font-mono text-xs" />
         </div>
         <DialogFooter className="flex-wrap gap-2">
@@ -119,15 +120,14 @@ export function CteDialog({
             variant="outline"
             onClick={() => {
               void navigator.clipboard.writeText(email.body);
-              toast.success("Mensagem copiada com sucesso");
+              toast.success(msg("Mensagem copiada com sucesso"));
             }}
           >
-            <Copy className="h-4 w-4" /> Copiar mensagem
-          </Button>
+            <Copy className="h-4 w-4" /> {msg("Copiar mensagem")}</Button>
           <Button variant="outline" asChild>
-            <a href={mailto}><Mail className="h-4 w-4" /> Abrir no Outlook</a>
+            <a href={mailto}><Mail className="h-4 w-4" /> {msg("Abrir no Outlook")}</a>
           </Button>
-          <Button onClick={markRequested}>Confirmar que solicitei</Button>
+          <Button onClick={markRequested}>{msg("Confirmar que solicitei")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

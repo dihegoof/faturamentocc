@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { setMbDt } from "@/lib/cargo-api";
 import type { CargoLoad } from "@/lib/cargo";
+import { msg } from "@/lib/messages";
+
 
 export function MbDtDialog({
   load,
@@ -28,13 +30,13 @@ export function MbDtDialog({
     if (!load) return;
     const limpo = dt.replace(/\D/g, "");
     if (!limpo) {
-      toast.error("Por favor, infomar transporte da carga");
+      toast.error(msg("Por favor, infomar transporte da carga"));
       return;
     }
     setBusy(true);
     try {
       await setMbDt(load.id, limpo, user);
-      toast.success(`Transporte ${limpo} já foi informado para carga ${load.load_number}`);
+      toast.success(msg("Transporte {limpo} já foi informado para carga {load_number}", { "limpo": limpo, "load_number": load.load_number }));
       qc.invalidateQueries({ queryKey: ["loads"] });
       qc.invalidateQueries({ queryKey: ["load-detail", load.id] });
       setDt("");
@@ -59,21 +61,19 @@ export function MbDtDialog({
         >
           <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100">
             <X className="h-4 w-4" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{msg("Fechar")}</span>
           </DialogPrimitive.Close>
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Informar transporte</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{msg("Informar transporte")}</DialogTitle>
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground">
-          A carga <strong>{load?.load_number}</strong>
-          {load?.plate ? ` | ${load.plate}` : ""} é franquia, necessário
-          inserção de um número de transporte:
-        </p>
+          {msg("A carga")}{" "}<strong>{load?.load_number}</strong>
+          {load?.plate ? msg(" | {plate}", { "plate": load.plate }) : ""} {msg("é franquia, necessário inserção de um número de transporte:")}</p>
 
         <div className="space-y-1">
           <Label htmlFor="mb-dt" className="text-xs">
-            Transporte <span className="text-destructive">*</span>
+            {msg("Transporte")}{" "}<span className="text-destructive">*</span>
           </Label>
           <Input
             id="mb-dt"
@@ -85,9 +85,9 @@ export function MbDtDialog({
           />
         </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={onClose} disabled={busy}>Depois</Button>
+            <Button variant="outline" onClick={onClose} disabled={busy}>{msg("Depois")}</Button>
             <Button onClick={salvar} disabled={busy || !dt.trim()}>
-              {busy ? "Gravando…" : "Informar transporte "}
+              {busy ? msg("Gravando…") : msg("Informar transporte ")}
             </Button>
           </div>
         </DialogPrimitive.Content>

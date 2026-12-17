@@ -7,10 +7,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_REPORT, fetchMyReports, fmtDate, sendReport } from "@/lib/failure-reports";
 import { cn } from "@/lib/utils";
+import { msg } from "@/lib/messages";
+
 
 export function StatusText({ status }: { status: string }) {
   const done = status === "resolvida";
-  return <span className={cn("text-xs font-semibold", done ? "text-green-700" : "text-amber-700")}>{done ? "Resolvida" : "Aberta"}</span>;
+  return <span className={cn("text-xs font-semibold", done ? "text-green-700" : "text-amber-700")}>{done ? msg("Resolvida") : msg("Aberta")}</span>;
 }
 
 export function ReportFooter({ reporter }: { reporter: string }) {
@@ -22,7 +24,7 @@ export function ReportFooter({ reporter }: { reporter: string }) {
   const send = useMutation({
     mutationFn: () => sendReport(text, path, reporter),
     onSuccess: () => {
-      toast.success("Relato enviado. Obrigado!");
+      toast.success(msg("Relato enviado. Obrigado!"));
       setText("");
       void qc.invalidateQueries({ queryKey: ["my-reports"] });
     },
@@ -31,22 +33,21 @@ export function ReportFooter({ reporter }: { reporter: string }) {
 
   return (
     <footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">
-      Todos direitos reservados ao sistema, desenvolvido por DH |{" "}
+      {msg("Todos direitos reservados ao sistema, desenvolvido por DH |")}{" "}
       <a href="#relatar" onClick={(e) => { e.preventDefault(); setOpen(true); }} className="font-semibold text-primary underline-offset-2 hover:underline">
-        Relate uma falha
-      </a>
+        {msg("Relate uma falha")}</a>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Relate uma falha</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{msg("Relate uma falha")}</DialogTitle></DialogHeader>
           <div className="space-y-2">
-            <Textarea value={text} maxLength={MAX_REPORT} rows={5} placeholder="Descreva o que aconteceu…" onChange={(e) => setText(e.target.value)} />
+            <Textarea value={text} maxLength={MAX_REPORT} rows={5} placeholder={msg("Descreva o que aconteceu…")} onChange={(e) => setText(e.target.value)} />
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">{text.length}/{MAX_REPORT}</span>
-              <Button size="sm" disabled={!text.trim() || send.isPending} onClick={() => send.mutate()}>Enviar</Button>
+              <Button size="sm" disabled={!text.trim() || send.isPending} onClick={() => send.mutate()}>{msg("Enviar")}</Button>
             </div>
           </div>
           <div className="space-y-2 border-t pt-3">
-            <h3 className="text-sm font-semibold">Meus relatos</h3>
+            <h3 className="text-sm font-semibold">{msg("Meus relatos")}</h3>
             <div className="max-h-60 space-y-2 overflow-y-auto">
               {mine.data?.map((r) => (
                 <div key={r.id} className="rounded border p-2 text-sm">
@@ -57,7 +58,7 @@ export function ReportFooter({ reporter }: { reporter: string }) {
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap">{r.description}</p>
                 </div>
               ))}
-              {mine.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum relato enviado.</p>}
+              {mine.data?.length === 0 && <p className="text-sm text-muted-foreground">{msg("Nenhum relato enviado.")}</p>}
             </div>
           </div>
         </DialogContent>

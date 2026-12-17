@@ -17,6 +17,8 @@ import {
   type LiquidationCriteria,
 } from "@/lib/cargo";
 import { registerLiquidationExport } from "@/lib/cargo-api";
+import { msg } from "@/lib/messages";
+
 
 type Modo = "pendentes" | "periodo" | "criterio";
 
@@ -77,7 +79,7 @@ export function LiquidationDialog({
 
   async function exportar() {
     if (!elegiveis.length) {
-      toast.info("Nenhuma carga pendente de liquidação com esse critério");
+      toast.info(msg("Nenhuma carga pendente de liquidação com esse critério"));
       return;
     }
     setBusy(true);
@@ -115,7 +117,7 @@ export function LiquidationDialog({
       });
 
       toast.success(
-        `${elegiveis.length} transporte(s) exportado(s), confirme a liquidação`,
+        msg("{length} transporte(s) exportado(s), confirme a liquidação", { "length": elegiveis.length }),
       );
       onOpenChange(false);
     } catch (e) {
@@ -129,33 +131,33 @@ export function LiquidationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Liquidação</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{msg("Liquidação")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Selecione o tipo de exportação:</Label>
+            <Label className="text-xs">{msg("Selecione o tipo de exportação:")}</Label>
             <select
               value={modo}
               onChange={(e) => setModo(e.target.value as Modo)}
               className="h-9 w-full rounded-md border bg-background px-2 text-sm"
             >
-              <option value="pendentes">Todos transportes pendentes de liquidação</option>
-              <option value="periodo">Transportes de um período específico</option>
-              <option value="criterio">Transportes com critério</option>
+              <option value="pendentes">{msg("Todos transportes pendentes de liquidação")}</option>
+              <option value="periodo">{msg("Transportes de um período específico")}</option>
+              <option value="criterio">{msg("Transportes com critério")}</option>
             </select>
           </div>
 
           {modo !== "pendentes" && (
             <div className="space-y-1">
-              <Label className="text-xs">Período</Label>
+              <Label className="text-xs">{msg("Período")}</Label>
               <Popover open={periodoAberto} onOpenChange={setPeriodoAberto}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="h-9 w-full justify-start text-sm font-normal">
                     <CalendarDays className="mr-2 h-4 w-4" />
                     {from
-                      ? `${br(from)}${to && to !== from ? ` até ${br(to)}` : ""}`
-                      : "Data início e fim"}
+                      ? msg("{formatado}{opcao}", { "formatado": br(from), "opcao": to && to !== from ? ` até ${br(to)}` : "" })
+                      : msg("Data início e fim")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -181,8 +183,8 @@ export function LiquidationDialog({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs">
                     <span className="text-muted-foreground">
                       {from
-                        ? `${br(from)}${to && to !== from ? ` até ${br(to)}` : ""}`
-                        : "Selecione uma data ou intervalo"}
+                        ? msg("{formatado}{opcao}", { "formatado": br(from), "opcao": to && to !== from ? ` até ${br(to)}` : "" })
+                        : msg("Selecione uma data ou intervalo")}
                     </span>
                     <Button
                       size="sm"
@@ -193,8 +195,7 @@ export function LiquidationDialog({
                         setTo("");
                       }}
                     >
-                      Limpar
-                    </Button>
+                      {msg("Limpar")}</Button>
                   </div>
                 </PopoverContent>
               </Popover>
@@ -204,20 +205,20 @@ export function LiquidationDialog({
           {modo === "criterio" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label className="text-xs">Produto (SKU)</Label>
+                <Label className="text-xs">{msg("Produto (SKU)")}</Label>
                 <Input
                   value={productCode}
                   onChange={(e) => setProductCode(e.target.value)}
-                  placeholder="Ex: 92521"
+                  placeholder={msg("Ex: 92521")}
                   className="h-9"
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Faturado por (usuário)</Label>
+                <Label className="text-xs">{msg("Faturado por (usuário)")}</Label>
                 <Input
                   value={usuario}
                   onChange={(e) => setUsuario(e.target.value)}
-                  placeholder="Nome do faturista"
+                  placeholder={msg("Nome do faturista")}
                   className="h-9"
                 />
               </div>
@@ -225,8 +226,7 @@ export function LiquidationDialog({
           )}
 
           <div className="rounded-md border bg-muted/40 p-3 text-sm">
-            <strong>{elegiveis.length}</strong> Transporte(s) pendente(s) | {totalPlt} pallets
-            <span className="block text-xs text-muted-foreground">
+            <strong>{elegiveis.length}</strong> {msg("Transporte(s) pendente(s) |")}{" "}{totalPlt} {msg("pallets")}<span className="block text-xs text-muted-foreground">
               {liquidationLabel(criterios)}
             </span>
           </div>
@@ -234,11 +234,10 @@ export function LiquidationDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancelar
-          </Button>
+            {msg("Cancelar")}</Button>
           <Button onClick={exportar} disabled={busy || !elegiveis.length}>
             <Download className="mr-1 h-4 w-4" />
-            {busy ? "Exportando…" : `Exportar ${elegiveis.length} transporte(s)`}
+            {busy ? msg("Exportando…") : msg("Exportar {length} transporte(s)", { "length": elegiveis.length })}
           </Button>
         </DialogFooter>
       </DialogContent>

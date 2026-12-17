@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CargoLoad, Profile } from "@/lib/cargo";
+import { msg } from "@/lib/messages";
+
 
 export type CargoNotificationKind = "imported" | "error";
 export type CargoNotificationEvent = "INSERT" | "UPDATE" | "DELETE";
@@ -84,7 +86,7 @@ export function useCargoNotifications(profile: Profile) {
     if (!context) return null;
     try {
       if (context.state === "suspended") await context.resume();
-      if (context.state !== "running") throw new Error("Áudio ainda bloqueado");
+      if (context.state !== "running") throw new Error(msg("Áudio ainda bloqueado"));
       blockedRef.current = false;
       setBlocked(false);
       return context;
@@ -101,7 +103,7 @@ export function useCargoNotifications(profile: Profile) {
     const context = await activate();
     if (!context) {
       if (!wasBlocked) {
-        toast.info("Clique no botão Som para liberar os avisos sonoros deste navegador.");
+        toast.info(msg("Clique no botão Som para liberar os avisos sonoros deste navegador."));
       }
       return;
     }
@@ -117,7 +119,7 @@ export function useCargoNotifications(profile: Profile) {
     if (!kind || !enabledRef.current) return;
 
     if (kind === "error") {
-      toast.error(`${loadLabel(next)}: carga marcada com erro pelo Faturamento.`);
+      toast.error(msg("{formatado}: carga marcada com erro pelo Faturamento.", { "formatado": loadLabel(next) }));
       void ring("error");
       return;
     }
@@ -134,7 +136,7 @@ export function useCargoNotifications(profile: Profile) {
       const description = pending.count === 1
         ? `${loadLabel(pending.last)} foi importada pela Remessa.`
         : `${pending.count} cargas foram importadas pela Remessa.`;
-      toast.info("Nova importação da Remessa", { description });
+      toast.info(msg("Nova importação da Remessa"), { description });
       void ring("imported");
     }, 450);
   }, [profile, ring]);

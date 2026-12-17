@@ -18,6 +18,8 @@ import {
 } from "@/lib/cargo";
 import { fetchCatalog, fetchClients, importLoads } from "@/lib/cargo-api";
 import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
+import { msg } from "@/lib/messages";
+
 
 type Row = { code: string; boxes: string };
 
@@ -101,7 +103,7 @@ export function ImportMBDialog({
 
       if (!to.length) {
         toast.warning(
-          "Nenhum email para faturamento encontrado, contacte um administrador",
+          msg("Nenhum email para faturamento encontrado, contacte um administrador"),
         );
         return;
       }
@@ -130,20 +132,20 @@ export function ImportMBDialog({
       const email = buildImportEmail([cargaEmail]);
       window.location.href = mailtoHref(to, cc, email.subject, email.body);
     } catch {
-      toast.warning("A carga foi importada, mas não consegui preparar o e-mail");
+      toast.warning(msg("A carga foi importada, mas não consegui preparar o e-mail"));
     }
   };
 
   const save = async (): Promise<void> => {
     if (!form.load_number || !form.plate) {
-      toast.error("Informe carga e placa");
+      toast.error(msg("Informe carga e placa"));
       return;
     }
 
     const valid = lines.filter((line) => line.product && line.boxes > 0);
 
     if (!valid.length) {
-      toast.error("Informe ao menos um produto com caixas");
+      toast.error(msg("Informe ao menos um produto com caixas"));
       return;
     }
 
@@ -177,15 +179,15 @@ export function ImportMBDialog({
 
       warnings.slice(0, 5).forEach((warning) => toast.warning(warning, { duration: 8000 }));
       if (bloqueadas.length) {
-        toast.error("Carga não importada. Corrija o centro e o destino indicados.");
+        toast.error(msg("Carga não importada. Corrija o centro e o destino indicados."));
       }
 
       if (skipped.length) {
-        toast.warning(`Carga ${form.load_number} já existe nesta data`);
+        toast.warning(msg("Carga {load_number} já existe nesta data", { "load_number": form.load_number }));
       }
 
       if (inserted) {
-        toast.success(`Carga de franquia ${form.load_number} importada com sucesso`);
+        toast.success(msg("Carga de franquia {load_number} importada com sucesso", { "load_number": form.load_number }));
         qc.invalidateQueries({ queryKey: ["loads"] });
 
         await abrirEmailImportacao(valid);
@@ -206,17 +208,16 @@ export function ImportMBDialog({
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Importar carga de franquia
-          </DialogTitle>
+            {msg("Importar carga de franquia")}</DialogTitle>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {(
             [
-              ["load_number", "Nº Carga"],
-              ["plate", "Placa"],
-              ["carrier", "Transportadora"],
-              ["load_date", "Data"],
+              ["load_number", msg("Nº Carga")],
+              ["plate", msg("Placa")],
+              ["carrier", msg("Transportadora")],
+              ["load_date", msg("Data")],
             ] as const
           ).map(([key, label]) => (
             <div key={key} className="space-y-1">
@@ -239,7 +240,7 @@ export function ImportMBDialog({
 
           <div className="space-y-1">
             <Label htmlFor="mb-destination">
-              Destino <span className="text-destructive">*</span>
+              {msg("Destino")}{" "}<span className="text-destructive">*</span>
             </Label>
             <select
               id="mb-destination"
@@ -249,10 +250,10 @@ export function ImportMBDialog({
               }
               className="h-9 w-full rounded-md border bg-background px-2 text-sm"
             >
-              <option value="">Selecione...</option>
+              <option value="">{msg("Selecione...")}</option>
               {clientes.map((client) => (
                 <option key={client.id} value={client.name}>
-                  {client.center_code ? `${client.center_code} - ` : ""}
+                  {client.center_code ? msg("{center_code} - ", { "center_code": client.center_code }) : ""}
                   {client.name}
                 </option>
               ))}
@@ -264,9 +265,9 @@ export function ImportMBDialog({
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
               <tr>
-                <th className="p-2">Produto</th>
-                <th className="p-2">Caixas</th>
-                <th className="p-2 text-right">Paletes</th>
+                <th className="p-2">{msg("Produto")}</th>
+                <th className="p-2">{msg("Caixas")}</th>
+                <th className="p-2 text-right">{msg("Paletes")}</th>
                 <th />
               </tr>
             </thead>
@@ -275,7 +276,7 @@ export function ImportMBDialog({
                 <tr key={index} className="border-t">
                   <td className="p-2">
                     <select
-                      aria-label="Produto"
+                      aria-label={msg("Produto")}
                       value={line.code}
                       onChange={(e) =>
                         setRows(
@@ -288,7 +289,7 @@ export function ImportMBDialog({
                       }
                       className="h-8 w-full rounded-md border bg-background px-2"
                     >
-                      <option value="">Selecione…</option>
+                      <option value="">{msg("Selecione…")}</option>
                       {catalog.map((product) => (
                         <option key={product.id} value={product.code}>
                           {product.sap_code || product.code}{" "}
@@ -302,7 +303,7 @@ export function ImportMBDialog({
                     <Input
                       type="number"
                       min={0}
-                      aria-label="Caixas"
+                      aria-label={msg("Caixas")}
                       className="h-8 w-28"
                       value={line.boxes || ""}
                       onChange={(e) =>
@@ -325,7 +326,7 @@ export function ImportMBDialog({
                     <Button
                       size="icon"
                       variant="ghost"
-                      aria-label="Remover linha"
+                      aria-label={msg("Remover linha")}
                       onClick={() =>
                         setRows(rows.filter((_, rowIndex) => rowIndex !== index))
                       }
@@ -346,10 +347,9 @@ export function ImportMBDialog({
                       setRows([...rows, { code: "", boxes: "" }])
                     }
                   >
-                    <Plus className="h-4 w-4" /> Produto
-                  </Button>
+                    <Plus className="h-4 w-4" /> {msg("Produto")}</Button>
                 </td>
-                <td className="p-2 font-mono">{fmtNum(totalBoxes)} cx</td>
+                <td className="p-2 font-mono">{fmtNum(totalBoxes)} {msg("cx")}</td>
                 <td className="p-2 text-right font-mono">
                   {fmtNum(totalPallets)}
                 </td>
@@ -361,19 +361,17 @@ export function ImportMBDialog({
 
         {!clientes.length && (
           <p className="text-xs text-muted-foreground">
-            Nenhum cliente cadastrado. O Painel cadastra os clientes.
-          </p>
+            {msg("Nenhum cliente cadastrado. O Painel cadastra os clientes.")}</p>
         )}
 
         {!catalog.length && (
           <p className="text-xs text-muted-foreground">
-            Nenhum produto cadastrado. O Painel cadastra os produtos.
-          </p>
+            {msg("Nenhum produto cadastrado. O Painel cadastra os produtos.")}</p>
         )}
 
         <DialogFooter>
           <Button onClick={save} disabled={saving}>
-            {saving ? "Gravando…" : "Gravar carga de franquia"}
+            {saving ? msg("Gravando…") : msg("Gravar carga de franquia")}
           </Button>
         </DialogFooter>
       </DialogContent>

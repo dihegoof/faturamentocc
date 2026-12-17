@@ -8,6 +8,8 @@ import { importAgenda } from "@/lib/cargo-api";
 import { parseAgenda, type ParsedAgenda } from "@/lib/cargo";
 import { readAgendaSheet } from "@/lib/xlsx-read";
 import { ImportProgress } from "@/components/cargo/ImportProgress";
+import { msg } from "@/lib/messages";
+
 
 export function AgendaImportDialog({
   open,
@@ -33,8 +35,8 @@ export function AgendaImportDialog({
       }),
     onSuccess: (r) => {
       setProgress(null);
-      toast.success(`${r.created} carga(s) criada(s) porém ${r.matched} já existia(m)`);
-      if (r.warnings.length) toast.warning(`${r.warnings.length} aviso(s) na agenda`);
+      toast.success(msg("{created} carga(s) criada(s) porém {matched} já existia(m)", { "created": r.created, "matched": r.matched }));
+      if (r.warnings.length) toast.warning(msg("{length} aviso(s) na agenda", { "length": r.warnings.length }));
       qc.invalidateQueries({ queryKey: ["loads"] });
       qc.invalidateQueries({ queryKey: ["agenda-imports"] });
       close();
@@ -57,19 +59,19 @@ export function AgendaImportDialog({
       setFileName(f.name);
       const rows = await readAgendaSheet(await f.arrayBuffer());
       if (!rows.length) {
-        toast.error('O arquivo inserido é inválido');
+        toast.error(msg("O arquivo inserido é inválido"));
         return;
       }
       const parsed = parseAgenda(rows);
       if (parsed.errors.length) toast.error(parsed.errors[0]!);
       if (!parsed.loads.length) {
-        toast.error("Nenhuma carga reconhecida na agenda");
+        toast.error(msg("Nenhuma carga reconhecida na agenda"));
         setLoads([]);
         return;
       }
       setLoads(parsed.loads);
     } catch (e) {
-      toast.error(`Falha ao ler o arquivo: ${(e as Error).message}`);
+      toast.error(msg("Falha ao ler o arquivo: {message}", { "message": (e as Error).message }));
       setLoads(null);
     }
   }
@@ -81,7 +83,7 @@ export function AgendaImportDialog({
     <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(o) : close())}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Importar agenda</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{msg("Importar agenda")}</DialogTitle>
         </DialogHeader>
 
         {progress ? (
@@ -89,16 +91,15 @@ export function AgendaImportDialog({
         ) : !loads ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Faça o upload da Agenda de programação para sincronização de cargas
-            </p>
+              {msg("Faça o upload da Agenda de programação para sincronização de cargas")}</p>
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
               className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed p-10 text-muted-foreground transition hover:border-primary hover:text-foreground"
             >
               <Upload className="h-8 w-8" />
-              <span className="font-semibold">Clique para escolher o arquivo</span>
-              <span className="text-xs">somente arquivo de programações serão aceitos!</span>
+              <span className="font-semibold">{msg("Clique para escolher o arquivo")}</span>
+              <span className="text-xs">{msg("somente arquivo de programações serão aceitos!")}</span>
             </button>
             <input
               ref={fileRef}
@@ -118,24 +119,22 @@ export function AgendaImportDialog({
               <FileSpreadsheet className="h-4 w-4" />
               <strong>{fileName}</strong>
               <span className="text-muted-foreground">
-                | {loads.length} carga(s) | {comDt.length} com transporte
-              </span>
+                | {loads.length} {msg("carga(s) |")}{" "}{comDt.length} {msg("com transporte")}</span>
             </div>
 
             {semDt > 0 && (
               <div className="rounded-md border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-900">
-                <strong>{semDt} carga(s) sem transporte</strong>, essas não serão carregadas no banco de dados
-              </div>
+                <strong>{semDt} {msg("carga(s) sem transporte")}</strong>{msg(", essas não serão carregadas no banco de dados")}</div>
             )}
 
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="p-2">Data</th>
-                  <th className="p-2">Carga</th>
-                  <th className="p-2">Transporte</th>
-                  <th className="p-2">Destino</th>
-                  <th className="p-2">Pallets</th>
+                  <th className="p-2">{msg("Data")}</th>
+                  <th className="p-2">{msg("Carga")}</th>
+                  <th className="p-2">{msg("Transporte")}</th>
+                  <th className="p-2">{msg("Destino")}</th>
+                  <th className="p-2">{msg("Pallets")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -144,7 +143,7 @@ export function AgendaImportDialog({
                     <td className="p-2">{l.load_date.split("-").reverse().join("/")}</td>
                     <td className="p-2">{l.load_number}</td>
                     <td className="p-2 font-mono">
-                      {l.dt || <span className="text-destructive">Ausente</span>}
+                      {l.dt || <span className="text-destructive">{msg("Ausente")}</span>}
                     </td>
                     <td className="p-2">{l.destination || "—"}</td>
                     <td className="p-2">{l.pallets}</td>
@@ -154,13 +153,12 @@ export function AgendaImportDialog({
             </table>
 
             <DialogFooter>
-              <Button variant="outline" onClick={close}>Cancelar</Button>
+              <Button variant="outline" onClick={close}>{msg("Cancelar")}</Button>
               <Button
                 disabled={send.isPending || !comDt.length}
                 onClick={() => send.mutate({ loads: comDt, fileName })}
               >
-                Importar {comDt.length} carga(s)
-              </Button>
+                {msg("Importar")}{" "}{comDt.length} {msg("carga(s)")}</Button>
             </DialogFooter>
           </>
         )}

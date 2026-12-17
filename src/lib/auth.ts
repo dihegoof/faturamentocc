@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppProfile } from "./access";
+import { msg } from "@/lib/messages";
+
 export { homeFor, canAccess, type AppProfile } from "./access";
 
 export interface AppUser {
@@ -24,11 +26,11 @@ export async function getCurrentUser(): Promise<AppUser | null> {
 
 export async function signIn(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-  if (error) throw new Error(error.message === "Invalid login credentials" ? "E-mail ou senha inválidos." : error.message);
+  if (error) throw new Error(error.message === "Invalid login credentials" ? msg("E-mail ou senha inválidos.") : error.message);
   const user = await getCurrentUser();
   if (!user) {
     await supabase.auth.signOut();
-    throw new Error("Conta sem acesso ou desativada. Consulte o administrador.");
+    throw new Error(msg("Conta sem acesso ou desativada. Consulte o administrador."));
   }
   return user;
 }

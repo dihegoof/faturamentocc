@@ -1,3 +1,4 @@
+import { msg } from "@/lib/messages";
 /**
  * Barra de progresso usada nas importações em lote (agenda e remessa por texto).
  * Mantém exatamente o mesmo visual nos dois diálogos.
@@ -8,7 +9,7 @@ export function ImportProgress({ done, total }: { done: number; total: number })
   return (
     <div className="space-y-3 py-6">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-semibold">Importando cargas…</span>
+        <span className="font-semibold">{msg("Importando cargas…")}</span>
         <span className="text-muted-foreground">
           {done} / {total} - {pct}%
         </span>
@@ -24,8 +25,7 @@ export function ImportProgress({ done, total }: { done: number; total: number })
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Não feche esta janela, aguarde o fim do processo.
-      </p>
+        {msg("Não feche esta janela, aguarde o fim do processo.")}</p>
     </div>
   );
 }

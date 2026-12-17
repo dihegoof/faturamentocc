@@ -10,6 +10,8 @@ import {
   Preview,
   Text,
 } from '@react-email/components'
+import { msg } from "@/lib/messages";
+
 
 interface RecoveryEmailProps {
   siteName: string
@@ -24,21 +26,16 @@ export const RecoveryEmail = ({
     <Head>
       <style>{darkModeCss}</style>
     </Head>
-    <Preview>Reset your password for {siteName}</Preview>
+    <Preview>{msg("Reset your password for")}{" "}{siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Reset your password</Heading>
+        <Heading style={h1}>{msg("Reset your password")}</Heading>
         <Text style={text}>
-          We received a request to reset your password for {siteName}. Click
-          the button below to choose a new password.
-        </Text>
+          {msg("We received a request to reset your password for")}{" "}{siteName}{msg(". Click the button below to choose a new password.")}</Text>
         <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Reset Password
-        </Button>
+          {msg("Reset Password")}</Button>
         <Text style={footer}>
-          If you didn't request a password reset, you can safely ignore this
-          email. Your password will not be changed.
-        </Text>
+          {msg("If you didn't request a password reset, you can safely ignore this email. Your password will not be changed.")}</Text>
       </Container>
     </Body>
   </Html>

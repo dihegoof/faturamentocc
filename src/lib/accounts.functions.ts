@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { msg } from "@/lib/messages";
+
 
 type AuthedContext = { supabase: SupabaseClient<Database>; userId: string };
 
@@ -11,7 +13,7 @@ async function assertAdmin(context: AuthedContext) {
     _user_id: context.userId,
     _role: "admin",
   });
-  if (error || !allowed) throw new Error("Somente o administrador pode gerenciar usuários.");
+  if (error || !allowed) throw new Error(msg("Somente o administrador pode gerenciar usuários."));
 }
 
 export const createAccount = createServerFn({ method: "POST" })
@@ -37,7 +39,7 @@ export const createAccount = createServerFn({ method: "POST" })
       .select("id")
       .eq("email", data.email)
       .maybeSingle();
-    if (existing) throw new Error("Este e-mail já possui uma conta.");
+    if (existing) throw new Error(msg("Este e-mail já possui uma conta."));
     // The signup trigger consumes this row to assign name and role.
     const { error: pendingError } = await supabaseAdmin
       .from("account_invitations")
@@ -51,7 +53,7 @@ export const createAccount = createServerFn({ method: "POST" })
     if (error) {
       await supabaseAdmin.from("account_invitations").delete().eq("email", data.email);
       throw new Error(
-        /password/i.test(error.message) ? "Senha muito curta: use pelo menos 6 caracteres." : error.message,
+        /password/i.test(error.message) ? msg("Senha muito curta: use pelo menos 6 caracteres.") : error.message,
       );
     }
     return { success: true };
@@ -72,7 +74,7 @@ export const updateAccount = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     if (data.id === context.userId)
-      throw new Error("Você não pode alterar a sua própria conta por aqui.");
+      throw new Error(msg("Você não pode alterar a sua própria conta por aqui."));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const profilePatch: { display_name?: string; active?: boolean } = {};
     if (data.display_name !== undefined) profilePatch.display_name = data.display_name;
@@ -101,7 +103,7 @@ export const deleteAccount = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    if (data.id === context.userId) throw new Error("Você não pode remover a sua própria conta.");
+    if (data.id === context.userId) throw new Error(msg("Você não pode remover a sua própria conta."));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.id);
     if (error) throw new Error(error.message);

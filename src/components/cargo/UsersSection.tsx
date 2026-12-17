@@ -10,12 +10,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { supabase } from "@/integrations/supabase/client";
 import { usersQuery, type AppProfile, type AppUser } from "@/lib/auth";
 import { createAccount, deleteAccount, updateAccount } from "@/lib/accounts.functions";
+import { msg } from "@/lib/messages";
+
 
 
 const PROFILES: { value: AppProfile; label: string }[] = [
-  { value: "admin", label: "Admin" },
-  { value: "faturamento", label: "Faturamento" },
-  { value: "remessa", label: "Remessa" },
+  { value: "admin", label: msg("Admin") },
+  { value: "faturamento", label: msg("Faturamento") },
+  { value: "remessa", label: msg("Remessa") },
 ];
 
 const profileLabel = (p: string) => PROFILES.find((x) => x.value === p)?.label ?? p;
@@ -35,7 +37,7 @@ export function UsersSection() {
   async function toggleActive(u: AppUser) {
     try {
       await update({ data: { id: u.id, active: !u.active } });
-      toast.success(u.active ? "Usuário desativado" : "Usuário ativado") + " com sucesso";
+      toast.success(u.active ? msg("Usuário desativado") : msg("Usuário ativado")) + " com sucesso";
       await refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -43,10 +45,10 @@ export function UsersSection() {
   }
 
   async function removeUser(u: AppUser) {
-    if (!confirm(`Remover o usuário ${u.email}? Esta ação não pode ser desfeita.`)) return;
+    if (!confirm(msg("Remover o usuário {email}? Esta ação não pode ser desfeita.", { "email": u.email }))) return;
     try {
       await remove({ data: { id: u.id } });
-      toast.success("Usuário removido");
+      toast.success(msg("Usuário removido"));
       await refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -56,20 +58,19 @@ export function UsersSection() {
   return (
     <div className="space-y-4 rounded-lg border p-4">
       <div className="flex items-center gap-3">
-        <h2 className="font-display text-xl font-bold">Usuários</h2>
+        <h2 className="font-display text-xl font-bold">{msg("Usuários")}</h2>
         <Button size="sm" className="ml-auto" onClick={() => setEditing("new")}>
-          <UserPlus className="mr-1 size-4" /> Novo usuário
-        </Button>
+          <UserPlus className="mr-1 size-4" /> {msg("Novo usuário")}</Button>
       </div>
 
       <div className="rounded-md border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-xs text-muted-foreground">
             <tr>
-              <th className="border-b px-3 py-2 font-medium">E-mail</th>
-              <th className="border-b px-3 py-2 font-medium">Nome</th>
-              <th className="border-b px-3 py-2 font-medium">Perfil</th>
-              <th className="border-b px-3 py-2 font-medium">Situação</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("E-mail")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Nome")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Perfil")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Situação")}</th>
               <th className="border-b px-3 py-2 font-medium"></th>
             </tr>
           </thead>
@@ -80,13 +81,13 @@ export function UsersSection() {
                 <tr key={u.id} className="border-b last:border-0">
                   <td className="px-3 py-2 font-mono">
                     {u.email}
-                    {isMe && <span className="ml-2 text-xs text-muted-foreground">(você)</span>}
+                    {isMe && <span className="ml-2 text-xs text-muted-foreground">{msg("(você)")}</span>}
                   </td>
                   <td className="px-3 py-2">{u.display_name || "—"}</td>
                   <td className="px-3 py-2">{profileLabel(u.profile)}</td>
                   <td className="px-3 py-2">
                     <span className={u.active ? "text-emerald-600" : "text-muted-foreground"}>
-                      {u.active ? "Ativo" : "Inativo"}
+                      {u.active ? msg("Ativo") : msg("Inativo")}
                     </span>
                   </td>
                   <td className="px-3 py-2">
@@ -95,7 +96,7 @@ export function UsersSection() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          title="Editar"
+                          title={msg("Editar")}
                           onClick={() => setEditing(u)}
                         >
                           <Pencil className="size-4" />
@@ -103,7 +104,7 @@ export function UsersSection() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          title={u.active ? "Desativar" : "Ativar"}
+                          title={u.active ? msg("Desativar") : msg("Ativar")}
                           onClick={() => toggleActive(u)}
                         >
                           {u.active ? (
@@ -115,7 +116,7 @@ export function UsersSection() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          title="Remover"
+                          title={msg("Remover")}
                           onClick={() => removeUser(u)}
                         >
                           <Trash2 className="size-4" />
@@ -129,8 +130,7 @@ export function UsersSection() {
             {!isLoading && users.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">
-                  Nenhum usuário cadastrado.
-                </td>
+                  {msg("Nenhum usuário cadastrado.")}</td>
               </tr>
             )}
           </tbody>
@@ -171,19 +171,19 @@ function UserDialog({
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!displayName.trim()) {
-      toast.error("Por favor, informe um nome");
+      toast.error(msg("Por favor, informe um nome"));
       return;
     }
     setBusy(true);
     try {
       if (user) {
         await update({ data: { id: user.id, display_name: displayName.trim(), role: profile } });
-        toast.success("Usuário atualizado com sucesso");
+        toast.success(msg("Usuário atualizado com sucesso"));
       } else {
         await create({
           data: { email: email.trim(), password, display_name: displayName.trim(), role: profile },
         });
-        toast.success("Usuário criado, liberado para autenticação");
+        toast.success(msg("Usuário criado, liberado para autenticação"));
       }
       onSaved();
     } catch (err) {
@@ -202,13 +202,12 @@ function UserDialog({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{user ? "Editar usuário" : "Novo usuário"}</DialogTitle>
+          <DialogTitle>{user ? msg("Editar usuário") : msg("Novo usuário")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={save} className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="user-email" className="text-xs">
-              E-mail
-            </Label>
+              {msg("E-mail")}</Label>
             <Input
               id="user-email"
               type="email"
@@ -222,8 +221,7 @@ function UserDialog({
           </div>
           <div className="space-y-1">
             <Label htmlFor="user-name" className="text-xs">
-              Nome
-            </Label>
+              {msg("Nome")}</Label>
             <Input
               id="user-name"
               required
@@ -234,8 +232,7 @@ function UserDialog({
           </div>
           <div className="space-y-1">
             <Label htmlFor="user-profile" className="text-xs">
-              Perfil
-            </Label>
+              {msg("Perfil")}</Label>
             <select
               id="user-profile"
               className="h-9 w-full rounded-md border bg-card px-2 text-sm"
@@ -252,8 +249,7 @@ function UserDialog({
           {!user && (
             <div className="space-y-1">
               <Label htmlFor="user-password" className="text-xs">
-                Senha
-              </Label>
+                {msg("Senha")}</Label>
               <Input
                 id="user-password"
                 type="text"
@@ -266,10 +262,9 @@ function UserDialog({
           )}
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
+              {msg("Cancelar")}</Button>
             <Button disabled={busy}>
-              {busy ? "Salvando…" : user ? "Salvar" : "Criar usuário"}
+              {busy ? msg("Salvando…") : user ? msg("Salvar") : msg("Criar usuário")}
             </Button>
           </div>
         </form>

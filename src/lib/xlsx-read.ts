@@ -1,3 +1,4 @@
+import { msg } from "@/lib/messages";
 /**
  * Leitor de .xlsx sem dependência externa.
  *
@@ -63,7 +64,7 @@ async function openZip(buf: ArrayBuffer): Promise<ZipReader> {
   for (let i = bytes.length - 22; i >= 0 && i > bytes.length - 65558; i--) {
     if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error("Arquivo não é um .xlsx válido (ZIP não encontrado)");
+  if (eocd < 0) throw new Error(msg("Arquivo não é um .xlsx válido (ZIP não encontrado)"));
 
   const count = view.getUint16(eocd + 10, true);
   let ptr = view.getUint32(eocd + 16, true);
@@ -98,7 +99,7 @@ async function openZip(buf: ArrayBuffer): Promise<ZipReader> {
     const raw = bytes.subarray(start, start + e.comp);
 
     if (e.method === 0) return raw;
-    if (e.method !== 8) throw new Error("Compressão não suportada neste .xlsx");
+    if (e.method !== 8) throw new Error(msg("Compressão não suportada neste .xlsx"));
 
     // Inflate nativo do navegador.
     const ds = new DecompressionStream("deflate-raw");
@@ -126,20 +127,20 @@ export async function readAgendaSheet(buf: ArrayBuffer): Promise<unknown[][]> {
   // Descobre qual sheetN.xml é a aba "Programação".
   const wbXml = await zip.readText("xl/workbook.xml");
   const relXml = await zip.readText("xl/_rels/workbook.xml.rels");
-  if (!wbXml || !relXml) throw new Error("Estrutura do .xlsx inválida");
+  if (!wbXml || !relXml) throw new Error(msg("Estrutura do .xlsx inválida"));
 
   const sheets = [...wbXml.matchAll(/<sheet\b[^>]*name="([^"]*)"[^>]*r:id="([^"]*)"[^>]*\/?>/g)];
   const target = sheets.find(([, name]) => name === "Programação") ?? sheets[0];
-  if (!target) throw new Error("Nenhuma aba encontrada no arquivo");
+  if (!target) throw new Error(msg("Nenhuma aba encontrada no arquivo"));
 
   const relId = target[2]!;
   const rel = new RegExp(`<Relationship\\b[^>]*Id="${relId}"[^>]*Target="([^"]*)"`).exec(relXml);
   let path = rel?.[1] ?? "worksheets/sheet1.xml";
   if (!path.startsWith("xl/")) path = `xl/${path.replace(/^\/?xl\//, "")}`;
-  if (!names.includes(path)) throw new Error("Planilha não encontrada no arquivo");
+  if (!names.includes(path)) throw new Error(msg("Planilha não encontrada no arquivo"));
 
   const sheetXml = await zip.readText(path);
-  if (!sheetXml) throw new Error("Não foi possível ler a planilha");
+  if (!sheetXml) throw new Error(msg("Não foi possível ler a planilha"));
 
   const shared = await readSharedStrings(zip);
   const rows: unknown[][] = [];

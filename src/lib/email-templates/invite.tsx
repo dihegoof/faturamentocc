@@ -11,6 +11,8 @@ import {
   Preview,
   Text,
 } from '@react-email/components'
+import { msg } from "@/lib/messages";
+
 
 interface InviteEmailProps {
   siteName: string
@@ -27,25 +29,20 @@ export const InviteEmail = ({
     <Head>
       <style>{darkModeCss}</style>
     </Head>
-    <Preview>You've been invited to join {siteName}</Preview>
+    <Preview>{msg("You've been invited to join")}{" "}{siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>You've been invited</Heading>
+        <Heading style={h1}>{msg("You've been invited")}</Heading>
         <Text style={text}>
-          You've been invited to join{' '}
+          {msg("You've been invited to join")}{' '}
           <Link href={siteUrl} style={link}>
             <strong>{siteName}</strong>
           </Link>
-          . Click the button below to accept the invitation and create your
-          account.
-        </Text>
+          {msg(". Click the button below to accept the invitation and create your account.")}</Text>
         <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Accept Invitation
-        </Button>
+          {msg("Accept Invitation")}</Button>
         <Text style={footer}>
-          If you weren't expecting this invitation, you can safely ignore this
-          email.
-        </Text>
+          {msg("If you weren't expecting this invitation, you can safely ignore this email.")}</Text>
       </Container>
     </Body>
   </Html>

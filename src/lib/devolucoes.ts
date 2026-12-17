@@ -1,4 +1,6 @@
 import { type Client, type CatalogRow } from "./cargo-api";
+import { msg } from "@/lib/messages";
+
 
 export const NFD_FIXED = {
   cnpj: "49319411001539",
@@ -120,19 +122,19 @@ function extrairNfReferenciada(text: string): string {
 
 export function parseNFDText(text: string, clients: Client[], catalog: CatalogRow[]) {
   if (!naturezaValida(text)) {
-    throw new Error("Nota inválida: a Natureza da Operação deve ser Devolução ou Dev.");
+    throw new Error(msg("Nota inválida: a Natureza da Operação deve ser Devolução ou Dev."));
   }
 
   const nfReferenciada = extrairNfReferenciada(text);
   if (!nfReferenciada) {
-    throw new Error("Nota inválida: NF de referência não encontrada nas informações complementares.");
+    throw new Error(msg("Nota inválida: NF de referência não encontrada nas informações complementares."));
   }
 
   const cnpjsNaNota = [...text.matchAll(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g)]
     .map(([cnpj]) => cnpj.replace(/\D/g, ""));
   const cnpjEmitente = cnpjsNaNota[0] ?? "";
   if (!cnpjEmitente) {
-    throw new Error("Nota inválida: CNPJ de quem está devolvendo não identificado.");
+    throw new Error(msg("Nota inválida: CNPJ de quem está devolvendo não identificado."));
   }
 
   // No DANFE, o primeiro CNPJ é o do emitente: a empresa que está fazendo a devolução.

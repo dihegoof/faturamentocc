@@ -14,6 +14,8 @@ import {
   setGroupReceivesImport,
   type EmailGroup,
 } from "@/lib/email-groups-api";
+import { msg } from "@/lib/messages";
+
 
 const ORDEM_FIXOS = ["Torre", "Faturamento", "Remessa", "Abastecimento"];
 
@@ -64,10 +66,9 @@ export function ContactsSection() {
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <div>
-        <h2 className="font-display text-xl font-bold">Grupos de e-mail</h2>
+        <h2 className="font-display text-xl font-bold">{msg("Grupos de e-mail")}</h2>
         <p className="text-xs text-muted-foreground">
-          Os modais usam os grupos. Quando a Torre trocar um endereço, basta ajustar aqui.
-        </p>
+          {msg("Os modais usam os grupos. Quando a Torre trocar um endereço, basta ajustar aqui.")}</p>
       </div>
 
       <div className="grid gap-3 md:grid-cols-[200px_1fr]">
@@ -91,7 +92,7 @@ export function ContactsSection() {
 
           <div className="flex gap-1">
             <Input
-              placeholder="Nova transportadora"
+              placeholder={msg("Nova transportadora")}
               value={novaTransportadora}
               onChange={(e) => setNovaTransportadora(e.target.value)}
               className="h-8 text-xs"
@@ -119,23 +120,21 @@ export function ContactsSection() {
               <div>
                 <h3 className="font-display text-base font-bold">{selected.name}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {selected.kind === "fixed" ? "Grupo fixo" : "Grupo de transportadora"} | {emailsDoGrupo.length} e-mail(s)
-                </p>
+                  {selected.kind === "fixed" ? msg("Grupo fixo") : msg("Grupo de transportadora")} | {emailsDoGrupo.length} {msg("e-mail(s)")}</p>
               </div>
               {selected.kind === "carrier" && (
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    if (!window.confirm(`Excluir o grupo ${selected.name} e todos os seus e-mails?`)) return;
+                    if (!window.confirm(msg("Excluir o grupo {name} e todos os seus e-mails?", { "name": selected.name }))) return;
                     void run(async () => {
                       await deleteCarrierGroup(selected.id);
                       setSelectedId(null);
                     });
                   }}
                 >
-                  <Trash2 className="mr-1 h-4 w-4" /> Excluir grupo
-                </Button>
+                  <Trash2 className="mr-1 h-4 w-4" /> {msg("Excluir grupo")}</Button>
               )}
             </div>
 
@@ -145,12 +144,11 @@ export function ContactsSection() {
                 checked={selected.receives_import}
                 onChange={(e) => void run(() => setGroupReceivesImport(selected.id, e.target.checked))}
               />
-              Recebe o e-mail de importação da Remessa
-            </label>
+              {msg("Recebe o e-mail de importação da Remessa")}</label>
 
             <div className="flex gap-2">
               <Input
-                placeholder="E-mail"
+                placeholder={msg("E-mail")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="h-8 max-w-xs text-xs"
@@ -173,13 +171,12 @@ export function ContactsSection() {
                   })
                 }
               >
-                <Plus className="h-4 w-4" /> Adicionar
-              </Button>
+                <Plus className="h-4 w-4" /> {msg("Adicionar")}</Button>
             </div>
 
             <div className="max-h-40 overflow-y-auto rounded-md border p-2">
               {emailsDoGrupo.length === 0 ? (
-                <p className="py-1 text-center text-xs text-muted-foreground">Nenhum e-mail neste grupo.</p>
+                <p className="py-1 text-center text-xs text-muted-foreground">{msg("Nenhum e-mail neste grupo.")}</p>
               ) : (
                 <div className="flex flex-wrap gap-1">
                   {emailsDoGrupo.map((m) => (
@@ -187,7 +184,7 @@ export function ContactsSection() {
                       {m.email}
                       <button
                         type="button"
-                        aria-label={`Remover ${m.email}`}
+                        aria-label={msg("Remover {email}", { "email": m.email })}
                         onClick={() => void run(() => removeGroupMember(m.id))}
                       >
                         <X className="h-3 w-3" />
@@ -199,7 +196,7 @@ export function ContactsSection() {
             </div>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Nenhum grupo cadastrado.</p>
+          <p className="text-xs text-muted-foreground">{msg("Nenhum grupo cadastrado.")}</p>
         )}
       </div>
     </section>

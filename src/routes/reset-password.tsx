@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUser, homeFor } from "@/lib/auth";
+import { msg } from "@/lib/messages";
+
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Definir senha | Cargas Fountain Agua Mineral LTDA" }] }),
+  head: () => ({ meta: [{ title: msg("Definir senha | Cargas Fountain Agua Mineral LTDA") }] }),
   component: ResetPasswordPage,
 });
 
@@ -44,11 +46,11 @@ function ResetPasswordPage() {
     e.preventDefault();
     setError("");
     if (password.length < 8) {
-      setError("A senha precisa ter pelo menos 8 caracteres.");
+      setError(msg("A senha precisa ter pelo menos 8 caracteres."));
       return;
     }
     if (password !== confirm) {
-      setError("As senhas não conferem.");
+      setError(msg("As senhas não conferem."));
       return;
     }
     setBusy(true);
@@ -59,12 +61,12 @@ function ResetPasswordPage() {
       if (!user) {
         await supabase.auth.signOut();
         throw new Error(
-          "Senha definida, mas a conta está sem acesso ou desativada. Consulte o administrador.",
+          msg("Senha definida, mas a conta está sem acesso ou desativada. Consulte o administrador."),
         );
       }
       await navigate({ to: homeFor(user.profile), replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível definir a senha.");
+      setError(err instanceof Error ? err.message : msg("Não foi possível definir a senha."));
     } finally {
       setBusy(false);
     }
@@ -74,29 +76,26 @@ function ResetPasswordPage() {
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex items-center gap-3 border-b bg-primary px-6 py-5 text-primary-foreground">
         <Truck className="size-7" />
-        <span className="font-display text-2xl font-bold">CARGAS |  FOUNTAIN AGUA MINERAL LTDA</span>
+        <span className="font-display text-2xl font-bold">{msg("CARGAS | FOUNTAIN AGUA MINERAL LTDA")}</span>
       </header>
       <main className="flex flex-1 items-center justify-center px-5 py-12">
         {ready === false ? (
           <div className="w-full max-w-sm space-y-4">
-            <h1 className="font-display text-3xl font-bold">Link inválido ou expirado</h1>
+            <h1 className="font-display text-3xl font-bold">{msg("Link inválido ou expirado")}</h1>
             <p className="text-sm text-muted-foreground">
-              Peça um novo convite ao administrador ou use "Esqueci a senha" na tela de login.
-            </p>
+              {msg("Peça um novo convite ao administrador ou use \"Esqueci a senha\" na tela de login.")}</p>
             <Button className="w-full" onClick={() => navigate({ to: "/auth" })}>
-              Ir para o login
-            </Button>
+              {msg("Ir para o login")}</Button>
           </div>
         ) : (
           <form onSubmit={submit} className="w-full max-w-sm space-y-5">
             <div>
               <span className="text-sm font-semibold uppercase text-primary">
-                Operação de cargas
-              </span>
-              <h1 className="mt-2 font-display text-4xl font-bold">Definir senha</h1>
+                {msg("Operação de cargas")}</span>
+              <h1 className="mt-2 font-display text-4xl font-bold">{msg("Definir senha")}</h1>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Nova senha</Label>
+              <Label htmlFor="password">{msg("Nova senha")}</Label>
               <Input
                 id="password"
                 type="password"
@@ -108,7 +107,7 @@ function ResetPasswordPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm">Confirmar senha</Label>
+              <Label htmlFor="confirm">{msg("Confirmar senha")}</Label>
               <Input
                 id="confirm"
                 type="password"
@@ -126,7 +125,7 @@ function ResetPasswordPage() {
             )}
             <Button type="submit" disabled={busy || !ready} className="w-full">
               <KeyRound className="size-4" />
-              {ready === null ? "Validando link…" : busy ? "Aguarde…" : "Salvar senha"}
+              {ready === null ? msg("Validando link…") : busy ? msg("Aguarde…") : msg("Salvar senha")}
             </Button>
           </form>
         )}

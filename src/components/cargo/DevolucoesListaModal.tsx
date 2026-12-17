@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { ExcluirDevolucaoButton } from "@/components/cargo/ExcluirDevolucaoButton";
+import { msg } from "@/lib/messages";
+
 
 type DevolucaoLinha = {
   id?: string;
@@ -200,7 +202,7 @@ export function DevolucoesListaModal({
 
   const salvarObservacao = async (devolucao: DevolucaoCard) => {
     if (!devolucao.numeroNfd) {
-      toast.error("Não foi possível identificar o número da NFD para atualizar.");
+      toast.error(msg("Não foi possível identificar o número da NFD para atualizar."));
       return;
     }
 
@@ -214,13 +216,13 @@ export function DevolucoesListaModal({
       if (erroBanco) throw new Error(erroBanco.message);
 
       await queryClient.invalidateQueries({ queryKey: ["devolucoes"] });
-      toast.success("Observação atualizada.");
+      toast.success(msg("Observação atualizada."));
       cancelarEdicao();
     } catch (erro) {
       toast.error(
         erro instanceof Error
           ? erro.message
-          : "Não foi possível salvar a observação.",
+          : msg("Não foi possível salvar a observação."),
       );
     } finally {
       setSalvando(false);
@@ -241,7 +243,7 @@ export function DevolucoesListaModal({
       <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Devoluções {devolucoes.length > 0 && `(${devolucoes.length})`}
+            {msg("Devoluções")}{" "}{devolucoes.length > 0 && `(${devolucoes.length})`}
           </DialogTitle>
         </DialogHeader>
 
@@ -249,7 +251,7 @@ export function DevolucoesListaModal({
           <Input
             value={busca}
             onChange={(evento) => setBusca(evento.target.value)}
-            placeholder="Buscar por NFD, NF referenciada, SKU, destino, motivo ou observação"
+            placeholder={msg("Buscar por NFD, NF referenciada, SKU, destino, motivo ou observação")}
             className="h-9 min-w-0 flex-1"
           />
           <Button
@@ -260,32 +262,29 @@ export function DevolucoesListaModal({
             }}
           >
             <Plus className="mr-1 h-4 w-4" />
-            Add devolução
-          </Button>
+            {msg("Add devolução")}</Button>
         </div>
 
         {busca.trim() && !isLoading && !isError && (
           <p className="text-xs text-muted-foreground">
-            {filtradas.length} de {devolucoes.length} devolução(ões)
-          </p>
+            {filtradas.length} {msg("de")}{" "}{devolucoes.length} {msg("devolução(ões)")}</p>
         )}
 
         {isLoading ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            Carregando devoluções…
-          </p>
+            {msg("Carregando devoluções…")}</p>
         ) : isError ? (
           <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-            Não foi possível carregar as devoluções:{" "}
-            {error instanceof Error ? error.message : "erro desconhecido"}.
+            {msg("Não foi possível carregar as devoluções:")}{" "}
+            {error instanceof Error ? error.message : msg("erro desconhecido")}.
           </p>
         ) : filtradas.length === 0 ? (
           <div className="py-8 text-center">
             <PackageOpen className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
               {busca.trim()
-                ? "Nenhuma devolução encontrada para essa busca."
-                : "Nenhuma devolução cadastrada."}
+                ? msg("Nenhuma devolução encontrada para essa busca.")
+                : msg("Nenhuma devolução cadastrada.")}
             </p>
           </div>
         ) : (
@@ -301,27 +300,27 @@ export function DevolucoesListaModal({
                   <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-2">
                     <div>
                       <h3 className="font-display text-lg font-bold">
-                        ID#{devolucao.numeroNfd || "NFD"}
+                        {msg("ID#")}{devolucao.numeroNfd || msg("NFD")}
                       </h3>
                       <p className="text-xs text-muted-foreground">
-                        Chegou: {formatarData(devolucao.dataChegou)}
+                        {msg("Chegou:")}{" "}{formatarData(devolucao.dataChegou)}
                       </p>
                     </div>
                     {devolucao.nfReferenciada && (
                       <span className="rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800">
-                        NF ref. {devolucao.nfReferenciada}
+                        {msg("NF ref.")}{" "}{devolucao.nfReferenciada}
                       </span>
                     )}
                   </div>
 
                   <div className="space-y-1 text-sm">
                     <p>
-                      <span className="text-muted-foreground">Destino: </span>
+                      <span className="text-muted-foreground">{msg("Destino:")}{" "}</span>
                       <strong>{devolucao.destino || "—"}</strong>
                     </p>
                     {devolucao.motivo && (
                       <p>
-                        <span className="text-muted-foreground">Motivo: </span>
+                        <span className="text-muted-foreground">{msg("Motivo:")}{" "}</span>
                         {devolucao.motivo}
                       </p>
                     )}
@@ -329,12 +328,10 @@ export function DevolucoesListaModal({
 
                   <div className="space-y-2">
                     <p className="text-xs font-semibold uppercase text-muted-foreground">
-                      Produtos devolvidos
-                    </p>
+                      {msg("Produtos devolvidos")}</p>
                     {devolucao.produtos.length === 0 ? (
                       <p className="text-sm text-muted-foreground">
-                        Nenhum produto informado.
-                      </p>
+                        {msg("Nenhum produto informado.")}</p>
                     ) : (
                       devolucao.produtos.map((produto, indice) => (
                         <div
@@ -342,10 +339,10 @@ export function DevolucoesListaModal({
                           className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2 py-1.5 text-sm"
                         >
                           <span className="font-mono font-semibold">
-                            {produto.sku || "SKU não informado"}
+                            {produto.sku || msg("SKU não informado")}
                           </span>
                           <span className="text-muted-foreground">
-                            Qtd.: {produto.quantidade}
+                            {msg("Qtd.:")}{" "}{produto.quantidade}
                           </span>
                         </div>
                       ))
@@ -355,8 +352,7 @@ export function DevolucoesListaModal({
                   <div className="space-y-2 border-t pt-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold uppercase text-muted-foreground">
-                        Observação
-                      </span>
+                        {msg("Observação")}</span>
                       {!estaEditando && (
                         <Button
                           type="button"
@@ -366,8 +362,7 @@ export function DevolucoesListaModal({
                           onClick={() => iniciarEdicao(devolucao)}
                         >
                           <Pencil className="mr-1 h-3.5 w-3.5" />
-                          Editar
-                        </Button>
+                          {msg("Editar")}</Button>
                       )}
                     </div>
 
@@ -379,7 +374,7 @@ export function DevolucoesListaModal({
                           onChange={(evento) =>
                             setObservacaoEditada(evento.target.value)
                           }
-                          placeholder="Escreva uma observação para esta devolução"
+                          placeholder={msg("Escreva uma observação para esta devolução")}
                         />
                         <div className="flex justify-end gap-2">
                           <Button
@@ -390,8 +385,7 @@ export function DevolucoesListaModal({
                             disabled={salvando}
                           >
                             <X className="mr-1 h-4 w-4" />
-                            Cancelar
-                          </Button>
+                            {msg("Cancelar")}</Button>
                           <Button
                             type="button"
                             size="sm"
@@ -399,13 +393,13 @@ export function DevolucoesListaModal({
                             disabled={salvando}
                           >
                             <Save className="mr-1 h-4 w-4" />
-                            {salvando ? "Salvando…" : "Salvar"}
+                            {salvando ? msg("Salvando…") : msg("Salvar")}
                           </Button>
                         </div>
                       </div>
                     ) : (
                       <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                        {devolucao.observacao || "Sem observação."}
+                        {devolucao.observacao || msg("Sem observação.")}
                       </p>
                     )}
                   </div>

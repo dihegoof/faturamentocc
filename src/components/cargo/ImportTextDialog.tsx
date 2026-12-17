@@ -27,6 +27,8 @@ import { ImportProgress } from "@/components/cargo/ImportProgress";
 import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api"
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { msg } from "@/lib/messages";
+
 
 export function ImportTextDialog({
   open,
@@ -119,7 +121,7 @@ export function ImportTextDialog({
       );
     } catch (e) {
       setReview(null);
-      toast.error(`Não foi possível validar os destinos: ${(e as Error).message}`);
+      toast.error(msg("Não foi possível validar os destinos: {message}", { "message": (e as Error).message }));
     } finally {
       setAnalyzing(false);
     }
@@ -136,14 +138,14 @@ export function ImportTextDialog({
       const { inserted, linked, skipped, bloqueadas, warnings } = result;
       warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));
       if (!inserted && !linked && bloqueadas.length) {
-        toast.error("Importação não liberada. Corrija o centro e o destino indicados.");
+        toast.error(msg("Importação não liberada. Corrija o centro e o destino indicados."));
         return;
       }
       toast.success(
-        `${inserted} importada(s) ` +
-        (linked ? ` | porém ${linked} vinculada(s) à agenda` : "") +
-        (skipped.length ? ` e ${skipped.length} ignorada(s)` : "") +
-        (bloqueadas.length ? ` | ${bloqueadas.length} bloqueada(s)` : ""),
+        msg("{inserted} importada(s) ", { "inserted": inserted }) +
+        (linked ? msg(" | porém {linked} vinculada(s) à agenda", { "linked": linked }) : "") +
+        (skipped.length ? msg(" e {length} ignorada(s)", { "length": skipped.length }) : "") +
+        (bloqueadas.length ? msg(" | {length} bloqueada(s)", { "length": bloqueadas.length }) : ""),
       );
       const fresh = pendentes.filter((l) => !bloqueadas.includes(l.load_number));
       if ((inserted || linked) && fresh.length) {
@@ -167,7 +169,7 @@ export function ImportTextDialog({
         }));
         const mail = buildImportEmail(paraEmail);
         if (!to.length) {
-          toast.warning("Nenhum email do faturamento encontrado, por favor contacte um administrador,");
+          toast.warning(msg("Nenhum email do faturamento encontrado, por favor contacte um administrador,"));
         } else {
           window.location.href = mailtoHref(to, cc, mail.subject, mail.body);
         }
@@ -189,24 +191,23 @@ export function ImportTextDialog({
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Importar cargas
-          </DialogTitle>
+            {msg("Importar cargas")}</DialogTitle>
         </DialogHeader>
         {progress ? (
           <ImportProgress done={progress.done} total={progress.total} />
         ) : !review ? (
           <>
-            <p className="text-sm text-muted-foreground">Insira as linhas de cargas para importação</p>
+            <p className="text-sm text-muted-foreground">{msg("Insira as linhas de cargas para importação")}</p>
             <Textarea
               rows={12}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Digite nesse campo..."
+              placeholder={msg("Digite nesse campo...")}
               className="font-mono text-xs"
             />
             <DialogFooter>
               <Button onClick={analyze} disabled={!text.trim() || analyzing}>
-                {analyzing ? "Analisando…" : "Analisar"}
+                {analyzing ? msg("Analisando…") : msg("Analisar")}
               </Button>
             </DialogFooter>
           </>
@@ -219,8 +220,7 @@ export function ImportTextDialog({
             ))}
             {review.some((l) => l.blockReason) && (
               <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive">
-                Há carga(s) bloqueada(s). Elas não serão gravadas; corrija o centro ou o nome do destino.
-              </div>
+                {msg("Há carga(s) bloqueada(s). Elas não serão gravadas; corrija o centro ou o nome do destino.")}</div>
             )}
             <div className="space-y-2">
               {review.map((l) => (
@@ -230,38 +230,33 @@ export function ImportTextDialog({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-display text-lg font-bold">Carga {l.load_number}</span>
+                      <span className="font-display text-lg font-bold">{msg("Carga")}{" "}{l.load_number}</span>
                       <span className="ml-2 text-xs text-muted-foreground">
                         {l.load_date.split("-").reverse().join("/")}
                       </span>
                     </div>
                     {l.blockReason ? (
                       <span className="rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
-                        Importação bloqueada
-                      </span>
+                        {msg("Importação bloqueada")}</span>
                     ) : l.duplicate ? (
                       <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">
-                        Ignorada por já existir!
-                      </span>
+                        {msg("Ignorada por já existir!")}</span>
                     ) : l.ehVinculo ? (
                       <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                        Vinculada à agenda
-                      </span>
+                        {msg("Vinculada à agenda")}</span>
                     ) : (
                       <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-                        Nova
-                      </span>
+                        {msg("Nova")}</span>
                     )}
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
                     {formatPlateLine(l, "remessa")}
-                    {l.dt ? ` | Transporte ${l.dt}` : ""}
+                    {l.dt ? msg(" | Transporte {dt}", { "dt": l.dt }) : ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {l.origin} → {l.destination_code ? `${l.destination_code} ` : ""}
-                    {l.destination} | {fmtNum(l.pallets)} pallets | {l.products.length} produto(s) -{" "}
-                    {fmtNum(l.products.reduce((s, p) => s + p.boxes, 0))} caixas
-                  </div>
+                    {l.origin} → {l.destination_code ? msg("{destination_code} ", { "destination_code": l.destination_code }) : ""}
+                    {l.destination} | {fmtNum(l.pallets)} {msg("pallets |")}{" "}{l.products.length} {msg("produto(s) -")}{" "}
+                    {fmtNum(l.products.reduce((s, p) => s + p.boxes, 0))} {msg("caixas")}</div>
                   {l.blockReason && (
                     <div role="alert" className="mt-2 flex items-start gap-1 text-xs font-semibold text-destructive">
                       <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> {l.blockReason}
@@ -284,11 +279,9 @@ export function ImportTextDialog({
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setReview(null)}>
-                Voltar e editar
-              </Button>
+                {msg("Voltar e editar")}</Button>
               <Button onClick={save} disabled={saving || !review.some((l) => !l.duplicate && !l.blockReason)}>
-                Gravar {review.filter((l) => !l.duplicate && !l.blockReason).length} carga(s)
-              </Button>
+                {msg("Gravar")}{" "}{review.filter((l) => !l.duplicate && !l.blockReason).length} {msg("carga(s)")}</Button>
             </DialogFooter>
           </>
         )}

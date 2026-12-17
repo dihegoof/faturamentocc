@@ -7,6 +7,8 @@ import { getCurrentUser, canAccess, homeFor, type AppUser } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { ReportFooter } from "@/components/cargo/ReportFooter";
 import { HeaderSlotProvider, useHeaderSlot } from "@/components/cargo/AppHeader";
+import { msg } from "@/lib/messages";
+
 
 export function AccountShell({ children }: { children: ReactNode }) {
   return (
@@ -55,8 +57,7 @@ function ShellInner({ children }: { children: ReactNode }) {
     setTrailing(
       <Button variant="ghost" size="sm" onClick={logout} className="text-primary-foreground hover:bg-primary-foreground/15">
         <LogOut className="size-4" />
-        Sair
-      </Button>,
+        {msg("Sair")}</Button>,
     );
     return () => setTrailing(null);
     // logout é recriado a cada render, mas usa só qc e navigate, estáveis.
@@ -64,7 +65,7 @@ function ShellInner({ children }: { children: ReactNode }) {
   }, [setTrailing]);
 
   if (!user || !allowed(user, path))
-    return <p className="p-6 text-muted-foreground">Carregando conta…</p>;
+    return <p className="p-6 text-muted-foreground">{msg("Carregando conta…")}</p>;
 
   async function logout() {
     await qc.cancelQueries();
@@ -86,9 +87,9 @@ function ShellInner({ children }: { children: ReactNode }) {
         <nav className="flex flex-wrap gap-1 text-sm">
           {(
             [
-              ["/faturamento", "Faturamento"],
-              ["/remessa", "Remessa"],
-              ["/painel", "Painel"],
+              ["/faturamento", msg("Faturamento")],
+              ["/remessa", msg("Remessa")],
+              ["/painel", msg("Painel")],
             ] as const
           ).map(([to, label]) => (
             <Link

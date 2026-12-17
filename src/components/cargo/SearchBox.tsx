@@ -1,5 +1,7 @@
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { msg } from "@/lib/messages";
+
 
 export function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -9,7 +11,7 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (v: st
         autoFocus
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Digite o tansporte, placa ou transportadora…"
+        placeholder={msg("Digite o tansporte, placa ou transportadora…")}
         className="h-14 rounded-xl bg-card pl-12 text-lg shadow-sm"
       />
     </div>

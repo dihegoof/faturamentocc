@@ -1,15 +1,16 @@
+import { msg } from "@/lib/messages";
 export type CargoStatus = "pendente" | "faturado" | "impressa" | "corte" | "finalizada";
 
 export const STATUSES: { key: CargoStatus; label: string; tone: string }[] = [
-  { key: "pendente", label: "Pendente", tone: "status-pendente" },
-  { key: "faturado", label: "Faturado", tone: "status-faturado" },
-  { key: "impressa", label: "Impressa ag. CT-e", tone: "status-impressa" },
-  { key: "corte", label: "Erro", tone: "status-corte" },
-  { key: "finalizada", label: "Finalizada", tone: "status-finalizada" },
+  { key: "pendente", label: msg("Pendente"), tone: "status-pendente" },
+  { key: "faturado", label: msg("Faturado"), tone: "status-faturado" },
+  { key: "impressa", label: msg("Impressa ag. CT-e"), tone: "status-impressa" },
+  { key: "corte", label: msg("Erro"), tone: "status-corte" },
+  { key: "finalizada", label: msg("Finalizada"), tone: "status-finalizada" },
 ];
 
 export const statusLabel = (s: string) =>
-  s === "erro_virada" ? "Pendência" : (STATUSES.find((x) => x.key === s)?.label ?? s);
+  s === "erro_virada" ? msg("Pendência") : (STATUSES.find((x) => x.key === s)?.label ?? s);
 
 /** Pendência da virada só pode ir para finalizada; os demais seguem livres entre os status. */
 export function allowedNextStatuses(current: string): string[] {
@@ -22,8 +23,8 @@ export function canRequestCte(
   l: { status: string; created_at: string },
   today: string,
 ): { ok: boolean; reason?: string } {
-  if (l.status !== "impressa") return { ok: false, reason: "Só cargas em Impressa ag. CT-e." };
-  if (localDay(l.created_at) !== today) return { ok: false, reason: "Só no dia da importação." };
+  if (l.status !== "impressa") return { ok: false, reason: msg("Só cargas em Impressa ag. CT-e.") };
+  if (localDay(l.created_at) !== today) return { ok: false, reason: msg("Só no dia da importação.") };
   return { ok: true };
 }
 
@@ -46,14 +47,14 @@ export function diffAgendaProducts(
   const a = sum(agenda), b = sum(imported), out: string[] = [];
   new Set([...a.keys(), ...b.keys()]).forEach((code) => {
     const x = a.get(code), y = b.get(code);
-    if (x === undefined) out.push(`${code} não estava na agenda (${y} cx)`);
-    else if (y === undefined) out.push(`${code} faltou (agenda ${x} cx)`);
-    else if (x !== y) out.push(`${code}: agenda ${x} cx, importado ${y} cx`);
+    if (x === undefined) out.push(msg("{code} não estava na agenda ({y} cx)", { "code": code, "y": y }));
+    else if (y === undefined) out.push(msg("{code} faltou (agenda {x} cx)", { "code": code, "x": x }));
+    else if (x !== y) out.push(msg("{code}: agenda {x} cx, importado {y} cx", { "code": code, "x": x, "y": y }));
   });
   return out;
 }
 
-export const CORTE_REASONS = ["Corte", "Aguardando valor no sistema", "Carga com erro"];
+export const CORTE_REASONS = [msg("Corte"), msg("Aguardando valor no sistema"), msg("Carga com erro")];
 
 export function cardTone(load: Pick<CargoLoad, "status" | "has_exit">): string {
   if (load.status === "finalizada") return load.has_exit === false ? "finalizada-sem" : "finalizada-com";
@@ -201,13 +202,17 @@ export function validateLoadDestination<T extends DestinationDirectoryEntry>(
   const nameMatches = exactMatches.length ? exactMatches : clients.filter((client) => destinationNamesMatch(destination, client.name));
   const suggestion = nameMatches.find((client) => normalizeCenter(client.center_code) !== center);
   const suggestionText = suggestion
-    ? ` Para "${destination}", o cadastro aponta ${normalizeCenter(suggestion.center_code) || "cliente sem centro"} - ${suggestion.name}.`
+    ? msg(" Para \"{destination}\", o cadastro aponta {center} - {name}.", {
+        destination,
+        center: normalizeCenter(suggestion.center_code) || msg("cliente sem centro"),
+        name: suggestion.name,
+      })
     : "";
 
   if (!destination) {
     return {
       client: null,
-      error: `Carga ${load.load_number}: informe o nome do destino para conferir com o centro. Importação bloqueada.`,
+      error: msg("Carga {load_number}: informe o nome do destino para conferir com o centro. Importação bloqueada.", { "load_number": load.load_number }),
     };
   }
 
@@ -215,14 +220,14 @@ export function validateLoadDestination<T extends DestinationDirectoryEntry>(
     if (centerClients.length !== 1) {
       return {
         client: null,
-        error: `Carga ${load.load_number}: o centro ${center} não foi identificado no cadastro.${suggestionText} Importação bloqueada.`,
+        error: msg("Carga {load_number}: o centro {center} não foi identificado no cadastro.{suggestionText} Importação bloqueada.", { "load_number": load.load_number, "center": center, "suggestionText": suggestionText }),
       };
     }
     const client = centerClients[0]!;
     if ((exactMatches.length > 0 && !exactMatches.includes(client)) || !destinationNamesMatch(destination, client.name)) {
       return {
         client: null,
-        error: `Carga ${load.load_number}: o centro ${center} pertence a "${client.name}", mas a carga informou "${destination}".${suggestionText} Corrija o centro ou o destino; importação bloqueada.`,
+        error: msg("Carga {load_number}: o centro {center} pertence a \"{name}\", mas a carga informou \"{destination}\".{suggestionText} Corrija o centro ou o destino; importação bloqueada.", { "load_number": load.load_number, "center": center, "name": client.name, "destination": destination, "suggestionText": suggestionText }),
       };
     }
     return { client, error: null };
@@ -233,7 +238,7 @@ export function validateLoadDestination<T extends DestinationDirectoryEntry>(
   }
   return {
     client: null,
-    error: `Carga ${load.load_number}: o destino "${destination}" sem centro não foi identificado com segurança no cadastro. Importação bloqueada.`,
+    error: msg("Carga {load_number}: o destino \"{destination}\" sem centro não foi identificado com segurança no cadastro. Importação bloqueada.", { "load_number": load.load_number, "destination": destination }),
   };
 }
 
@@ -242,9 +247,13 @@ export function agendaDestinationWarning(
   agenda: DestinationPair,
 ): string | null {
   if (destinationPairMatches(load, agenda)) return null;
-  const imported = `${normalizeCenter(load.destination_code) || "sem centro"} - ${load.destination || "sem nome"}`;
-  const scheduled = `${normalizeCenter(agenda.destination_code) || "sem centro"} - ${agenda.destination || "sem nome"}`;
-  return `Carga ${load.load_number}: o destino da Remessa (${imported}) difere da agenda (${scheduled}). Prevalece o destino validado da Remessa.`;
+  const imported = `${normalizeCenter(load.destination_code) || msg("sem centro")} - ${load.destination || msg("sem nome")}`;
+  const scheduled = `${normalizeCenter(agenda.destination_code) || msg("sem centro")} - ${agenda.destination || msg("sem nome")}`;
+  return msg("Carga {load_number}: o destino da Remessa ({imported}) difere da agenda ({scheduled}). Prevalece o destino validado da Remessa.", {
+    load_number: load.load_number,
+    imported,
+    scheduled,
+  });
 }
 
 export function normalizePlate(raw: string): string {
@@ -394,7 +403,7 @@ export function parseCargoText(
     const loads = parsePositionalRows(lines, fallbackDate);
     if (!loads.length) {
       errors.push(
-        "Nenhuma carga reconhecida. Cole as linhas na ordem: Data, Nº Carga, Origem, Sigla destino, Destino, SKU, Descrição, Caixas, Pallets, Transportadora, Placa, Transporte (DT).",
+        msg("Nenhuma carga reconhecida. Cole as linhas na ordem: Data, Nº Carga, Origem, Sigla destino, Destino, SKU, Descrição, Caixas, Pallets, Transportadora, Placa, Transporte (DT)."),
       );
     }
     return { loads, errors };
@@ -444,14 +453,14 @@ export function parseCargoText(
     } else {
       const check = (field: "origin" | "destination" | "carrier", v?: string) => {
         if (v && load![field] && v !== load![field])
-          load!.warnings.push(`${field} divergente: "${load![field]}" x "${v}"`);
+          load!.warnings.push(msg("{field} divergente: \"{valor}\" x \"{v}\"", { "field": field, "valor": load![field], "v": v }));
       };
       check("origin", row.origin);
       check("destination", row.destination);
       check("carrier", row.carrier);
       const p = normalizePlate(row.plate || "");
       if (p && load.plate && p !== load.plate)
-        load.warnings.push(`Placa divergente: ${load.plate} x ${p}`);
+        load.warnings.push(msg("Placa divergente: {plate} x {p}", { "plate": load.plate, "p": p }));
       if (row.pallets && num(row.pallets) !== load.pallets)
         load.pallets = Math.max(load.pallets, num(row.pallets));
     }
@@ -470,12 +479,12 @@ export function parseCargoText(
 }
 
 function addLoadWarnings(l: ParsedLoad) {
-  if (!l.plate) l.warnings.push("Placa não encontrada");
-  else if (!isValidPlate(l.plate)) l.warnings.push(`Placa fora do padrão: ${l.plate}`);
-  if (!l.dt) l.warnings.push("Transporte não encontrado");
-  if (!l.carrier) l.warnings.push("Transportadora não encontrada");
-  if (!l.products.length) l.warnings.push("Nenhum produto encontrad");
-  if (l.products.some((p) => !p.boxes)) l.warnings.push("Produto com 0 caixas");
+  if (!l.plate) l.warnings.push(msg("Placa não encontrada"));
+  else if (!isValidPlate(l.plate)) l.warnings.push(msg("Placa fora do padrão: {plate}", { "plate": l.plate }));
+  if (!l.dt) l.warnings.push(msg("Transporte não encontrado"));
+  if (!l.carrier) l.warnings.push(msg("Transportadora não encontrada"));
+  if (!l.products.length) l.warnings.push(msg("Nenhum produto encontrad"));
+  if (l.products.some((p) => !p.boxes)) l.warnings.push(msg("Produto com 0 caixas"));
 }
 
 const blank = (v: string | undefined) => {
@@ -539,7 +548,7 @@ export function parsePositionalRows(lines: string[], fallbackDate = todayISO()):
           if (!v) return;
           if (!load![field]) load![field] = v;
           else if (load![field] !== v && !load!.warnings.some((w) => w.startsWith(label)))
-            load!.warnings.push(`${label} divergente: "${load![field]}" x "${v}"`);
+            load!.warnings.push(msg("{label} divergente: \"{valor}\" x \"{v}\"", { "label": label, "valor": load![field], "v": v }));
         };
         fill("origin", origin, "Origem");
         fill("destination", destName, "Destino");
@@ -594,26 +603,36 @@ export function downloadCSV(name: string, rows: Record<string, unknown>[]) {
 /** CT-e manual e-mail. Several loads of the same carrier share one e-mail. */
 export function buildCteEmail(
   loads: Pick<CargoLoad, "dt" | "plate" | "carrier">[],
-  greeting = new Date().getHours() < 12 ? "Bom dia" : "Boa tarde",
+  greeting = new Date().getHours() < 12 ? msg("Bom dia") : msg("Boa tarde"),
 ) {
   const carrier = loads[0]?.carrier?.trim() || "—";
   const plates = loads.map((l) => normalizePlate(l.plate ?? "") || "—");
-  const subject = `Emissão CTe manual - ${carrier.toUpperCase()}  ${plates.join(", ")}`;
+  const subject = msg("Emissão CTe manual - {carrier}  {plates}", {
+    carrier: carrier.toUpperCase(),
+    plates: plates.join(", "),
+  });
   const multi = loads.length > 1;
   const data = loads
     .map((l, i) => {
       const n = multi ? ` ${i + 1}` : "";
-      return `Transporte${n}: 400${l.dt ?? "—"}\nPlaca${n}: ${plates[i]}`;
+      return msg("Transporte{n}: 400{dt}\nPlaca{n}: {plate}", {
+        n,
+        dt: l.dt ?? "—",
+        plate: plates[i],
+      });
     })
     .join("\n\n");
   const body = [
-    `${greeting},`,
+    msg("{greeting},", { greeting }),
     "",
-    `Por gentileza nos apoiar com o desacordo ${multi ? "dos seguintes transportes" : "do seguinte transporte"} para que a ${carrier} siga com a emissão do CT-e manual, segue dados abaixo:`,
+    msg("Por gentileza nos apoiar com o desacordo {quantidade} para que a {carrier} siga com a emissão do CT-e manual, segue dados abaixo:", {
+      quantidade: multi ? msg("dos seguintes transportes") : msg("do seguinte transporte"),
+      carrier,
+    }),
     "",
     data,
     "",
-    "[Cole aqui a evidência do Triangulus]",
+    msg("[Cole aqui a evidência do Triangulus]"),
   ].join("\n");
   return { subject, body };
 }
@@ -694,8 +713,8 @@ export const importedToday = (
 export function cteTimer(l: Pick<CargoLoad, "cte_requested_at" | "wait_started_at">) {
   const requested = !!l.cte_requested_at && l.cte_requested_at >= l.wait_started_at;
   return requested
-    ? { label: "Solicitado há", since: l.cte_requested_at! }
-    : { label: "Atualizado há", since: l.wait_started_at };
+    ? { label: msg("Solicitado há"), since: l.cte_requested_at! }
+    : { label: msg("Atualizado há"), since: l.wait_started_at };
 }
 
 export function checkBoxes(products: ParsedProduct[], catalog: CatalogProduct[]): string[] {
@@ -704,7 +723,7 @@ export function checkBoxes(products: ParsedProduct[], catalog: CatalogProduct[])
     const c = findCatalog(catalog, p.code);
     if (!c || !p.pallets || !Number(c.boxes_per_pallet)) continue;
     const expected = Math.round(p.pallets * Number(c.boxes_per_pallet));
-    if (expected !== p.boxes) out.push(`${p.code}: ${p.boxes} cx, esperado ${expected} (${p.pallets} pal × ${c.boxes_per_pallet})`);
+    if (expected !== p.boxes) out.push(msg("{code}: {boxes} cx, esperado {expected} ({pallets} pal × {boxes_per_pallet})", { "code": p.code, "boxes": p.boxes, "expected": expected, "pallets": p.pallets, "boxes_per_pallet": c.boxes_per_pallet }));
   }
   return out;
 }
@@ -786,8 +805,8 @@ export const countsTime = (l: Pick<CargoLoad, "load_date" | "status">, today: st
 
 /** Motivo do card bloqueado, para o title. */
 export function lockReason(l: Pick<CargoLoad, "plate" | "carrier" | "load_date">, today: string): string | null {
-  if (isAgendaLocked(l)) return "Aguardando Remessa";
-  if (isFutureLoad(l, today)) return "Carga futura";
+  if (isAgendaLocked(l)) return msg("Aguardando Remessa");
+  if (isFutureLoad(l, today)) return msg("Carga futura");
   return null;
 }
 
@@ -842,7 +861,7 @@ export function buildDtSwapEmail({
   mencaoTransportadora,
   mencaoTorre,
   mencaoAbastecimento,
-  greeting = new Date().getHours() < 12 ? "Bom dia" : "Boa tarde",
+  greeting = new Date().getHours() < 12 ? msg("Bom dia") : msg("Boa tarde"),
 }: {
   oldDt: string;
   newDt: string;
@@ -858,23 +877,31 @@ export function buildDtSwapEmail({
 }) {
   const p = normalizePlate(plate ?? "") || "—";
   const transp = (carrier ?? "—").trim().toUpperCase();
-  const subject = `Troca de DT - ${transp} - ${p} | ${oldDt || "—"} -> ${newDt}`;
+  const subject = msg("Troca de DT - {carrier} - {plate} | {oldDt} -> {newDt}", {
+    carrier: transp,
+    plate: p,
+    oldDt: oldDt || "—",
+    newDt,
+  });
   const body = [
-    `${greeting},`,
+    msg("{greeting},", { greeting }),
     "",
-    "Por gentileza,",
+    msg("Por gentileza,"),
     "",
     cteAuto
-      ? "<" + `${mencaoTransportadora}>, poderia checar a existência de MDF-e para esse transporte? Caso tenha, cancelar para darmos sequência!`
-      : "<" + `${mencaoTransportadora}>, cancelar CT-e para seguirmos com a alteração!`,
+      ? msg("<{mention}>, poderia checar a existência de MDF-e para esse transporte? Caso tenha, cancelar para darmos sequência!", { mention: mencaoTransportadora })
+      : msg("<{mention}>, cancelar CT-e para seguirmos com a alteração!", { mention: mencaoTransportadora }),
     cteAuto
-      ? "<" + `${mencaoTorre}>, nos apoiar com o cancelamento do CT-e troca de transporte devido ${motivo}.`
-      : "<" + `${mencaoTorre}>, nos apoiar com a troca de transporte devido ${motivo}.`,
+      ? msg("<{mention}>, nos apoiar com o cancelamento do CT-e troca de transporte devido {reason}.", { mention: mencaoTorre, reason: motivo })
+      : msg("<{mention}>, nos apoiar com a troca de transporte devido {reason}.", { mention: mencaoTorre, reason: motivo }),
     "",
-    "<" + `${mencaoAbastecimento}>, desconsiderar NF's ${nfs || "—"}, estas serão canceladas.`,
+    msg("<{mention}>, desconsiderar NF's {invoices}, estas serão canceladas.", {
+      mention: mencaoAbastecimento,
+      invoices: nfs || "—",
+    }),
     "",
-    `Transporte antigo: ${oldDt || "—"}`,
-    `Transporte novo: ${newDt}`,
+    msg("Transporte antigo: {oldDt}", { oldDt: oldDt || "—" }),
+    msg("Transporte novo: {newDt}", { newDt }),
   ].join("\n");
   return { subject, body };
 }
@@ -899,11 +926,11 @@ export function validateCteSelection<T extends Pick<CargoLoad, "status" | "carri
   loads: T[],
   _today?: string,
 ): { ok: boolean; error?: string } {
-  if (!loads.length) return { ok: false, error: "Selecione ao menos uma carga" };
+  if (!loads.length) return { ok: false, error: msg("Selecione ao menos uma carga") };
   const wrong = loads.filter((l) => l.status !== "impressa");
-  if (wrong.length) return { ok: false, error: "Só cargas em \"Impressa ag. CT-e\" entram no e-mail" };
+  if (wrong.length) return { ok: false, error: msg("Só cargas em \"Impressa ag. CT-e\" entram no e-mail") };
   const carriers = new Set(loads.map((l) => (l.carrier ?? "").trim().toUpperCase()));
-  if (carriers.size > 1) return { ok: false, error: "Selecione cargas de uma só transportadora" };
+  if (carriers.size > 1) return { ok: false, error: msg("Selecione cargas de uma só transportadora") };
   return { ok: true };
 }
 
@@ -922,7 +949,7 @@ export function importRecipients(
 }
 
 export function buildImportEmail(loads: ParsedLoad[]) {
-  const subject = "Carregamento";
+  const subject = msg("Carregamento");
   const brDate = (iso: string) => {
     const [y, m, d] = (iso || "").split("-");
     return d && m && y ? `${d}/${m}/${y}` : iso || "—";
@@ -931,7 +958,7 @@ export function buildImportEmail(loads: ParsedLoad[]) {
   const cell = (value: string | null | undefined) =>
     (value ?? "").replace(/\s+/g, " ").trim() || "—";
 
-  const linhas: string[] = ["Segue dados para faturamento:", ""];
+  const linhas: string[] = [msg("Segue dados para faturamento:"), ""];
 
   loads.forEach((l, loadIndex) => {
     if (loadIndex > 0) linhas.push("");
@@ -1044,10 +1071,10 @@ export function parseAgenda(rows: unknown[][]): { loads: ParsedAgenda[]; errors:
 
   const loads = [...byNumber.values()];
   for (const l of loads) {
-    if (!l.dt) l.warnings.push("Transporte ausente na agenda");
-    if (!l.destination_code) l.warnings.push("Sigla de destino ausente");
+    if (!l.dt) l.warnings.push(msg("Transporte ausente na agenda"));
+    if (!l.destination_code) l.warnings.push(msg("Sigla de destino ausente"));
   }
-  if (!loads.length) errors.push("Nenhuma carga reconhecida na agenda");
+  if (!loads.length) errors.push(msg("Nenhuma carga reconhecida na agenda"));
   return { loads, errors };
 }
 

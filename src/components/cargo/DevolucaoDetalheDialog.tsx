@@ -17,6 +17,8 @@ import {
   type DevolucaoCard,
   type PerfilDevolucao,
 } from "@/lib/devolucoes-view";
+import { msg } from "@/lib/messages";
+
 
 type Props = {
   devolucao: DevolucaoCard | null;
@@ -56,7 +58,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
       await queryClient.invalidateQueries({ queryKey: ["devolucoes"] });
       toast.success(mensagem);
     } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar.");
+      toast.error(erro instanceof Error ? erro.message : msg("Não foi possível salvar."));
     } finally {
       setSalvando(false);
     }
@@ -69,7 +71,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
         remessa_confirmada_em: new Date().toISOString(),
         remessa_confirmada_por: await usuarioAtualId(),
       }),
-      "Descarga validada. Devolução enviada ao Faturamento.",
+      msg("Descarga validada. Devolução enviada ao Faturamento."),
     );
 
   const confirmarEntrada = () =>
@@ -79,13 +81,13 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
         data_entrada: new Date().toISOString(),
         entrada_registrada_por: await usuarioAtualId(),
       }),
-      "Entrada confirmada. Devolução finalizada.",
+      msg("Entrada confirmada. Devolução finalizada."),
     );
 
   const salvarObservacao = () =>
     gravar(
       async () => ({ obs: observacao.trim() || null }),
-      "Observação salva.",
+      msg("Observação salva."),
     );
 
   return (
@@ -93,7 +95,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2 font-display text-2xl">
-            ID#{devolucao.numeroNfd || "NFD"}
+            {msg("ID#")}{devolucao.numeroNfd || msg("NFD")}
             <span className={`rounded px-2 py-0.5 text-xs font-semibold ${status.classe}`}>
               {status.rotulo}
             </span>
@@ -101,27 +103,26 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
         </DialogHeader>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Info rotulo="Chegou em" valor={formatarData(devolucao.dataChegou)} />
-          <Info rotulo="NF referenciada" valor={devolucao.nfReferenciada || "—"} />
-          <Info rotulo="Destino" valor={devolucao.destino || "—"} className="sm:col-span-2" />
-          <Info rotulo="Motivo" valor={devolucao.motivo || "—"} />
+          <Info rotulo={msg("Chegou em")} valor={formatarData(devolucao.dataChegou)} />
+          <Info rotulo={msg("NF referenciada")} valor={devolucao.nfReferenciada || "—"} />
+          <Info rotulo={msg("Destino")} valor={devolucao.destino || "—"} className="sm:col-span-2" />
+          <Info rotulo={msg("Motivo")} valor={devolucao.motivo || "—"} />
           <Info
-            rotulo="Descarga validada (Remessa)"
+            rotulo={msg("Descarga validada (Remessa)")}
             valor={formatarDataHora(devolucao.remessaValidadaEm)}
           />
           <Info
-            rotulo="Entrada confirmada (Faturamento)"
+            rotulo={msg("Entrada confirmada (Faturamento)")}
             valor={formatarDataHora(devolucao.entradaConfirmadaEm)}
           />
-          {saidaSistema && <Info rotulo="Sai do sistema em" valor={saidaSistema} />}
+          {saidaSistema && <Info rotulo={msg("Sai do sistema em")} valor={saidaSistema} />}
         </div>
 
         <section className="space-y-2">
           <p className="text-xs font-semibold uppercase text-muted-foreground">
-            Produtos devolvidos
-          </p>
+            {msg("Produtos devolvidos")}</p>
           {devolucao.produtos.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum produto informado.</p>
+            <p className="text-sm text-muted-foreground">{msg("Nenhum produto informado.")}</p>
           ) : (
             devolucao.produtos.map((produto, indice) => (
               <div
@@ -129,16 +130,16 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm"
               >
                 <span className="font-mono font-semibold">
-                  {produto.sku || "SKU não informado"}
+                  {produto.sku || msg("SKU não informado")}
                 </span>
-                <span className="text-muted-foreground">Qtd.: {produto.quantidade}</span>
+                <span className="text-muted-foreground">{msg("Qtd.:")}{" "}{produto.quantidade}</span>
               </div>
             ))
           )}
         </section>
 
         <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase text-muted-foreground">Observação</p>
+          <p className="text-xs font-semibold uppercase text-muted-foreground">{msg("Observação")}</p>
           <Textarea
             rows={3}
             value={observacao}
@@ -146,8 +147,8 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
             onChange={(evento) => setObservacao(evento.target.value)}
             placeholder={
               observacaoLiberada
-                ? "Escreva uma observação para esta devolução"
-                : "Liberada após validação da remessa"
+                ? msg("Escreva uma observação para esta devolução")
+                : msg("Liberada após validação da remessa")
             }
           />
           {observacaoLiberada && (
@@ -159,8 +160,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
                 onClick={() => void salvarObservacao()}
               >
                 <Save className="mr-1 h-4 w-4" />
-                Salvar observação
-              </Button>
+                {msg("Salvar observação")}</Button>
             </div>
           )}
         </section>
@@ -171,13 +171,11 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
               <>
                 <Button type="button" disabled={salvando} onClick={() => void validarDescarga()}>
                   <Truck className="mr-1 h-4 w-4" />
-                  Validar descarga
-                </Button>
+                  {msg("Validar descarga")}</Button>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                NFD Pendente de validação por parte da remessa
-              </p>
+                {msg("NFD Pendente de validação por parte da remessa")}</p>
             ))}
 
           {devolucao.status === "validada_pendente_entrada" &&
@@ -188,7 +186,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
                     checked={conferido}
                     onCheckedChange={(valor) => setConferido(valor === true)}
                   />
-                  <span> Conferi a NFD, os produtos e as quantidades.</span>
+                  <span> {msg("Conferi a NFD, os produtos e as quantidades.")}</span>
                 </label>
                 {conferido && (
                   <Button
@@ -197,20 +195,18 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
                     onClick={() => void confirmarEntrada()}
                   >
                     <PackageCheck className="mr-1 h-4 w-4" />
-                    Confirmar entrada
-                  </Button>
+                    {msg("Confirmar entrada")}</Button>
                 )}
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Descarga validada. Aguardando o Faturamento confirmar a entrada.
-              </p>
+                {msg("Descarga validada. Aguardando o Faturamento confirmar a entrada.")}</p>
             ))}
 
           {devolucao.status === "entrada_realizada" && (
             <p className="text-sm text-muted-foreground">
-              Entrada confirmada em {formatarDataHora(devolucao.entradaConfirmadaEm)}.
-              {saidaSistema ? ` Esta devolução sai do sistema em ${saidaSistema}.` : ""}
+              {msg("Entrada confirmada em")}{" "}{formatarDataHora(devolucao.entradaConfirmadaEm)}.
+              {saidaSistema ? msg(" Esta devolução sai do sistema em {saidaSistema}.", { "saidaSistema": saidaSistema }) : ""}
             </p>
           )}
         </section>

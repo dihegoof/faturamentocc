@@ -14,14 +14,16 @@ import { getCurrentUser } from "@/lib/auth";
 import { SectionInfo } from "@/components/cargo/SectionInfo";
 import { FailureReportsSection } from "@/components/cargo/FailureReportsSection";
 import { EraseAllButton } from "@/components/cargo/EraseAllButton";
+import { msg } from "@/lib/messages";
+
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
     meta: [
-      { title: "Painel | Cargas Fountain Agua Mineral LTDA" },
-      { name: "description", content: "Cadastros de clientes, e-mails de CT-e, produtos e usuários." },
-      { property: "og:title", content: "Painel | Cargas Fountain Agua Mineral LTDA" },
-      { property: "og:description", content: "Cadastros da plataforma de cargas." },
+      { title: msg("Painel | Cargas Fountain Agua Mineral LTDA") },
+      { name: "description", content: msg("Cadastros de clientes, e-mails de CT-e, produtos e usuários.") },
+      { property: "og:title", content: msg("Painel | Cargas Fountain Agua Mineral LTDA") },
+      { property: "og:description", content: msg("Cadastros da plataforma de cargas.") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -35,40 +37,40 @@ export const Route = createFileRoute("/_authenticated/painel")({
 
 const SECOES: Record<string, { titulo: string; detalhe: string }> = {
   config: {
-    titulo: "Configurações do sistema",
-    detalhe: "Liga e desliga os recursos do app. Sincronização da Agenda: com ela ligada o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa. Desligada, o app funciona como antes.",
+    titulo: msg("Configurações do sistema"),
+    detalhe: msg("Liga e desliga os recursos do app. Sincronização da Agenda: com ela ligada o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa. Desligada, o app funciona como antes."),
   },
   agenda: {
-    titulo: "Agenda do dia seguinte",
-    detalhe: "Upload da agenda do dia seguinte. Sobe o arquivo .xlsx da agenda. O app lê a aba Programação e cria as cargas aguardando a Remessa definir placa e transportadora. O transporte é a chave que liga a carga à Remessa.",
+    titulo: msg("Agenda do dia seguinte"),
+    detalhe: msg("Upload da agenda do dia seguinte. Sobe o arquivo .xlsx da agenda. O app lê a aba Programação e cria as cargas aguardando a Remessa definir placa e transportadora. O transporte é a chave que liga a carga à Remessa."),
   },
   excluidas: {
-    titulo: "Cargas excluídas",
-    detalhe: "Cargas fora do painel, com restaurar. A exclusão tira a carga da operação para todos. Ela continua aqui e pode voltar ao painel a qualquer momento. Nada é apagado do sistema antes de 6 meses.",
+    titulo: msg("Cargas excluídas"),
+    detalhe: msg("Cargas fora do painel, com restaurar. A exclusão tira a carga da operação para todos. Ela continua aqui e pode voltar ao painel a qualquer momento. Nada é apagado do sistema antes de 6 meses."),
   },
   falhas: {
-    titulo: "Relatos de falha",
-    detalhe: "Falhas relatadas pelos usuários no rodapé das telas. Veja quem enviou, quando e em qual tela, e marque como resolvido.",
+    titulo: msg("Relatos de falha"),
+    detalhe: msg("Falhas relatadas pelos usuários no rodapé das telas. Veja quem enviou, quando e em qual tela, e marque como resolvido."),
   },
   arquivo: {
-    titulo: "Retenção e arquivo morto",
-    detalhe: "Todo o histórico fica no sistema por no mínimo 6 meses. Passado esse prazo o período é exportado e compactado para o arquivo morto, e o expurgo só libera depois da carência.",
+    titulo: msg("Retenção e arquivo morto"),
+    detalhe: msg("Todo o histórico fica no sistema por no mínimo 6 meses. Passado esse prazo o período é exportado e compactado para o arquivo morto, e o expurgo só libera depois da carência."),
   },
   clientes: {
-    titulo: "Cadastro de centros e clientes",
-    detalhe: "Centro (sigla), nome, CNPJ, código do cliente, itinerário e tipo de pallet. O código do centro liga a carga ao cliente no espelho.",
+    titulo: msg("Cadastro de centros e clientes"),
+    detalhe: msg("Centro (sigla), nome, CNPJ, código do cliente, itinerário e tipo de pallet. O código do centro liga a carga ao cliente no espelho."),
   },
   emails: {
-    titulo: "Destinatários do CT-e manual",
-    detalhe: "Para fixo, cópia fixa e e-mails por transportadora. É daqui que saem os destinatários do e-mail de solicitação de CT-e.",
+    titulo: msg("Destinatários do CT-e manual"),
+    detalhe: msg("Para fixo, cópia fixa e e-mails por transportadora. É daqui que saem os destinatários do e-mail de solicitação de CT-e."),
   },
   catalogo: {
-    titulo: "Catálogo de produtos",
-    detalhe: "Código, descrição, caixas por pallet e código SAP. Serve para conferir as caixas das cargas e calcular pallets.",
+    titulo: msg("Catálogo de produtos"),
+    detalhe: msg("Código, descrição, caixas por pallet e código SAP. Serve para conferir as caixas das cargas e calcular pallets."),
   },
   usuarios: {
-    titulo: "Usuários da plataforma",
-    detalhe: "Cadastro de quem acessa o app, com o perfil de cada um: administrador, faturamento ou remessa.",
+    titulo: msg("Usuários da plataforma"),
+    detalhe: msg("Cadastro de quem acessa o app, com o perfil de cada um: administrador, faturamento ou remessa."),
   },
 };
 
@@ -94,7 +96,7 @@ function Painel() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
-      <h1 className="font-display text-3xl font-bold">Painel</h1>
+      <h1 className="font-display text-3xl font-bold">{msg("Painel")}</h1>
 
       <Bloco id="config" show={isAdmin}>
         <AgendaSyncToggle me={me?.display_name ?? me?.email ?? undefined} />

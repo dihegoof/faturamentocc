@@ -4,6 +4,8 @@ import { MoreVertical, Truck } from "lucide-react";
 import type { Profile } from "@/lib/cargo";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { msg } from "@/lib/messages";
+
 
 // Slot global: o AccountShell registra aqui o botão Sair (e o nome de quem está logado).
 type HeaderSlot = { trailing: ReactNode; setTrailing: (n: ReactNode) => void };
@@ -30,8 +32,8 @@ export function HeaderActionsMenu({ children }: { children: ReactNode }) {
           type="button"
           size="icon"
           variant="ghost"
-          aria-label="Abrir menu de ações"
-          title="Menu de ações"
+          aria-label={msg("Abrir menu de ações")}
+          title={msg("Menu de ações")}
           className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/15"
         >
           <MoreVertical className="h-5 w-5" />
@@ -53,9 +55,11 @@ export function AppHeader({ profile, children }: { profile: Profile; children?: 
           <span className="grid h-9 w-9 place-items-center rounded-md bg-primary-foreground/15">
             <Truck className="h-5 w-5" />
           </span>
-          <span className="font-display text-2xl font-bold uppercase tracking-wide">Cargas | Fountain Agua Mineral LTDA</span>
+          <span className="font-display text-2xl font-bold uppercase tracking-wide">{msg("Cargas | Fountain Agua Mineral LTDA")}</span>
         </Link>
-        <span className="text-sm font-semibold capitalize">{profile}</span>
+        <span className="text-sm font-semibold capitalize">
+          {profile === "remessa" ? msg("Remessa") : msg("Faturamento")}
+        </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {children}
           {slot?.trailing}

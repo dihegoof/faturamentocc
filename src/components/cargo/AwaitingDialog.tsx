@@ -3,6 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { LoadTile } from "@/components/cargo/LoadTile";
 import { cn } from "@/lib/utils";
 import { sortByReadiness, todayISO, type CargoLoad } from "@/lib/cargo";
+import { msg } from "@/lib/messages";
+
 
 export function AwaitingButton({
   loads,
@@ -15,8 +17,8 @@ export function AwaitingButton({
     <button
       type="button"
       onClick={onOpen}
-      aria-label="Cargas aguardando Remessa"
-      title="Cargas aguardando Remessa"
+      aria-label={msg("Cargas aguardando Remessa")}
+      title={msg("Cargas aguardando Remessa")}
       className={cn(
         "relative grid h-8 w-8 place-items-center rounded-md border bg-card transition hover:bg-muted",
         loads.length > 0 && "border-primary text-primary",
@@ -50,18 +52,16 @@ export function AwaitingDialog({
       <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Aguardando Remessa {loads.length > 0 && `(${loads.length})`}
+            {msg("Aguardando Remessa")}{" "}{loads.length > 0 && `(${loads.length})`}
           </DialogTitle>
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground">
-          Cargas futuras incluidas a partir de uma agenda de programação, serão exibidas aqui
-        </p>
+          {msg("Cargas futuras incluidas a partir de uma agenda de programação, serão exibidas aqui")}</p>
 
         {ordenadas.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Nenhum dado disponível
-          </p>
+            {msg("Nenhum dado disponível")}</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ordenadas.map((l) => (

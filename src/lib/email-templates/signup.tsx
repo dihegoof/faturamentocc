@@ -11,6 +11,8 @@ import {
   Preview,
   Text,
 } from '@react-email/components'
+import { msg } from "@/lib/messages";
+
 
 interface SignupEmailProps {
   siteName: string
@@ -29,30 +31,26 @@ export const SignupEmail = ({
     <Head>
       <style>{darkModeCss}</style>
     </Head>
-    <Preview>Confirm your email for {siteName}</Preview>
+    <Preview>{msg("Confirm your email for")}{" "}{siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Confirm your email</Heading>
+        <Heading style={h1}>{msg("Confirm your email")}</Heading>
         <Text style={text}>
-          Thanks for signing up for{' '}
+          {msg("Thanks for signing up for")}{' '}
           <Link href={siteUrl} style={link}>
             <strong>{siteName}</strong>
           </Link>
           !
         </Text>
         <Text style={text}>
-          Please confirm your email address (
-          <Link href={`mailto:${recipient}`} style={link}>
+          {msg("Please confirm your email address (")}<Link href={`mailto:${recipient}`} style={link}>
             {recipient}
           </Link>
-          ) by clicking the button below:
-        </Text>
+          {msg(") by clicking the button below:")}</Text>
         <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Verify Email
-        </Button>
+          {msg("Verify Email")}</Button>
         <Text style={footer}>
-          If you didn't create an account, you can safely ignore this email.
-        </Text>
+          {msg("If you didn't create an account, you can safely ignore this email.")}</Text>
       </Container>
     </Body>
   </Html>

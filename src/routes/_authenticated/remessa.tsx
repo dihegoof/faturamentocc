@@ -33,16 +33,18 @@ import { cn } from "@/lib/utils";
 import { ListFilter } from "@/components/cargo/ListFilter";
 import { AwaitingButton, AwaitingDialog } from "@/components/cargo/AwaitingDialog";
 import { CargoSoundButton } from "@/components/cargo/CargoSoundButton";
+import { msg } from "@/lib/messages";
+
 
 export const Route = createFileRoute("/_authenticated/remessa")({
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Remessa | Cargas Fountain Agua Mineral LTDA" },
-      { name: "description", content: "Importação de cargas e acompanhamento do dia em tempo real." },
-      { property: "og:title", content: "Remessa | Cargas Fountain Agua Mineral LTDA" },
-      { property: "og:description", content: "Importação e acompanhamento de cargas." },
+      { title: msg("Remessa | Cargas Fountain Agua Mineral LTDA") },
+      { name: "description", content: msg("Importação de cargas e acompanhamento do dia em tempo real.") },
+      { property: "og:title", content: msg("Remessa | Cargas Fountain Agua Mineral LTDA") },
+      { property: "og:description", content: msg("Importação e acompanhamento de cargas.") },
     ],
   }),
   component: () => (
@@ -129,7 +131,7 @@ function Remessa() {
     return (
       <div className="space-y-1">
         {inDayList && atrasada && (
-          <p className="px-1 text-xs font-semibold text-red-600">Previsto para {br(l.load_date)} (atrasada)</p>
+          <p className="px-1 text-xs font-semibold text-red-600">{msg("Previsto para")}{" "}{br(l.load_date)} {msg("(atrasada)")}</p>
         )}
         <LoadTile
           load={l}
@@ -166,14 +168,11 @@ function Remessa() {
         <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
         <HeaderActionsMenu>
         <DropdownMenuItem onSelect={() => setImportText(true)}>
-          <ClipboardPaste className="h-4 w-4" /> Importar cargas
-        </DropdownMenuItem>
+          <ClipboardPaste className="h-4 w-4" /> {msg("Importar cargas")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setDevolucoesOpen(true)}>
-          <PackageOpen className="h-4 w-4" /> Devoluções
-        </DropdownMenuItem>
+          <PackageOpen className="h-4 w-4" /> {msg("Devoluções")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setMb(true)}>
-          <PackagePlus className="h-4 w-4" /> Importar franquia
-        </DropdownMenuItem>
+          <PackagePlus className="h-4 w-4" /> {msg("Importar franquia")}</DropdownMenuItem>
         </HeaderActionsMenu>
       </AppHeader>
       <main className="mx-auto max-w-[1500px] space-y-5 p-4 md:p-6">
@@ -182,7 +181,7 @@ function Remessa() {
           <section>
             <div className="mb-2 flex items-center gap-2">
               <h2 className="font-display text-lg font-bold uppercase">
-                {searching ? `Resultados (${results.length})` : `Cargas de hoje (${dayList.length})`}
+                {searching ? msg("Resultados ({length})", { "length": results.length }) : msg("Cargas de hoje ({length})", { "length": dayList.length })}
               </h2>
               {!searching && (
                 <ListFilter
@@ -199,16 +198,15 @@ function Remessa() {
                 ))}
               </div>
             ) : (
-              <p className="py-6 text-center text-muted-foreground">Nenhuma carga disponível para hoje!</p>
+              <p className="py-6 text-center text-muted-foreground">{msg("Nenhuma carga disponível para hoje!")}</p>
             )}
           </section>
         )}
         {!searching && upcomingVisible.length > 0 && (
           <section>
-            <h2 className="mb-1 font-display text-lg font-bold uppercase">Próximos dias ({upcomingVisible.length})</h2>
+            <h2 className="mb-1 font-display text-lg font-bold uppercase">{msg("Próximos dias (")}{upcomingVisible.length})</h2>
             <p className="mb-2 text-sm text-muted-foreground">
-              Cargas previstas seguem bloqueadas até a importação
-            </p>
+              {msg("Cargas previstas seguem bloqueadas até a importação")}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {upcomingVisible.map((l) => <div key={l.id}>{tile(l)}</div>)}
             </div>
@@ -220,14 +218,13 @@ function Remessa() {
           <section className="rounded-lg border border-border/70 p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <h2 className="mr-auto font-display text-lg font-bold uppercase">
-                Histórico de cargas previstas aguardando Remessa
-              </h2>
+                {msg("Histórico de cargas previstas aguardando Remessa")}</h2>
               <Popover open={histAberto} onOpenChange={setHistAberto}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    aria-label="Filtrar histórico por data"
-                    title="Filtrar por data"
+                    aria-label={msg("Filtrar histórico por data")}
+                    title={msg("Filtrar por data")}
                     className={cn(
                       "relative grid h-8 w-8 place-items-center rounded-md border bg-card transition hover:bg-muted",
                       histDias?.from && "border-primary text-primary",
@@ -253,12 +250,11 @@ function Remessa() {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs">
                     <span className="text-muted-foreground">
                       {histDias?.from
-                        ? `${br(histDe)}${histAte !== histDe ? ` até ${br(histAte)}` : ""}`
-                        : "Todas as datas"}
+                        ? msg("{formatado}{opcao}", { "formatado": br(histDe), "opcao": histAte !== histDe ? ` até ${br(histAte)}` : "" })
+                        : msg("Todas as datas")}
                     </span>
                     <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setHistDias(undefined)}>
-                      Limpar
-                    </Button>
+                      {msg("Limpar")}</Button>
                   </div>
                 </PopoverContent>
               </Popover>
@@ -268,7 +264,7 @@ function Remessa() {
                 <div key={dia}>
                   <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
                     {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
-                    <span className="ml-2 text-sm font-normal text-muted-foreground">{lista.length} carga(s)</span>
+                    <span className="ml-2 text-sm font-normal text-muted-foreground">{lista.length} {msg("carga(s)")}</span>
                   </div>
                   <div className="flex gap-3 overflow-x-auto pb-3">
                     {lista.map((l) => (
@@ -280,7 +276,7 @@ function Remessa() {
                 </div>
               ))}
               {!historyGroups.length && (
-                <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma carga aguardando Remessa</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">{msg("Nenhuma carga aguardando Remessa")}</p>
               )}
             </div>
           </section>

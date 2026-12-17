@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { msg } from "@/lib/messages";
+
 
 export const MAX_REPORT = 4000;
 
@@ -33,10 +35,10 @@ export async function fetchAllReports(): Promise<FailureReport[]> {
 
 export async function sendReport(description: string, route: string, reporter: string) {
   const text = description.trim();
-  if (!text) throw new Error("Descreva a falha antes de enviar.");
-  if (text.length > MAX_REPORT) throw new Error(`Máximo de ${MAX_REPORT} caracteres.`);
+  if (!text) throw new Error(msg("Descreva a falha antes de enviar."));
+  if (text.length > MAX_REPORT) throw new Error(msg("Máximo de {MAX_REPORT} caracteres.", { "MAX_REPORT": MAX_REPORT }));
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) throw new Error("Faça login para enviar.");
+  if (!auth.user) throw new Error(msg("Faça login para enviar."));
   const { error } = await supabase
     .from("failure_reports")
     .insert({ user_id: auth.user.id, description: text, route, reporter });

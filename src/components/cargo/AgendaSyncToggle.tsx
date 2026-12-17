@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fetchSettings, setSetting } from "@/lib/cargo-api";
+import { msg } from "@/lib/messages";
+
 
 /**
  * Liga/desliga a Sincronização da Agenda.
@@ -19,7 +21,7 @@ export function AgendaSyncToggle({ me }: { me?: string | undefined }) {
   const toggle = useMutation({
     mutationFn: (v: { key: string; value: string }) => setSetting(v.key, v.value, me),
     onSuccess: () => {
-      toast.success("Configuração atualizada com sucesso");
+      toast.success(msg("Configuração atualizada com sucesso"));
       qc.invalidateQueries({ queryKey: ["app-settings"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -36,7 +38,7 @@ export function AgendaSyncToggle({ me }: { me?: string | undefined }) {
 
   return (
     <section className="rounded-xl border bg-card p-4">
-      <h2 className="font-display text-xl font-bold">Modo AgendaSync</h2>
+      <h2 className="font-display text-xl font-bold">{msg("Modo AgendaSync")}</h2>
 
       <label className="mt-3 flex items-start gap-2 text-sm">
         <Checkbox
@@ -45,12 +47,9 @@ export function AgendaSyncToggle({ me }: { me?: string | undefined }) {
           onCheckedChange={(v) => void change("agenda_sync", v === true ? "on" : "off")}
         />
         <span>
-          <strong>Sincronização da Agenda</strong>
+          <strong>{msg("Sincronização da Agenda")}</strong>
           <span className="block text-muted-foreground">
-            Ligada: o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa
-            confirmar placa e transportadora. Desligada: o app funciona como antes, com a
-            Remessa importando e criando as cargas.
-          </span>
+            {msg("Ligada: o Faturamento sobe a agenda e as cargas ficam aguardando a Remessa confirmar placa e transportadora. Desligada: o app funciona como antes, com a Remessa importando e criando as cargas.")}</span>
         </span>
       </label>
     </section>

@@ -21,3 +21,4 @@
 - [x] Avisar por som o Faturamento sobre importações da Remessa e a Remessa sobre erros marcados pelo Faturamento.
 - [x] Faturamento e Remessa: som somente com ícone e ações no menu ⋮ ao lado de Sair.
 - [x] Bloquear centro/nome de destino divergentes na importação da Remessa e apenas avisar divergência válida contra a agenda.
+- [x] Centralizar os textos visíveis e os modelos de e-mail em `src/lib/messages.ts`, com marcadores para dados variáveis.

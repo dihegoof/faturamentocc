@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { Filter } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { msg } from "@/lib/messages";
+
 
 type FilterLoad = {
   status: string;
 };
 
 const STATUS_OPTIONS = [
-  { key: "pendente", label: "Pendente" },
-  { key: "faturado", label: "Faturada" },
-  { key: "impressa", label: "Impressa / aguardando CT-e" },
-  { key: "finalizada", label: "Finalizada" },
-  { key: "corte", label: "Erro" },
+  { key: "pendente", label: msg("Pendente") },
+  { key: "faturado", label: msg("Faturada") },
+  { key: "impressa", label: msg("Impressa / aguardando CT-e") },
+  { key: "finalizada", label: msg("Finalizada") },
+  { key: "corte", label: msg("Erro") },
 ] as const;
 
 const ALL_STATUSES: string[] = STATUS_OPTIONS.map((option) => option.key);
@@ -66,9 +68,9 @@ export function ListFilter({
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          aria-label="Filtrar lista"
+          aria-label={msg("Filtrar lista")}
           aria-expanded={open}
-          title={hiddenCount > 0 ? `Escondendo ${hiddenCount} status` : "Filtrar lista"}
+          title={hiddenCount > 0 ? msg("Escondendo {hiddenCount} status", { "hiddenCount": hiddenCount }) : msg("Filtrar lista")}
           className={cn(
             "relative grid h-8 w-8 place-items-center rounded-md border bg-card transition hover:bg-muted",
             hiddenCount > 0 && "border-primary text-primary",
@@ -86,8 +88,7 @@ export function ListFilter({
           <div className="absolute left-0 top-9 z-30 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border bg-card p-1 shadow-lg">
             <div className="px-2 pb-1 pt-2">
               <p className="mb-1 px-1 text-xs font-semibold text-muted-foreground">
-                Ocultar:
-              </p>
+                {msg("Ocultar:")}</p>
               <div className="space-y-0.5">
                 {STATUS_OPTIONS.map((option) => (
                   <label
@@ -112,8 +113,7 @@ export function ListFilter({
                   onClick={() => onSelectedStatusesChange(ALL_STATUSES)}
                   className="text-xs font-medium text-primary hover:underline"
                 >
-                  Mostrar todos
-                </button>
+                  {msg("Mostrar todos")}</button>
               </div>
             )}
           </div>

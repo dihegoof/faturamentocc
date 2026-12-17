@@ -18,6 +18,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { matchCatalogProduct, parseNFDText } from "@/lib/devolucoes";
 import { extractPdfText } from "@/lib/pdf-text";
 import { cn } from "@/lib/utils";
+import { msg } from "@/lib/messages";
+
 
 type ProdutoRevisao = {
   sku: string;
@@ -123,9 +125,9 @@ export function DevolucoesModal({
   const avisos = useMemo(() => {
     if (!revisao) return [];
     const lista: string[] = [];
-    if (!revisao.numeroNfd.trim()) lista.push("Número da NFD/Série não identificado.");
-    if (!revisao.clienteId) lista.push("Cliente não identificado pelo CNPJ da nota.");
-    if (!revisao.produtos.length) lista.push("Nenhum produto foi identificado na NFD.");
+    if (!revisao.numeroNfd.trim()) lista.push(msg("Número da NFD/Série não identificado."));
+    if (!revisao.clienteId) lista.push(msg("Cliente não identificado pelo CNPJ da nota."));
+    if (!revisao.produtos.length) lista.push(msg("Nenhum produto foi identificado na NFD."));
     revisao.produtos.forEach((produto, indice) => {
       if (!produto.sku) lista.push(`SKU não vinculado para produto ${indice + 1}.`);
       if (!produto.quantidade || Number(produto.quantidade) <= 0) {
@@ -165,7 +167,7 @@ export function DevolucoesModal({
       });
       setProgresso(100);
     } catch (err) {
-      toast.error((err as Error).message || "Falha ao processar PDF.");
+      toast.error((err as Error).message || msg("Falha ao processar PDF."));
       console.error(err);
     } finally {
       setLendo(false);
@@ -176,7 +178,7 @@ export function DevolucoesModal({
     if (!revisao) return;
 
     if (avisos.length > 0) {
-      toast.warning("Revise os campos indicados antes de gravar.");
+      toast.warning(msg("Revise os campos indicados antes de gravar."));
       return;
     }
 
@@ -208,11 +210,11 @@ export function DevolucoesModal({
       if (error) throw new Error(error.message);
 
       await queryClient.invalidateQueries({ queryKey: ["devolucoes"] });
-      toast.success("Devolução gravada com sucesso.");
+      toast.success(msg("Devolução gravada com sucesso."));
       setRevisao(null);
       onOpenChange(false);
     } catch (erro) {
-      toast.error((erro as Error).message || "Não foi possível gravar a devolução.");
+      toast.error((erro as Error).message || msg("Não foi possível gravar a devolução."));
     } finally {
       setSalvando(false);
     }
@@ -223,7 +225,7 @@ export function DevolucoesModal({
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            {revisao ? "Revisar devolução" : "Adicionar devolução"}
+            {revisao ? msg("Revisar devolução") : msg("Adicionar devolução")}
           </DialogTitle>
         </DialogHeader>
 
@@ -231,7 +233,7 @@ export function DevolucoesModal({
           <div className="space-y-4">
             {lendo ? (
               <div className="space-y-2">
-                <div className="text-sm font-medium">Processando NFD... {progresso}%</div>
+                <div className="text-sm font-medium">{msg("Processando NFD...")}{" "}{progresso}%</div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
                   <div
                     className="h-full bg-primary transition-all"
@@ -249,8 +251,8 @@ export function DevolucoesModal({
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="font-semibold">
                   {carregandoClientes || carregandoCatalogo
-                    ? "Carregando clientes e produtos…"
-                    : "Selecionar PDF da NFD"}
+                    ? msg("Carregando clientes e produtos…")
+                    : msg("Selecionar PDF da NFD")}
                 </span>
                 <input
                   ref={fileRef}
@@ -266,14 +268,14 @@ export function DevolucoesModal({
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Label>Número da NFD (Nº-Série)</Label>
+                <Label>{msg("Número da NFD (Nº-Série)")}</Label>
                 <Input
                   value={revisao.numeroNfd}
                   onChange={(e) => alterarRevisao("numeroNfd", e.target.value)}
                 />
               </div>
               <div className="space-y-1">
-                <Label>Data de chegada</Label>
+                <Label>{msg("Data de chegada")}</Label>
                 <Input
                   type="date"
                   value={revisao.dataChegou}
@@ -283,21 +285,21 @@ export function DevolucoesModal({
             </div>
 
             <div className="space-y-1">
-              <Label>Destino/Cliente</Label>
+              <Label>{msg("Destino/Cliente")}</Label>
               <Input value={revisao.destino} readOnly className="bg-muted" />
             </div>
 
             <div className="rounded border p-3">
-              <Label>Produtos</Label>
+              <Label>{msg("Produtos")}</Label>
               <div className="mt-2 space-y-2">
                 {revisao.produtos.map((p, i) => (
                   <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
                     <div className="space-y-1">
-                      <Label htmlFor={`dev-sku-${i}`}>SKU do catálogo</Label>
+                      <Label htmlFor={`dev-sku-${i}`}>{msg("SKU do catálogo")}</Label>
                       <Input
                         id={`dev-sku-${i}`}
                         value={p.sku}
-                        placeholder="SKU"
+                        placeholder={msg("SKU")}
                         onChange={(e) => {
                           const produtos = revisao.produtos.map((produto, indice) =>
                             indice === i ? { ...produto, sku: e.target.value } : produto,
@@ -307,7 +309,7 @@ export function DevolucoesModal({
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor={`dev-quantidade-${i}`}>Quantidade</Label>
+                      <Label htmlFor={`dev-quantidade-${i}`}>{msg("Quantidade")}</Label>
                       <Input
                         id={`dev-quantidade-${i}`}
                         type="number"
@@ -328,13 +330,13 @@ export function DevolucoesModal({
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="dev-observacao">Observação</Label>
+              <Label htmlFor="dev-observacao">{msg("Observação")}</Label>
               <Textarea
                 id="dev-observacao"
                 rows={3}
                 value={revisao.observacao}
                 onChange={(e) => alterarRevisao("observacao", e.target.value)}
-                placeholder="Observação adicional sobre esta devolução"
+                placeholder={msg("Observação adicional sobre esta devolução")}
               />
             </div>
 
@@ -357,13 +359,12 @@ export function DevolucoesModal({
             }}
             disabled={salvando}
           >
-            Cancelar
-          </Button>
+            {msg("Cancelar")}</Button>
           <Button
             onClick={() => void gravarDevolucao()}
             disabled={!revisao || avisos.length > 0 || salvando}
           >
-            {salvando ? "Gravando…" : "Gravar Devolução"}
+            {salvando ? msg("Gravando…") : msg("Gravar Devolução")}
           </Button>
         </DialogFooter>
       </DialogContent>

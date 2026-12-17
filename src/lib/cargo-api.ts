@@ -2,6 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { agendaDestinationWarning, normalizeInvoiceNumbers, validateLoadDestination } from "./cargo";
 import type { CargoLoad, CargoStatus, ParsedAgenda, ParsedLoad, Profile } from "./cargo";
+import { msg } from "@/lib/messages";
+
 
 export async function fetchLoadsByDate(date: string): Promise<CargoLoad[]> {
   const { data, error } = await supabase
@@ -60,7 +62,7 @@ export async function fetchLoadDetail(id: string) {
     .is("deleted_at", null)
     .maybeSingle();
   if (he) throw he;
-  if (!head) throw new Error("Carga excluída ou inexistente.");
+  if (!head) throw new Error(msg("Carga excluída ou inexistente."));
   const [products, history] = await Promise.all([
     supabase.from("cargo_products").select("*").eq("load_id", id).order("created_at"),
     supabase.from("cargo_history").select("*").eq("load_id", id).order("created_at"),
@@ -317,7 +319,7 @@ export async function importLoads(
     const destinationCheck = validateLoadDestination(l, clients);
     const validatedClient = destinationCheck.client;
     if (destinationCheck.error || !validatedClient) {
-      warnings.push(destinationCheck.error ?? `Carga ${l.load_number}: destino não validado. Importação bloqueada.`);
+      warnings.push(destinationCheck.error ?? msg("Carga {load_number}: destino não validado. Importação bloqueada.", { "load_number": l.load_number }));
       bloqueadas.push(l.load_number);
       avançar();
       continue;
@@ -332,7 +334,7 @@ export async function importLoads(
     if (errosCodigo.length) {
       warnings.push(
         ...errosCodigo,
-        `Carga ${l.load_number} NÃO foi importada: corrija o código na Remessa e importe de novo.`,
+        msg("Carga {load_number} NÃO foi importada: corrija o código na Remessa e importe de novo.", { "load_number": l.load_number }),
       );
       bloqueadas.push(l.load_number);
       avançar();
@@ -360,14 +362,14 @@ export async function importLoads(
             for (const prev of previstos) {
               if (!produtosRemessa.some((p) => norm(p.code) === norm(prev.code))) {
                 avisos.push(
-                  `Carga ${l.load_number}: a agenda previa ${prev.code} (${Number(prev.boxes ?? 0)} cx), mas a Remessa não trouxe esse produto; ele foi retirado da carga`,
+                  msg("Carga {load_number}: a agenda previa {code} ({formatado} cx), mas a Remessa não trouxe esse produto; ele foi retirado da carga", { "load_number": l.load_number, "code": prev.code, "formatado": Number(prev.boxes ?? 0) }),
                 );
               }
             }
             for (const p of produtosRemessa) {
               if (!previstos.some((prev) => norm(prev.code) === norm(p.code))) {
                 avisos.push(
-                  `Carga ${l.load_number}: a Remessa trouxe ${p.code}, que não estava previsto na agenda; gravado o produto da Remessa`,
+                  msg("Carga {load_number}: a Remessa trouxe {code}, que não estava previsto na agenda; gravado o produto da Remessa", { "load_number": l.load_number, "code": p.code }),
                 );
               }
             }
@@ -379,7 +381,7 @@ export async function importLoads(
 
               if (caixasCalculadas !== caixasOriginais) {
                 avisos.push(
-                  `Carga ${l.load_number}: ${p.code} veio com ${caixasOriginais} cx, corrigido para ${caixasCalculadas} cx (${pallets} pal)`,
+                  msg("Carga {load_number}: {code} veio com {caixasOriginais} cx, corrigido para {caixasCalculadas} cx ({pallets} pal)", { "load_number": l.load_number, "code": p.code, "caixasOriginais": caixasOriginais, "caixasCalculadas": caixasCalculadas, "pallets": pallets }),
                 );
               }
 
@@ -392,7 +394,7 @@ export async function importLoads(
             });
           } else {
             avisos.push(
-              `Carga ${l.load_number}: a Remessa não trouxe produtos; os produtos previstos pela agenda foram retirados da carga`,
+              msg("Carga {load_number}: a Remessa não trouxe produtos; os produtos previstos pela agenda foram retirados da carga", { "load_number": l.load_number }),
             );
           }
 
@@ -410,7 +412,7 @@ export async function importLoads(
           if (confError) throw confError;
           if ((sobraram ?? []).length > 0) {
             throw new Error(
-              "o banco não permitiu apagar os produtos previstos pela agenda (verifique a permissão de DELETE em cargo_products)",
+              msg("o banco não permitiu apagar os produtos previstos pela agenda (verifique a permissão de DELETE em cargo_products)"),
             );
           }
 
@@ -446,7 +448,7 @@ export async function importLoads(
         } catch (e) {
           bloqueadas.push(l.load_number);
           warnings.push(
-            `Carga ${l.load_number} não foi vinculada à agenda: ${(e as Error).message ?? String(e)}. Nada foi alterado nela.`,
+            msg("Carga {load_number} não foi vinculada à agenda: {texto}. Nada foi alterado nela.", { "load_number": l.load_number, "texto": (e as Error).message ?? String(e) }),
           );
         }
         avançar();
@@ -479,7 +481,7 @@ export async function importLoads(
      if (error) {
       if (error.code === "23505") {
         warnings.push(
-          `Carga ${l.load_number}: o banco bloqueou a inclusão como nova carga. Verifique a restrição de unicidade de cargo_loads, pois pode estar impedindo duas cargas com a mesma data e número, mesmo com Transportes diferentes.`,
+          msg("Carga {load_number}: o banco bloqueou a inclusão como nova carga. Verifique a restrição de unicidade de cargo_loads, pois pode estar impedindo duas cargas com a mesma data e número, mesmo com Transportes diferentes.", { "load_number": l.load_number }),
         );
         bloqueadas.push(l.load_number);
         avançar();
@@ -643,7 +645,7 @@ export async function removerCargaTeste(id: string): Promise<void> {
     .eq("id", id)
     .maybeSingle();
   if (e1) throw e1;
-  if (!alvo || alvo.source !== "teste") throw new Error("Só é possível remover cargas de teste.");
+  if (!alvo || alvo.source !== "teste") throw new Error(msg("Só é possível remover cargas de teste."));
   await supabase.from("cargo_products").delete().eq("load_id", id);
   await supabase.from("cargo_history").delete().eq("load_id", id);
   const { error } = await supabase.from("cargo_loads").delete().eq("id", id);
@@ -785,7 +787,7 @@ export async function importAgenda(
 
   for (const l of loads) {
     if (!l.dt) {
-      warnings.push(`Carga ${l.load_number}: sem transporte, não importada`);
+      warnings.push(msg("Carga {load_number}: sem transporte, não importada", { "load_number": l.load_number }));
       done++;
       opts.onProgress?.(done, total);
       continue;

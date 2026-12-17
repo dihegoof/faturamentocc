@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { msg } from "@/lib/messages";
+
 
 export type PerfilDevolucao = "remessa" | "faturamento";
 export type StatusDevolucao =
@@ -7,9 +9,9 @@ export type StatusDevolucao =
   | "entrada_realizada";
 
 export const STATUS_DEVOLUCAO: Record<StatusDevolucao, { rotulo: string; classe: string }> = {
-  aguardando_validacao: { rotulo: "Aguardando Remessa", classe: "bg-amber-100 text-amber-900" },
-  validada_pendente_entrada: { rotulo: "Pendente de entrada", classe: "bg-blue-100 text-blue-900" },
-  entrada_realizada: { rotulo: "Entrada confirmada", classe: "bg-emerald-200 text-emerald-950" },
+  aguardando_validacao: { rotulo: msg("Aguardando Remessa"), classe: "bg-amber-100 text-amber-900" },
+  validada_pendente_entrada: { rotulo: msg("Pendente de entrada"), classe: "bg-blue-100 text-blue-900" },
+  entrada_realizada: { rotulo: msg("Entrada confirmada"), classe: "bg-emerald-200 text-emerald-950" },
 };
 
 export type DevolucaoLinha = {
@@ -166,7 +168,7 @@ export function correspondeBusca(devolucao: DevolucaoCard, busca: string): boole
 /** Id do usuário logado: o trigger exige que bata com remessa_confirmada_por / entrada_registrada_por. */
 export async function usuarioAtualId(): Promise<string> {
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) throw new Error("Sessão expirada. Entre de novo para continuar.");
+  if (error || !data.user) throw new Error(msg("Sessão expirada. Entre de novo para continuar."));
   return data.user.id;
 }
 

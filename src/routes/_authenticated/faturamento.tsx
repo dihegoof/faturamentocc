@@ -61,16 +61,18 @@ import {
   normalizeInvoiceNumbers,
   type CargoLoad,
 } from "@/lib/cargo";
+import { msg } from "@/lib/messages";
+
 
 export const Route = createFileRoute("/_authenticated/faturamento")({
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Faturamento | Cargas Fountain Agua Mineral LTDA" },
-      { name: "description", content: "Busca rápida por transporte, placa ou transportadora e processamento das cargas." },
-      { property: "og:title", content: "Faturamento | Cargas Fountain Agua Mineral LTDA" },
-      { property: "og:description", content: "Painel operacional de faturamento de cargas." },
+      { title: msg("Faturamento | Cargas Fountain Agua Mineral LTDA") },
+      { name: "description", content: msg("Busca rápida por transporte, placa ou transportadora e processamento das cargas.") },
+      { property: "og:title", content: msg("Faturamento | Cargas Fountain Agua Mineral LTDA") },
+      { property: "og:description", content: msg("Painel operacional de faturamento de cargas.") },
     ],
   }),
   component: () => (
@@ -214,7 +216,9 @@ function Faturamento() {
 
   const registerExit = (l: CargoLoad) => {
     update(l, { has_exit: true }, "Saída registrada", "faturamento").catch((e: Error) => toast.error(e.message));
-    toast.success(`${l.plate ?? `Carga ${l.load_number}`}: saída registrada com sucesso`);
+    toast.success(msg("{texto}: saída registrada com sucesso", {
+      texto: l.plate ?? msg("Carga {load_number}", { load_number: l.load_number }),
+    }));
   };
 
   const tile = (l: CargoLoad, inDayList = false) => {
@@ -223,7 +227,7 @@ function Faturamento() {
     return (
       <div className="space-y-1">
         {inDayList && atrasada && (
-          <p className="px-1 text-xs font-semibold text-red-600">Previsto para {br(l.load_date)} (atrasada)</p>
+          <p className="px-1 text-xs font-semibold text-red-600">{msg("Previsto para")}{" "}{br(l.load_date)} {msg("(atrasada)")}</p>
         )}
         <div className="flex items-start gap-1.5">
           <LoadTile
@@ -242,8 +246,8 @@ function Faturamento() {
             <button
               type="button"
               onClick={() => registerExit(l)}
-              title="Registrar saída da unidade"
-              aria-label={`Registrar saída de ${l.plate ?? l.load_number}`}
+              title={msg("Registrar saída da unidade")}
+              aria-label={msg("Registrar saída de {texto}", { "texto": l.plate ?? l.load_number })}
               className="mt-1 shrink-0 rounded-full bg-tone-fin-com p-2 text-tone-fin-com-foreground shadow transition hover:scale-110"
             >
               <Truck className="h-4 w-4" />
@@ -266,7 +270,7 @@ function Faturamento() {
   const exportLiquidacao = (): void => {
     const done = todays.filter((l) => l.status === "finalizada" && l.has_exit !== false);
     if (!done.length) {
-      toast.info("Nenhuma carga finalizada com saída na data de hoje");
+      toast.info(msg("Nenhuma carga finalizada com saída na data de hoje"));
       return;
     }
     downloadCSV(`liquidacao_${today}.csv`, done.map((l) => ({
@@ -300,16 +304,13 @@ function Faturamento() {
         <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
         <HeaderActionsMenu>
         <DropdownMenuItem onSelect={() => setLiqOpen(true)}>
-          <Download className="h-4 w-4" /> Liquidação
-        </DropdownMenuItem>
+          <Download className="h-4 w-4" /> {msg("Liquidação")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setDevolucoesOpen(true)}>
         <PackageOpen className="h-4 w-4" />
-          Devoluções
-        </DropdownMenuItem>
+          {msg("Devoluções")}</DropdownMenuItem>
         {agendaOn && (
           <DropdownMenuItem onSelect={() => setAgendaOpen(true)}>
-            <CalendarPlus className="h-4 w-4" /> Importar agenda
-          </DropdownMenuItem>
+            <CalendarPlus className="h-4 w-4" /> {msg("Importar agenda")}</DropdownMenuItem>
         )}
         </HeaderActionsMenu>
       </AppHeader>
@@ -321,8 +322,8 @@ function Faturamento() {
           <div className="mb-2 flex items-center gap-2">
             <h2 className="font-display text-lg font-bold uppercase">
               {q.trim()
-                ? `Resultados (${results.length})`
-                : `Cargas de hoje (${results.length})`}
+                ? msg("Resultados ({length})", { "length": results.length })
+                : msg("Cargas de hoje ({length})", { "length": results.length })}
             </h2>
 
             {!q.trim() && (
@@ -342,8 +343,8 @@ function Faturamento() {
               <button
                 type="button"
                 onClick={() => setPendingOpen(true)}
-                aria-label={`Pendências da virada: ${visiblePendings.length}`}
-                title="Pendências: verificar"
+                aria-label={msg("Pendências da virada: {length}", { "length": visiblePendings.length })}
+                title={msg("Pendências: verificar")}
                 className="relative grid h-8 w-8 place-items-center rounded-md border border-destructive bg-destructive/10 text-destructive transition hover:bg-destructive/20"
               >
                 <AlertTriangle className="h-4 w-4" />
@@ -363,25 +364,25 @@ function Faturamento() {
           ) : (
             <p className="py-6 text-center text-sm text-muted-foreground">
               {q.trim()
-                ? "Nenhuma carga encontrada nos últimos 30 dias."
+                ? msg("Nenhuma carga encontrada nos últimos 30 dias.")
                 : selectedStatuses.length === 0
-                  ? "Todos os status estão ocultos."
-                  : "Nenhuma carga para exibir hoje."}
+                  ? msg("Todos os status estão ocultos.")
+                  : msg("Nenhuma carga para exibir hoje.")}
             </p>
           )}
         </section>
 
-        {isLoading && <p className="text-muted-foreground">Carregando cargas…</p>}
+        {isLoading && <p className="text-muted-foreground">{msg("Carregando cargas…")}</p>}
 
         <section className="rounded-lg border border-border/70 p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-display text-lg font-bold uppercase">Histórico de cargas</h2>
+            <h2 className="mr-auto font-display text-lg font-bold uppercase">{msg("Histórico de cargas")}</h2>
             <Popover open={histAberto} onOpenChange={setHistAberto}>
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Filtrar histórico por data"
-                  title="Filtrar por data"
+                  aria-label={msg("Filtrar histórico por data")}
+                  title={msg("Filtrar por data")}
                   className={cn(
                     "relative grid h-8 w-8 place-items-center rounded-md border bg-card transition hover:bg-muted",
                     histDias?.from && "border-primary text-primary",
@@ -407,12 +408,11 @@ function Faturamento() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs">
                   <span className="text-muted-foreground">
                     {histDias?.from
-                      ? `${br(histDe)}${histAte !== histDe ? ` até ${br(histAte)}` : ""}`
-                      : "Todas as datas"}
+                      ? msg("{formatado}{opcao}", { "formatado": br(histDe), "opcao": histAte !== histDe ? ` até ${br(histAte)}` : "" })
+                      : msg("Todas as datas")}
                   </span>
                   <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setHistDias(undefined)}>
-                    Limpar
-                  </Button>
+                    {msg("Limpar")}</Button>
                 </div>
               </PopoverContent>
             </Popover>
@@ -422,7 +422,7 @@ function Faturamento() {
               <div key={dia}>
                 <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
                   {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">{lista.length} carga(s)</span>
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">{lista.length} {msg("carga(s)")}</span>
                 </div>
                 <div className="flex gap-3 overflow-x-auto pb-3">
                   {lista.map((l) => (
@@ -434,7 +434,7 @@ function Faturamento() {
               </div>
             ))}
             {!historyGroups.length && (
-              <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma carga</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{msg("Nenhuma carga")}</p>
             )}
           </div>
         </section>
@@ -444,18 +444,16 @@ function Faturamento() {
         <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl text-destructive">
-              Pendências {visiblePendings.length > 0 && `(${visiblePendings.length})`}
+              {msg("Pendências")}{" "}{visiblePendings.length > 0 && `(${visiblePendings.length})`}
             </DialogTitle>
           </DialogHeader>
 
           <p className="text-sm text-muted-foreground">
-            Cargas pendentes de finalização, por favor verificar:
-          </p>
+            {msg("Cargas pendentes de finalização, por favor verificar:")}</p>
 
           {visiblePendings.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              Nenhuma pendência da virada.
-            </p>
+              {msg("Nenhuma pendência da virada.")}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visiblePendings.map((l) => (
@@ -479,8 +477,8 @@ function Faturamento() {
                     <button
                       type="button"
                       onClick={() => registerExit(l)}
-                      title="Registrar saída da unidade"
-                      aria-label={`Registrar saída de ${l.plate ?? l.load_number}`}
+                      title={msg("Registrar saída da unidade")}
+                      aria-label={msg("Registrar saída de {texto}", { "texto": l.plate ?? l.load_number })}
                       className="mt-1 shrink-0 rounded-full bg-tone-fin-com p-2 text-tone-fin-com-foreground shadow transition hover:scale-110"
                     >
                       <Truck className="h-4 w-4" />
@@ -615,7 +613,7 @@ function DtSwapDialog({
         "faturamento",
         `${swap.oldDt || "—"} → ${swap.newDt}`,
       );
-      toast.success(`Transporte alterado com sucesso de ${swap.oldDt || "—"} para ${swap.newDt}`);
+      toast.success(msg("Transporte alterado com sucesso de {texto} para {newDt}", { "texto": swap.oldDt || "—", "newDt": swap.newDt }));
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
@@ -627,9 +625,9 @@ function DtSwapDialog({
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(`Assunto: ${subject}\n\n${body}`);
-      toast.success("Mensagem copiada com sucesso");
+      toast.success(msg("Mensagem copiada com sucesso"));
     } catch {
-      toast.error("Não foi possível copiar");
+      toast.error(msg("Não foi possível copiar"));
     }
   };
 
@@ -637,60 +635,58 @@ function DtSwapDialog({
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Troca de transporte</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{msg("Troca de transporte")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-2 text-sm">
           <div>
-            <div className="font-semibold">Para</div>
-            <RecipientField value={to} onChange={setTo} members={members} placeholder="Digite um e-mail ou grupo" />
+            <div className="font-semibold">{msg("Para")}</div>
+            <RecipientField value={to} onChange={setTo} members={members} placeholder={msg("Digite um e-mail ou grupo")} />
             {semDestino && (
               <p className="mt-1 text-xs font-semibold text-destructive">
-                Nenhum e-mail para "{swap.carrier ?? "—"}". Cadastre o grupo da transportadora no Painel.
-              </p>
+                {msg("Nenhum e-mail para \"")}{swap.carrier ?? "—"}{msg("\". Cadastre o grupo da transportadora no Painel.")}</p>
             )}
           </div>
 
           <div>
-            <div className="font-semibold">Cc</div>
-            <RecipientField value={cc} onChange={setCc} members={members} placeholder="Digite um e-mail ou grupo" />
+            <div className="font-semibold">{msg("Cc")}</div>
+            <RecipientField value={cc} onChange={setCc} members={members} placeholder={msg("Digite um e-mail ou grupo")} />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={cteAuto} onCheckedChange={(v) => setCteAuto(v === true)} />
-              CT-e automático?
-            </label>
+              {msg("CT-e automático?")}</label>
             <div className="space-y-1">
-              <Label className="text-xs">Menção da transportadora</Label>
+              <Label className="text-xs">{msg("Menção da transportadora")}</Label>
               <select
                 value={mencaoEscolhida}
                 onChange={(e) => setMencaoEscolhida(e.target.value)}
                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
               >
-                <option value="">{contatosTransp[0] ?? "Nenhum cadastrado"}</option>
+                <option value="">{contatosTransp[0] ?? msg("Nenhum cadastrado")}</option>
                 {contatosTransp.map((email) => (
                   <option key={email} value={email}>{email}</option>
                 ))}
               </select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Notas fiscais</Label>
+              <Label className="text-xs">{msg("Notas fiscais")}</Label>
               <Input value={nfs} onChange={(e) => setNfs(e.target.value)} onBlur={() => setNfs(normalizeInvoiceNumbers(nfs) ?? "")} className="h-9" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Motivo</Label>
+              <Label className="text-xs">{msg("Motivo")}</Label>
               <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="h-9" />
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Assunto</Label>
+            <Label className="text-xs">{msg("Assunto")}</Label>
             <Input value={subject} readOnly className="h-9" />
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Mensagem</Label>
+            <Label className="text-xs">{msg("Mensagem")}</Label>
             <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 text-sm">
               {body}
             </pre>
@@ -699,13 +695,11 @@ function DtSwapDialog({
 
         <DialogFooter className="flex-wrap gap-2 justify-end">
           <Button variant="outline" onClick={copiar} disabled={busy}>
-            <Copy className="mr-1 h-4 w-4" /> Copiar mensagem
-          </Button>
+            <Copy className="mr-1 h-4 w-4" /> {msg("Copiar mensagem")}</Button>
           <Button variant="outline" onClick={openMail} disabled={busy}>
-            <Mail className="mr-1 h-4 w-4" /> Abrir no Outlook
-          </Button>
+            <Mail className="mr-1 h-4 w-4" /> {msg("Abrir no Outlook")}</Button>
           <Button onClick={confirmSwap} disabled={busy || !mailSent}>
-            {busy ? "Alterando…" : "Confirmar que solicitei"}
+            {busy ? msg("Alterando…") : msg("Confirmar que solicitei")}
           </Button>
         </DialogFooter>
       </DialogContent>

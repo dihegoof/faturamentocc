@@ -7,6 +7,8 @@ import {
   fetchPendingArchive,
   purgeArchived,
 } from "@/lib/cargo-api";
+import { msg } from "@/lib/messages";
+
 
 /**
  * Retenção e arquivo morto virtual.
@@ -28,7 +30,7 @@ export function ArchiveSection() {
   const archive = useMutation({
     mutationFn: ({ start, end }: { start: string; end: string }) => archivePeriod(start, end),
     onSuccess: () => {
-      toast.success("Arquivo morto gerado com sucesso");
+      toast.success(msg("Arquivo morto gerado com sucesso"));
       qc.invalidateQueries({ queryKey: ["archive-exports"] });
       qc.invalidateQueries({ queryKey: ["pending-archive"] });
     },
@@ -38,7 +40,7 @@ export function ArchiveSection() {
   const purge = useMutation({
     mutationFn: (id: string) => purgeArchived(id),
     onSuccess: (n) => {
-      toast.success(`${n} carga(s) exportada(s) após arquivamento`);
+      toast.success(msg("{n} carga(s) exportada(s) após arquivamento", { "n": n }));
       qc.invalidateQueries({ queryKey: ["archive-exports"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -46,7 +48,7 @@ export function ArchiveSection() {
 
   const exportAllPending = () => {
     if (!pending.length) {
-      toast.info("Tempo de histórico menor que o esperado");
+      toast.info(msg("Tempo de histórico menor que o esperado"));
       return;
     }
     const first = pending[0]!.first_date ?? "";
@@ -58,35 +60,33 @@ export function ArchiveSection() {
     <section className="rounded-xl border bg-card p-3">
       <div className="mt-0 space-y-3">
         <div>
-          <h2 className="font-semibold">Disponíveis para exportação: ({pending.length})</h2>
+          <h2 className="font-semibold">{msg("Disponíveis para exportação: (")}{pending.length})</h2>
           {pending.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum dado foi encontrado</p>
+            <p className="text-sm text-muted-foreground">{msg("Nenhum dado foi encontrado")}</p>
           ) : (
             <ul className="mt-1 space-y-1 text-sm">
               {pending.map((p) => (
                 <li key={p.first_date}>
-                  {p.first_date} → {p.last_date} | {p.loads_count} carga(s)
-                </li>
+                  {p.first_date} → {p.last_date} | {p.loads_count} {msg("carga(s)")}</li>
               ))}
             </ul>
           )}
           <Button className="mt-2" size="sm" disabled={archive.isPending} onClick={exportAllPending}>
-            Exportar e compactar
-          </Button>
+            {msg("Exportar e compactar")}</Button>
         </div>
 
         <div>
-          <h3 className="font-semibold">Arquivos gerados ({exports.length})</h3>
+          <h3 className="font-semibold">{msg("Arquivos gerados (")}{exports.length})</h3>
           {exports.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum arquivo gerado ainda.</p>
+            <p className="text-sm text-muted-foreground">{msg("Nenhum arquivo gerado ainda.")}</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="p-2">Período</th>
-                  <th className="p-2">Cargas</th>
-                  <th className="p-2">Status</th>
-                  <th className="p-2">Libera expurgo em</th>
+                  <th className="p-2">{msg("Período")}</th>
+                  <th className="p-2">{msg("Cargas")}</th>
+                  <th className="p-2">{msg("Status")}</th>
+                  <th className="p-2">{msg("Libera expurgo em")}</th>
                   <th className="p-2" />
                 </tr>
               </thead>
@@ -106,8 +106,7 @@ export function ArchiveSection() {
                         disabled={a.status !== "exportado" || purge.isPending}
                         onClick={() => purge.mutate(a.id)}
                       >
-                        Expurgar
-                      </Button>
+                        {msg("Expurgar")}</Button>
                     </td>
                   </tr>
                 ))}

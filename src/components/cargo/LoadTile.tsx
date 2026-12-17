@@ -22,6 +22,8 @@ import { fetchCatalog, fetchPlateHistory } from "@/lib/cargo-api";
 import { cn } from "@/lib/utils";
 import { WaitTimer } from "./WaitTimer";
 import { isLiquidated, toneFor } from "./tones";
+import { msg } from "@/lib/messages";
+
 
 export function LoadTile({
   load,
@@ -90,7 +92,7 @@ export function LoadTile({
           open();
         }
       }}
-      title={lockedBy ? `Aberta por ${lockedBy}` : undefined}
+      title={lockedBy ? msg("Aberta por {lockedBy}", { "lockedBy": lockedBy }) : undefined}
       className={cn(
         "relative w-full cursor-pointer rounded-lg p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
         toneFor(load, colored),
@@ -101,13 +103,13 @@ export function LoadTile({
     >
       <div className="text-lg font-bold leading-tight tracking-tight">{titulo}</div>
       <div className="mt-1 flex items-center justify-between gap-2 text-xs opacity-80">
-        <span>Carga {load.load_number}</span>
+        <span>{msg("Carga")}{" "}{load.load_number}</span>
         <span className="flex items-center gap-1 font-semibold uppercase">
           {exceeded != null && (
             <span
               role="img"
-              aria-label={`Atenção: excede o histórico de ${fmtNum(exceeded)} paletes da placa`}
-              title={`Maior volume anterior desta placa: ${fmtNum(exceeded)} paletes`}
+              aria-label={msg("Atenção: excede o histórico de {formatado} paletes da placa", { "formatado": fmtNum(exceeded) })}
+              title={msg("Maior volume anterior desta placa: {formatado} paletes", { "formatado": fmtNum(exceeded) })}
               className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-tone-corte text-destructive text-xs font-bold"
             >!</span>
           )}
@@ -118,7 +120,7 @@ export function LoadTile({
 
       {load.observation?.trim() && (
         <div className="mt-1 line-clamp-2 whitespace-pre-line break-words rounded bg-background/40 px-1.5 py-1 text-xs italic">
-          Obs.: {load.observation.trim()}
+          {msg("Obs.:")}{" "}{load.observation.trim()}
         </div>
       )}
 
@@ -133,26 +135,26 @@ export function LoadTile({
               <li key={`${p.code}-${i}`} className="flex items-center gap-2">
                 <button
                   type="button"
-                  title="Copiar código SAP e caixas"
+                  title={msg("Copiar código SAP e caixas")}
                   onClick={(e) => {
                     e.stopPropagation();
                     void navigator.clipboard.writeText(sapClipboard(sap, boxes));
-                    toast.success(`${sap} | ${fmtNum(boxes)} cxs copiado`, { duration: 1200 });
+                    toast.success(msg("{sap} | {formatado} cxs copiado", { "sap": sap, "formatado": fmtNum(boxes) }), { duration: 1200 });
                   }}
                   className="rounded bg-background/70 px-1.5 py-0.5 font-mono font-semibold ring-1 ring-current/20 hover:bg-background"
                 >
                   {sap || "—"}
                 </button>
                 <span className="min-w-0 flex-1 truncate">{c?.short_name || p.description}</span>
-                <span className="font-semibold">{fmtNum(boxes)} cx</span>
-                {pallets > 0 && <span className="opacity-80">{fmtNum(pallets)} pal</span>}
+                <span className="font-semibold">{fmtNum(boxes)} {msg("cx")}</span>
+                {pallets > 0 && <span className="opacity-80">{fmtNum(pallets)} {msg("pal")}</span>}
               </li>
             );
           })}
         </ul>
       )}
 
-      <div className="mt-2 text-sm font-semibold">{fmtNum(load.pallets)} paletes</div>
+      <div className="mt-2 text-sm font-semibold">{fmtNum(load.pallets)} {msg("paletes")}</div>
 
       {load.status === "corte" && load.corte_reason && (
         <div className="mt-2 rounded bg-destructive px-2 py-1 text-xs font-semibold text-destructive-foreground">
@@ -176,8 +178,7 @@ export function LoadTile({
       )}
       {liquidated && (
         <span className="absolute right-2 top-2 flex items-center gap-1 rounded bg-card/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-          <Check className="h-3 w-3" /> Liquidada
-          {liquidatedAt ? ` | ${new Date(liquidatedAt).toLocaleDateString("pt-BR")}` : ""}
+          <Check className="h-3 w-3" /> {msg("Liquidada")}{liquidatedAt ? msg(" | {formatado}", { "formatado": new Date(liquidatedAt).toLocaleDateString("pt-BR") }) : ""}
         </span>
       )}
       {lockedBy && (

@@ -26,6 +26,8 @@ import {
 } from "@/lib/cargo-api";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { msg } from "@/lib/messages";
+
 
 interface MatchRow {
   load: ParsedLoad;
@@ -140,7 +142,7 @@ export function ImportAgendaDialog({
       }
 
       toast.success(
-        `${confirmed} carga(s) confirmada(s) porém ${created} foram criada(s) fora da agenda`,
+        msg("{confirmed} carga(s) confirmada(s) porém {created} foram criada(s) fora da agenda", { "confirmed": confirmed, "created": created }),
       );
       qc.invalidateQueries({ queryKey: ["loads"] });
       setText("");
@@ -160,49 +162,45 @@ export function ImportAgendaDialog({
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Importar cargas - conferência com a agenda
-          </DialogTitle>
+            {msg("Importar cargas - conferência com a agenda")}</DialogTitle>
         </DialogHeader>
 
         {!rows ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Insira a linha das cargas, elas são vínculadas com base na ImportaçãoXAgenda.
-            </p>
+              {msg("Insira a linha das cargas, elas são vínculadas com base na ImportaçãoXAgenda.")}</p>
             <Textarea
               rows={12}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Insira as cargas…"
+              placeholder={msg("Insira as cargas…")}
               className="font-mono text-xs"
             />
             <DialogFooter>
-              <Button onClick={analyze} disabled={!text.trim()}>Analisar</Button>
+              <Button onClick={analyze} disabled={!text.trim()}>{msg("Analisar")}</Button>
             </DialogFooter>
           </>
         ) : (
           <>
             <p className="text-sm">
-              <strong>{rows.length}</strong> carga(s) lida(s) -{" "}
-              <strong>{rows.filter((r) => !r.outside).length}</strong> casaram com a agenda -{" "}
-              <strong>{rows.filter((r) => r.outside).length}</strong> fora da agenda
-            </p>
+              <strong>{rows.length}</strong> {msg("carga(s) lida(s) -")}{" "}
+              <strong>{rows.filter((r) => !r.outside).length}</strong> {msg("casaram com a agenda -")}{" "}
+              <strong>{rows.filter((r) => r.outside).length}</strong> {msg("fora da agenda")}</p>
 
             {alerts.length > 0 && (
               <div className="rounded-md border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-900">
                 <div className="mb-1 flex items-center gap-2 font-semibold">
-                  <AlertTriangle className="h-4 w-4" /> Divergências e avisos de pallets
-                </div>
+                  <AlertTriangle className="h-4 w-4" /> {msg("Divergências e avisos de pallets")}</div>
                 <ul className="list-disc space-y-1 pl-5">
                   {alerts.map((r) => (
                     <li key={r.load.load_number}>
-                      Carga {r.load.load_number}
-                      {r.palletAlert ? ` | ${r.palletAlert}` : ""}
+                      {msg("Carga")}{" "}{r.load.load_number}
+                      {r.palletAlert ? msg(" | {palletAlert}", { "palletAlert": r.palletAlert }) : ""}
                       {r.diff.length > 0 && <> | {r.diff.join("; ")}</>}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-xs">Nenhum bloqueio realizado, apenas alertas.</p>
+                <p className="mt-1 text-xs">{msg("Nenhum bloqueio realizado, apenas alertas.")}</p>
               </div>
             )}
 
@@ -217,7 +215,7 @@ export function ImportAgendaDialog({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-display text-lg font-bold">Carga {r.load.load_number}</span>
+                      <span className="font-display text-lg font-bold">{msg("Carga")}{" "}{r.load.load_number}</span>
                       <span className="ml-2 text-xs text-muted-foreground">
                         {r.load.load_date.split("-").reverse().join("/")}
                       </span>
@@ -228,18 +226,17 @@ export function ImportAgendaDialog({
                         r.outside ? "bg-orange-200 text-orange-900" : "bg-muted",
                       )}
                     >
-                      {r.outside ? "Fora da agenda" : "Confirmada na agenda"}
+                      {r.outside ? msg("Fora da agenda") : msg("Confirmada na agenda")}
                     </span>
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
                     {formatPlateLine(r.load, "remessa")}
-                    {r.load.dt ? ` | Transporte ${r.load.dt}` : ""}
+                    {r.load.dt ? msg(" | Transporte {dt}", { "dt": r.load.dt }) : ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {r.load.origin} → {r.load.destination_code ? `${r.load.destination_code} ` : ""}
-                    {r.load.destination} | {fmtNum(r.load.pallets)} pallets -{" "}
-                    {r.load.products.length} produto(s)
-                  </div>
+                    {r.load.origin} → {r.load.destination_code ? msg("{destination_code} ", { "destination_code": r.load.destination_code }) : ""}
+                    {r.load.destination} | {fmtNum(r.load.pallets)} {msg("pallets -")}{" "}
+                    {r.load.products.length} {msg("produto(s)")}</div>
                   {r.diff.length > 0 && (
                     <ul className="mt-1 space-y-0.5 text-xs text-amber-800">
                       {r.diff.map((d) => <li key={d}>• {d}</li>)}
@@ -250,9 +247,9 @@ export function ImportAgendaDialog({
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => setRows(null)}>Voltar e editar</Button>
+              <Button variant="outline" onClick={() => setRows(null)}>{msg("Voltar e editar")}</Button>
               <Button onClick={save} disabled={saving || !rows.length}>
-                {saving ? "Gravando…" : "Gravar"}
+                {saving ? msg("Gravando…") : msg("Gravar")}
               </Button>
             </DialogFooter>
           </>

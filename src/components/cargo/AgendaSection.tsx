@@ -7,6 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { fetchAgendaImports, importAgenda } from "@/lib/cargo-api";
 import { parseAgenda, type ParsedAgenda } from "@/lib/cargo";
 import { readAgendaSheet } from "@/lib/xlsx-read";
+import { msg } from "@/lib/messages";
+
 
 /**
  * Upload da agenda do Faturamento. A carga entra como "Aguardando Remessa":
@@ -28,8 +30,8 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
     mutationFn: (p: { loads: ParsedAgenda[]; fileName: string }) =>
       importAgenda(p.loads, { fileName: p.fileName, uploadedBy }),
     onSuccess: (r) => {
-      toast.success(`${r.created} carga(s) criada(s) porém ${r.matched} já existia(m)`);
-      if (r.warnings.length) toast.warning(`${r.warnings.length} aviso(s) na agenda`);
+      toast.success(msg("{created} carga(s) criada(s) porém {matched} já existia(m)", { "created": r.created, "matched": r.matched }));
+      if (r.warnings.length) toast.warning(msg("{length} aviso(s) na agenda", { "length": r.warnings.length }));
       setPreview(null);
       qc.invalidateQueries({ queryKey: ["agenda-imports"] });
       qc.invalidateQueries({ queryKey: ["loads"] });
@@ -41,18 +43,18 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
     try {
       const rows = await readAgendaSheet(await f.arrayBuffer());
       if (!rows.length) {
-        toast.error('O arquivo inserido não é válido');
+        toast.error(msg("O arquivo inserido não é válido"));
         return;
       }
       const { loads, errors } = parseAgenda(rows);
       if (errors.length) toast.error(errors[0]!);
       if (!loads.length) {
-        toast.error("Nenhuma carga reconhecida na agenda");
+        toast.error(msg("Nenhuma carga reconhecida na agenda"));
         return;
       }
       setPreview({ loads, fileName: f.name });
     } catch (e) {
-      toast.error(`Falha ao ler o arquivo: ${(e as Error).message}`);
+      toast.error(msg("Falha ao ler o arquivo: {message}", { "message": (e as Error).message }));
     }
   }
 
@@ -61,10 +63,9 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
       <div className="flex flex-wrap items-center justify-between gap-3">
              
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Histórico de envios</Button>
+          <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{msg("Histórico de envios")}</Button>
           <Button size="sm" onClick={() => fileRef.current?.click()}>
-            <Upload className="mr-1 size-4" /> Subir agenda
-          </Button>
+            <Upload className="mr-1 size-4" /> {msg("Subir agenda")}</Button>
           <input
             ref={fileRef}
             type="file"
@@ -83,24 +84,23 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
       <Dialog open={!!preview} onOpenChange={(o) => { if (!o) setPreview(null); }}>
         <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-display text-2xl">Revisar agenda</DialogTitle>
+            <DialogTitle className="font-display text-2xl">{msg("Revisar agenda")}</DialogTitle>
           </DialogHeader>
           {preview && (
             <>
               <p className="text-sm text-muted-foreground">
-                {preview.fileName} | {preview.loads.length} carga(s) -{" "}
-                {preview.loads.reduce((n, l) => n + l.products.length, 0)} linha(s) de produto
-              </p>
+                {preview.fileName} | {preview.loads.length} {msg("carga(s) -")}{" "}
+                {preview.loads.reduce((n, l) => n + l.products.length, 0)} {msg("linha(s) de produto")}</p>
               <table className="w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr>
-                    <th className="p-2">Data</th>
-                    <th className="p-2">Carga</th>
-                    <th className="p-2">Transporte</th>
-                    <th className="p-2">Destino</th>
-                    <th className="p-2">Pallets</th>
-                    <th className="p-2">Produtos</th>
-                    <th className="p-2">Avisos</th>
+                    <th className="p-2">{msg("Data")}</th>
+                    <th className="p-2">{msg("Carga")}</th>
+                    <th className="p-2">{msg("Transporte")}</th>
+                    <th className="p-2">{msg("Destino")}</th>
+                    <th className="p-2">{msg("Pallets")}</th>
+                    <th className="p-2">{msg("Produtos")}</th>
+                    <th className="p-2">{msg("Avisos")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -109,7 +109,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
                       <td className="p-2">{l.load_date}</td>
                       <td className="p-2">{l.load_number}</td>
                       <td className="p-2 font-mono">
-                        {l.dt || <span className="text-destructive">Ausente</span>}
+                        {l.dt || <span className="text-destructive">{msg("Ausente")}</span>}
                       </td>
                       <td className="p-2">{l.destination || "—"}</td>
                       <td className="p-2">{l.pallets}</td>
@@ -122,12 +122,12 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
                 </tbody>
               </table>
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" onClick={() => setPreview(null)}>Cancelar</Button>
+                <Button variant="outline" onClick={() => setPreview(null)}>{msg("Cancelar")}</Button>
                 <Button
                   disabled={send.isPending}
                   onClick={() => send.mutate({ loads: preview.loads, fileName: preview.fileName })}
                 >
-                  {send.isPending ? "Subindo…" : `Importar ${preview.loads.length} carga(s)`}
+                  {send.isPending ? msg("Subindo…") : msg("Importar {length} carga(s)", { "length": preview.loads.length })}
                 </Button>
               </div>
             </>
@@ -139,20 +139,20 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-display text-2xl">Envios da agenda</DialogTitle>
+            <DialogTitle className="font-display text-2xl">{msg("Envios da agenda")}</DialogTitle>
           </DialogHeader>
           {imports.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">Nenhum envio registrado.</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">{msg("Nenhum envio registrado.")}</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="p-2">Quando</th>
-                  <th className="p-2">Quem</th>
-                  <th className="p-2">Arquivo</th>
-                  <th className="p-2">Cargas</th>
-                  <th className="p-2">Novas</th>
-                  <th className="p-2">Já existiam</th>
+                  <th className="p-2">{msg("Quando")}</th>
+                  <th className="p-2">{msg("Quem")}</th>
+                  <th className="p-2">{msg("Arquivo")}</th>
+                  <th className="p-2">{msg("Cargas")}</th>
+                  <th className="p-2">{msg("Novas")}</th>
+                  <th className="p-2">{msg("Já existiam")}</th>
                 </tr>
               </thead>
               <tbody>

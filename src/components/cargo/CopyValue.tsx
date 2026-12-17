@@ -1,6 +1,8 @@
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { msg } from "@/lib/messages";
+
 
 /** One-click copy for the key fields (prod. id, description, qty, plate, DT, cliente). */
 export function CopyValue({
@@ -22,11 +24,11 @@ export function CopyValue({
   return (
     <button
       type="button"
-      title={`Copiar ${label ?? text}`}
+      title={msg("Copiar {texto}", { "texto": label ?? text })}
       onClick={(e) => {
         e.stopPropagation();
         void navigator.clipboard.writeText(copyText ?? text);
-        toast.success(`${label ?? "Valor"} copiado com sucesso`, { duration: 1200 });
+        toast.success(msg("{texto} copiado com sucesso", { "texto": label ?? "Valor" }), { duration: 1200 });
       }}
       className={cn(
         "group inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-left transition-colors",

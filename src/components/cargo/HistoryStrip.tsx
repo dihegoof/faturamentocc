@@ -6,6 +6,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { msg } from "@/lib/messages";
+
 
 const SPANS = [3, 5, 15, 30] as const;
 const shift = (iso: string, days: number) => {
@@ -54,23 +56,22 @@ export function HistoryStrip<T extends { load_date: string; id: string }>({
         {selector && (
           <>
             <Select value={span} onValueChange={setSpan}>
-              <SelectTrigger className="h-8 w-40 text-xs" aria-label="Período">
+              <SelectTrigger className="h-8 w-40 text-xs" aria-label={msg("Período")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {SPANS.map((s) => (
                   <SelectItem key={s} value={String(s)}>
-                    Últimos {s} dias
-                  </SelectItem>
+                    {msg("Últimos")}{" "}{s} {msg("dias")}</SelectItem>
                 ))}
-                <SelectItem value="custom">Período personalizado</SelectItem>
+                <SelectItem value="custom">{msg("Período personalizado")}</SelectItem>
               </SelectContent>
             </Select>
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 text-xs">
                   <CalendarDays className="h-4 w-4" />
-                  {custom ? `${br(range.from)} até ${br(range.to)}` : "Data início e fim"}
+                  {custom ? msg("{formatado} até {formatado2}", { "formatado": br(range.from), "formatado2": br(range.to) }) : msg("Data início e fim")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="end">
@@ -94,7 +95,7 @@ export function HistoryStrip<T extends { load_date: string; id: string }>({
           <div key={day}>
             <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
               {new Date(day + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">{list.length} carga(s)</span>
+              <span className="ml-2 text-sm font-normal text-muted-foreground">{list.length} {msg("carga(s)")}</span>
             </div>
             <div className="flex gap-3 overflow-x-auto pb-3">
               {list.map((i) => (

@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { fetchAllReports, fmtDate, resolveReport } from "@/lib/failure-reports";
 import { StatusText } from "@/components/cargo/ReportFooter";
 import { cn } from "@/lib/utils";
+import { msg } from "@/lib/messages";
+
 
 export function FailureReportsSection() {
   const [open, setOpen] = useState(false);
@@ -16,7 +18,7 @@ export function FailureReportsSection() {
   const all = useQuery({ queryKey: ["all-reports"], queryFn: fetchAllReports, refetchInterval: open ? 15000 : false });
   const resolve = useMutation({
     mutationFn: resolveReport,
-    onSuccess: () => { toast.success("Marcado como resolvido."); void qc.invalidateQueries({ queryKey: ["all-reports"] }); },
+    onSuccess: () => { toast.success(msg("Marcado como resolvido.")); void qc.invalidateQueries({ queryKey: ["all-reports"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
   const list = useMemo(() => {
@@ -28,11 +30,11 @@ export function FailureReportsSection() {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" onClick={() => setOpen(true)}>Ver relatos ({abertas} abertos)</Button>
+      <Button variant="outline" onClick={() => setOpen(true)}>{msg("Ver relatos (")}{abertas} {msg("abertos)")}</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-4xl">
-          <DialogHeader><DialogTitle>Relatos de falha</DialogTitle></DialogHeader>
-          <Input placeholder="Buscar por pessoa, tela, texto ou status" value={q} onChange={(e) => setQ(e.target.value)} />
+          <DialogHeader><DialogTitle>{msg("Relatos de falha")}</DialogTitle></DialogHeader>
+          <Input placeholder={msg("Buscar por pessoa, tela, texto ou status")} value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="grid gap-3 md:grid-cols-2">
             <div className="max-h-[60vh] space-y-2 overflow-y-auto">
               {list.map((r) => (
@@ -42,21 +44,21 @@ export function FailureReportsSection() {
                   <p className="line-clamp-2">{r.description}</p>
                 </button>
               ))}
-              {!list.length && <p className="text-sm text-muted-foreground">Nenhum relato.</p>}
+              {!list.length && <p className="text-sm text-muted-foreground">{msg("Nenhum relato.")}</p>}
             </div>
             <div className="rounded border p-3 text-sm">
               {cur ? (
                 <div className="space-y-2">
-                  <p><b>Enviado por:</b> {cur.reporter}</p>
-                  <p><b>Quando:</b> {fmtDate(cur.created_at)}</p>
-                  <p><b>Tela:</b> {cur.route}</p>
-                  <p><b>Status:</b> <StatusText status={cur.status} />{cur.resolved_at && ` em ${fmtDate(cur.resolved_at)}`}</p>
+                  <p><b>{msg("Enviado por:")}</b> {cur.reporter}</p>
+                  <p><b>{msg("Quando:")}</b> {fmtDate(cur.created_at)}</p>
+                  <p><b>{msg("Tela:")}</b> {cur.route}</p>
+                  <p><b>{msg("Status:")}</b> <StatusText status={cur.status} />{cur.resolved_at && ` em ${fmtDate(cur.resolved_at)}`}</p>
                   <p className="whitespace-pre-wrap border-t pt-2">{cur.description}</p>
                   {cur.status !== "resolvida" && (
-                    <Button size="sm" disabled={resolve.isPending} onClick={() => resolve.mutate(cur.id)}>Marcar como resolvido</Button>
+                    <Button size="sm" disabled={resolve.isPending} onClick={() => resolve.mutate(cur.id)}>{msg("Marcar como resolvido")}</Button>
                   )}
                 </div>
-              ) : <p className="text-muted-foreground">Selecione um relato.</p>}
+              ) : <p className="text-muted-foreground">{msg("Selecione um relato.")}</p>}
             </div>
           </div>
         </DialogContent>

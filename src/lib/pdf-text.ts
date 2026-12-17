@@ -1,5 +1,7 @@
 import * as pdfjs from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { msg } from "@/lib/messages";
+
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -9,7 +11,7 @@ export async function extractPdfText(file: File): Promise<string> {
     file.name.toLowerCase().endsWith(".pdf");
 
   if (!isPdf) {
-    throw new Error("Selecione um arquivo PDF.");
+    throw new Error(msg("Selecione um arquivo PDF."));
   }
 
   const document = await pdfjs.getDocument({
@@ -38,7 +40,7 @@ export async function extractPdfText(file: File): Promise<string> {
 
   if (!text) {
     throw new Error(
-      "Não encontrei texto neste PDF. Se for uma imagem digitalizada, será necessário aplicar OCR.",
+      msg("Não encontrei texto neste PDF. Se for uma imagem digitalizada, será necessário aplicar OCR."),
     );
   }
 

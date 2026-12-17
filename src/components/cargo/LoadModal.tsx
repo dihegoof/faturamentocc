@@ -32,6 +32,8 @@ import { CopyValue } from "./CopyValue";
 import { CteDialog } from "./CteDialog";
 import { PlateHistory } from "./PlateHistory";
 import { fetchEmailGroups } from "@/lib/email-groups-api";
+import { msg } from "@/lib/messages";
+
 
 type CatalogItem = Awaited<ReturnType<typeof fetchCatalog>>[number];
 
@@ -209,14 +211,14 @@ export function LoadModal({
     if (!load) return;
     const texto = montarBlocoFemsa(load, data?.products ?? [], catalog);
     void navigator.clipboard.writeText(texto);
-    toast.success("Dados da carga copiados. Cole na aba Femsa.", { duration: 1500 });
+    toast.success(msg("Dados da carga copiados. Cole na aba Femsa."), { duration: 1500 });
   };
 
   return (
     <>
       <Dialog open={plateHistoryOpen && !!load} onOpenChange={setPlateHistoryOpen}>
         <DialogContent className="max-h-[75vh] max-w-sm overflow-y-auto">
-          <DialogHeader><DialogTitle>Histórico de paletes</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{msg("Histórico de paletes")}</DialogTitle></DialogHeader>
           {load?.plate && <PlateHistory plate={load.plate} limit={50} />}
         </DialogContent>
       </Dialog>
@@ -257,7 +259,7 @@ export function LoadModal({
                 </DialogTitle>
               </DialogHeader>
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>Carga {load.load_number}</span>-
+                <span>{msg("Carga")}{" "}{load.load_number}</span>-
                 <span>{new Date(load.load_date + "T12:00").toLocaleDateString("pt-BR")}</span>-
                 <span>
                   {fat
@@ -267,43 +269,39 @@ export function LoadModal({
                 <div className="ml-auto flex flex-wrap gap-2">
                   {canEdit && fat && load.status === "impressa" && (
                     <Button size="sm" variant="outline" onClick={() => setCteOpen(true)}>
-                      <Mail className="h-4 w-4" /> CT-e
-                    </Button>
+                      <Mail className="h-4 w-4" /> {msg("CT-e")}</Button>
                   )}
                   {canEdit && (
                     <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
-                      <MessageSquare className="h-4 w-4" /> Observação
-                    </Button>
+                      <MessageSquare className="h-4 w-4" /> {msg("Observação")}</Button>
                   )}
                   <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
-                    <History className="h-4 w-4" /> Ações
-                  </Button>
+                    <History className="h-4 w-4" /> {msg("Ações")}</Button>
                   {canEdit && (
                     <Button
                       size="sm"
                       variant="outline"
                       className="text-destructive hover:text-destructive"
                       onClick={() => setDelOpen(true)}
-                      title="Excluir carga"
+                      title={msg("Excluir carga")}
                     >
-                      <Trash2 className="h-4 w-4" /> Excluir
-                    </Button>
+                      <Trash2 className="h-4 w-4" /> {msg("Excluir")}</Button>
                   )}
                 </div>
               </div>
 
               {load.observation && (
                 <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-                  <span className="font-semibold">Observação: </span>
+                  <span className="font-semibold">{msg("Observação:")}{" "}</span>
                   <span className="whitespace-pre-line break-words">{load.observation}</span>
                 </div>
               )}
 
               <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-                <Field label="Placa">
+                <Field label={msg("Placa")}>
                   <Correctable load={load} field="plate" editable={fat && canEdit} />
                 </Field>
-                <Field label="Transporte">
+                <Field label={msg("Transporte")}>
                   <Correctable
                     load={load}
                     field="dt"
@@ -313,34 +311,34 @@ export function LoadModal({
                     onToggleOriginal={() => setShowOriginal((atual) => !atual)}
                   />
                 </Field>
-                <Field label="Cód. cliente">
-                  <CopyValue value={client?.customer_code} label="Código do cliente" />
+                <Field label={msg("Cód. cliente")}>
+                  <CopyValue value={client?.customer_code} label={msg("Código do cliente")} />
                 </Field>
-                <Field label="Pallets" headerAction={!data?.products.length ? <button
+                <Field label={msg("Pallets")} headerAction={!data?.products.length ? <button
                     type="button"
-                    aria-label="Ver histórico de paletes da placa"
-                    title="Histórico de paletes da placa"
+                    aria-label={msg("Ver histórico de paletes da placa")}
+                    title={msg("Histórico de paletes da placa")}
                     disabled={!load.plate}
                     onClick={() => setPlateHistoryOpen(true)}
                     className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted disabled:opacity-40"
                   >
                     <Container className="h-3 w-3" />
                   </button> : null}>
-                  <CopyValue value={fmtNum(load.pallets)} label="Pallets" />
+                  <CopyValue value={fmtNum(load.pallets)} label={msg("Pallets")} />
                 </Field>
 
-                <Field label="Transportadora">
+                <Field label={msg("Transportadora")}>
                   <span className="flex flex-wrap items-center gap-1">
                     <CopyValue
                       value={load.carrier}
-                      label="Transportadora"
+                      label={msg("Transportadora")}
                       className="font-mono"
                     />
                     {fat && canEdit && (load.source ?? "").toUpperCase() !== "MB" && (
                       <button
                         type="button"
-                        title="Trocar transportadora"
-                        aria-label="Trocar transportadora"
+                        title={msg("Trocar transportadora")}
+                        aria-label={msg("Trocar transportadora")}
                         onClick={() => setCarrierOpen(true)}
                         className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                       >
@@ -350,32 +348,31 @@ export function LoadModal({
                   </span>
                 </Field>
 
-                <Field label="Origem">{load.origin || "—"}</Field>
-                <Field label="Notas">
-                  <CopyValue value={normalizeInvoiceNumbers(load.invoice_numbers)} label="Notas fiscais" />
+                <Field label={msg("Origem")}>{load.origin || "—"}</Field>
+                <Field label={msg("Notas")}>
+                  <CopyValue value={normalizeInvoiceNumbers(load.invoice_numbers)} label={msg("Notas fiscais")} />
                 </Field>
-                {client && <Field label="Cliente">{client.name}</Field>}
+                {client && <Field label={msg("Cliente")}>{client.name}</Field>}
               </dl>
 
               <section>
-                <h3 className="mb-2 font-display text-lg font-bold">Produtos</h3>
+                <h3 className="mb-2 font-display text-lg font-bold">{msg("Produtos")}</h3>
                 {isLoading ? (
-                  <p className="text-sm text-muted-foreground">Carregando…</p>
+                  <p className="text-sm text-muted-foreground">{msg("Carregando…")}</p>
                 ) : data?.products.length ? (
                   <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-sm">
                       <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
                         <tr>
-                          <th className="p-2">{fat ? "Cód. SAP" : "ID prod."}</th>
-                          <th className="p-2">Descrição</th>
-                          <th className="p-2 text-right">Caixas</th>
+                          <th className="p-2">{fat ? msg("Cód. SAP") : msg("ID prod.")}</th>
+                          <th className="p-2">{msg("Descrição")}</th>
+                          <th className="p-2 text-right">{msg("Caixas")}</th>
                           <th className="p-2 text-right">
                             <span className="inline-flex items-center gap-1">
-                            Paletes
-                            <button
+                            {msg("Paletes")}<button
                               type="button"
-                              aria-label="Ver histórico de paletes da placa"
-                              title="Histórico de paletes da placa"
+                              aria-label={msg("Ver histórico de paletes da placa")}
+                              title={msg("Histórico de paletes da placa")}
                               disabled={!load.plate}
                               onClick={() => setPlateHistoryOpen(true)}
                               className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted disabled:opacity-40"
@@ -399,16 +396,16 @@ export function LoadModal({
                                   <CopyValue
                                     value={sap}
                                     copyText={sapClipboard(sap, boxes)}
-                                    label="Código SAP e caixas"
+                                    label={msg("Código SAP e caixas")}
                                   />
                                 ) : (
-                                  <CopyValue value={p.code} label="ID do produto" />
+                                  <CopyValue value={p.code} label={msg("ID do produto")} />
                                 )}
                               </td>
                               <td className="p-2">
                                 <CopyValue
                                   value={(fat && c?.short_name) || p.description}
-                                  label="Descrição"
+                                  label={msg("Descrição")}
                                   strong={false}
                                 />
                               </td>
@@ -416,7 +413,7 @@ export function LoadModal({
                                 <CopyValue
                                   value={fmtNum(boxes)}
                                   copyText={String(boxes)}
-                                  label="Quantidade"
+                                  label={msg("Quantidade")}
                                 />
                               </td>
                               <td className="p-2 text-right font-mono">
@@ -427,8 +424,7 @@ export function LoadModal({
                         })}
                         <tr className="border-t bg-muted/50 font-semibold">
                           <td className="p-2" colSpan={2}>
-                            Total
-                          </td>
+                            {msg("Total")}</td>
                           <td className="p-2 text-right font-mono">{fmtNum(totalBoxes)}</td>
                           <td className="p-2 text-right font-mono">{fmtNum(load.pallets)}</td>
                         </tr>
@@ -436,7 +432,7 @@ export function LoadModal({
                     </table>
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Sem produtos cadastrados.</p>
+                  <p className="text-sm text-muted-foreground">{msg("Sem produtos cadastrados.")}</p>
                 )}
               </section>
 
@@ -453,7 +449,7 @@ export function LoadModal({
                 load.status === "corte" &&
                 load.corte_reason && (
                   <div className="rounded-md bg-destructive px-3 py-2 font-semibold text-destructive-foreground">
-                    Erro: {load.corte_reason}
+                    {msg("Erro:")}{" "}{load.corte_reason}
                   </div>
                 )
               )}
@@ -467,7 +463,7 @@ export function LoadModal({
         <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">
-              Ações - carga {load?.load_number}
+              {msg("Ações - carga")}{" "}{load?.load_number}
             </DialogTitle>
           </DialogHeader>
           <ol className="relative space-y-3 border-l-2 border-sky-200 pl-4">
@@ -500,19 +496,19 @@ export function LoadModal({
                       </div>
 
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {fmt(h.created_at)} | Área: {h.profile}
+                        {fmt(h.created_at)} {msg("| Área:")}{" "}{h.profile}
                       </p>
 
                       {h.to_status && (
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
                           <div className="rounded-md border bg-muted/50 p-2">
-                            <p className="text-xs font-medium text-muted-foreground">Status anterior</p>
+                            <p className="text-xs font-medium text-muted-foreground">{msg("Status anterior")}</p>
                             <p className="mt-0.5 font-semibold">
-                              {previousStatus ? statusLabel(previousStatus) : "Sem registro anterior"}
+                              {previousStatus ? statusLabel(previousStatus) : msg("Sem registro anterior")}
                             </p>
                           </div>
                           <div className="rounded-md border border-emerald-200 bg-emerald-50 p-2">
-                            <p className="text-xs font-medium text-emerald-800">Novo status</p>
+                            <p className="text-xs font-medium text-emerald-800">{msg("Novo status")}</p>
                             <p className="mt-0.5 font-semibold text-emerald-950">
                               {statusLabel(h.to_status)}
                             </p>
@@ -523,11 +519,11 @@ export function LoadModal({
                       {hasBeforeAfter && (
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
                           <div className="rounded-md border bg-muted/50 p-2">
-                            <p className="text-xs font-medium text-muted-foreground">Antes</p>
+                            <p className="text-xs font-medium text-muted-foreground">{msg("Antes")}</p>
                             <p className="mt-0.5 break-words font-mono text-sm">{beforeValue}</p>
                           </div>
                           <div className="rounded-md border border-emerald-200 bg-emerald-50 p-2">
-                            <p className="text-xs font-medium text-emerald-800">Depois</p>
+                            <p className="text-xs font-medium text-emerald-800">{msg("Depois")}</p>
                             <p className="mt-0.5 break-words font-mono text-sm text-emerald-950">
                               {afterValue}
                             </p>
@@ -538,7 +534,7 @@ export function LoadModal({
                       {h.details && !hasBeforeAfter && (
                         <div className="mt-3 rounded-md bg-muted/50 p-2">
                           <p className="text-xs font-medium text-muted-foreground">
-                            {h.to_status ? "Motivo ou observação" : "Detalhe da ação"}
+                            {h.to_status ? msg("Motivo ou observação") : msg("Detalhe da ação")}
                           </p>
                           <p className="mt-0.5 break-words text-sm">{h.details}</p>
                         </div>
@@ -548,7 +544,7 @@ export function LoadModal({
                 );
               })
             ) : (
-              <p className="text-sm text-muted-foreground">Nenhuma ação registrada para esta carga.</p>
+              <p className="text-sm text-muted-foreground">{msg("Nenhuma ação registrada para esta carga.")}</p>
             )}
           </ol>
         </DialogContent>
@@ -609,7 +605,7 @@ function TitleLine({
       {plate}
       {profile === "faturamento" && (
         <>
-          {" ED - "}
+          {msg(" ED - ")}
           {oldDt && (
             <span className="mr-1 inline-flex items-center gap-0.5">
               <s className="opacity-50">{dtSuffix(oldDt)}</s>
@@ -693,7 +689,7 @@ function Correctable({
       "faturamento",
       `${load[field] || "—"} → ${next}`,
     ).then(
-      () => toast.success(`${label} corrigido com sucesso`),
+      () => toast.success(msg("{label} corrigido com sucesso", { "label": label })),
       (e: Error) => toast.error(e.message),
     );
   };
@@ -713,7 +709,7 @@ function Correctable({
           variant="ghost"
           className="h-7 w-7"
           onClick={save}
-          aria-label="Salvar correção"
+          aria-label={msg("Salvar correção")}
         >
           <Check className="h-4 w-4" />
         </Button>
@@ -722,7 +718,7 @@ function Correctable({
           variant="ghost"
           className="h-7 w-7"
           onClick={() => setEditing(false)}
-          aria-label="Cancelar"
+          aria-label={msg("Cancelar")}
         >
           <X className="h-4 w-4" />
         </Button>
@@ -738,8 +734,8 @@ function Correctable({
           {field === "dt" && onToggleOriginal && (
             <button
               type="button"
-              title={showingOriginal ? "Ver dados atuais da carga" : "Ver dados anteriores à troca do transporte"}
-              aria-label={showingOriginal ? "Ver dados atuais da carga" : "Ver dados anteriores à troca do transporte"}
+              title={showingOriginal ? msg("Ver dados atuais da carga") : msg("Ver dados anteriores à troca do transporte")}
+              aria-label={showingOriginal ? msg("Ver dados atuais da carga") : msg("Ver dados anteriores à troca do transporte")}
               onClick={onToggleOriginal}
               className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
@@ -757,7 +753,7 @@ function Correctable({
       {editable && (
         <button
           type="button"
-          title={`Carta de correção - ${label}`}
+          title={msg("Carta de correção - {label}", { "label": label })}
           onClick={() => {
             setValue(load[field] ?? "");
             setEditing(true);
@@ -812,8 +808,8 @@ function PillInput({
         {copiarAmbas && (
           <button
             type="button"
-            title="Copia as duas ordens (produto e palete), uma em cima da outra"
-            aria-label="Copiar as duas ordens"
+            title={msg("Copia as duas ordens (produto e palete), uma em cima da outra")}
+            aria-label={msg("Copiar as duas ordens")}
             onClick={copiarAmbas}
             className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
@@ -830,11 +826,11 @@ function PillInput({
             {copyable && (
               <button
                 type="button"
-                title={`Copiar ${it}`}
-                aria-label={`Copiar ${it}`}
+                title={msg("Copiar {it}", { "it": it })}
+                aria-label={msg("Copiar {it}", { "it": it })}
                 onClick={() => {
                   void navigator.clipboard.writeText(it);
-                  toast.success(`${it} copiado com sucesso`, { duration: 1200 });
+                  toast.success(msg("{it} copiado com sucesso", { "it": it }), { duration: 1200 });
                 }}
                 className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -845,7 +841,7 @@ function PillInput({
             {editable && (
               <button
                 type="button"
-                aria-label={`Remover ${it}`}
+                aria-label={msg("Remover {it}", { "it": it })}
                 onClick={() => void commit(items.filter((x) => x !== it))}
               >
                 <X className="h-3 w-3" />
@@ -896,7 +892,7 @@ function OrdersSection({ load, editable = true }: { load: CargoLoad; editable?: 
   return (
     <section className="grid gap-3 rounded-md border p-3 sm:grid-cols-3">
       <PillInput
-        label="Ordem produto"
+        label={msg("Ordem produto")}
         value={load.product_order}
         onSave={save("product_order", "Ordem produto")}
         copyable
@@ -906,18 +902,18 @@ function OrdersSection({ load, editable = true }: { load: CargoLoad; editable?: 
             .map((v) => (v ?? "").trim())
             .join("\n");
           void navigator.clipboard.writeText(texto);
-          toast.success("Ordens copiadas", { duration: 1500 });
+          toast.success(msg("Ordens copiadas"), { duration: 1500 });
         }}
       />
       <PillInput
-        label="Ordem palete"
+        label={msg("Ordem palete")}
         value={load.pallet_order}
         onSave={save("pallet_order", "Ordem palete")}
         copyable
         editable={editable}
       />
       <PillInput
-        label="Notas fiscais"
+        label={msg("Notas fiscais")}
         value={load.invoice_numbers}
         onSave={save("invoice_numbers", "Notas")}
         normalize={normalizeInvoiceNumbers}
@@ -931,10 +927,10 @@ function OrdersSection({ load, editable = true }: { load: CargoLoad; editable?: 
 type Choice = "pendente" | "faturado" | "impressa" | "corte" | "finalizada";
 
 const CHOICES: { key: Choice; label: string; tone: string }[] = [
-  { key: "faturado", label: "Faturada", tone: "bg-tone-faturado" },
-  { key: "impressa", label: "Imp. ag. CT-e", tone: "bg-tone-impressa" },
-  { key: "corte", label: "Erro", tone: "bg-tone-corte" },
-  { key: "finalizada", label: "Finalizada", tone: "bg-tone-fin-com text-tone-fin-com-foreground" },
+  { key: "faturado", label: msg("Faturada"), tone: "bg-tone-faturado" },
+  { key: "impressa", label: msg("Imp. ag. CT-e"), tone: "bg-tone-impressa" },
+  { key: "corte", label: msg("Erro"), tone: "bg-tone-corte" },
+  { key: "finalizada", label: msg("Finalizada"), tone: "bg-tone-fin-com text-tone-fin-com-foreground" },
 ];
 
 const currentChoice = (l: CargoLoad) => l.status as Choice;
@@ -967,7 +963,7 @@ function StatusSection({
     const hasProductOrder = Boolean(load.product_order?.trim());
     const hasPalletOrder = Boolean(load.pallet_order?.trim());
     if (hasProductOrder && hasPalletOrder) return true;
-    toast.error("A carga precisa conter dados relevantes para ter status alterados");
+    toast.error(msg("A carga precisa conter dados relevantes para ter status alterados"));
     return false;
   };
 
@@ -981,14 +977,17 @@ function StatusSection({
       exit ? "Finalizada | com saída" : "Finalizada | sem saída",
       "faturamento",
     ).catch((e: Error) => toast.error(e.message));
-    toast.success(`Carga ${load.load_number}: finalizada ${exit ? "com" : "sem"} saída`);
+    toast.success(msg("Carga {load_number}: finalizada {opcao} saída", {
+      load_number: load.load_number,
+      opcao: exit ? msg("com") : msg("sem"),
+    }));
   };
 
   const apply = (c: Choice, reason?: string) => {
     if (c === "pendente") return;
     if (!canLeavePending()) return;
     if (isLockedFinal(c)) {
-      toast.error("Carga finalizada não pode ter retorno de estágio");
+      toast.error(msg("Carga finalizada não pode ter retorno de estágio"));
       return;
     }
     if (c === current && c !== "corte") return;
@@ -1009,9 +1008,9 @@ function StatusSection({
 
     const label = CHOICES.find((x) => x.key === c)?.label ?? c;
     update(load, patch, `Status: ${label}`, "faturamento", reason).catch((e: Error) =>
-      toast.error(`Carga ${load.load_number}: ${e.message}`),
+      toast.error(msg("Carga {load_number}: {message}", { "load_number": load.load_number, "message": e.message })),
     );
-    toast.success(`Carga ${load.load_number}: ${label}`);
+    toast.success(msg("Carga {load_number}: {label}", { "load_number": load.load_number, "label": label }));
     onDone();
   };
 
@@ -1026,7 +1025,7 @@ function StatusSection({
             onClick={() => {
               if (!editable) return;
               if (isLockedFinal(c.key)) {
-                toast.error("Carga finalizada não pode ter retorno de estágio");
+                toast.error(msg("Carga finalizada não pode ter retorno de estágio"));
                 return;
               }
               if (c.key === "corte") {
@@ -1049,8 +1048,8 @@ function StatusSection({
 
       {current === "finalizada" && (
         <div className="flex flex-wrap items-center justify-center gap-2 rounded-md border p-2 text-sm">
-          <span className="font-semibold">Saiu da unidade?</span>
-          {([[true, "Com saída"], [false, "Sem saída"]] as const).map(([v, l]) => (
+          <span className="font-semibold">{msg("Saiu da unidade?")}</span>
+          {([[true, msg("Com saída")], [false, msg("Sem saída")]] as const).map(([v, l]) => (
             <button
               key={l}
               type="button"
@@ -1075,7 +1074,7 @@ function StatusSection({
 
       {errorMode && (
         <div className="space-y-2 rounded-md border border-destructive/40 p-3">
-          <p className="text-sm font-semibold">Motivo:</p>
+          <p className="text-sm font-semibold">{msg("Motivo:")}</p>
           <div className="flex flex-wrap gap-2">
             {CORTE_REASONS.map((r) => (
               <Button key={r} size="sm" variant="outline" onClick={() => apply("corte", r)}>
@@ -1084,10 +1083,9 @@ function StatusSection({
             ))}
           </div>
           <div className="flex gap-2">
-            <Input placeholder="Outro motivo…" value={other} onChange={(e) => setOther(e.target.value)} />
+            <Input placeholder={msg("Outro motivo…")} value={other} onChange={(e) => setOther(e.target.value)} />
             <Button disabled={!other.trim()} onClick={() => apply("corte", other.trim())}>
-              Marcar erro
-            </Button>
+              {msg("Marcar erro")}</Button>
           </div>
         </div>
       )}
@@ -1132,7 +1130,7 @@ function ObservationDialog({
         profile,
         next || "Observação removida",
       );
-      toast.success(next ? "Observação salva com sucesso" : "Observação removida com sucesso");
+      toast.success(next ? msg("Observação salva com sucesso") : msg("Observação removida com sucesso"));
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
@@ -1151,30 +1149,29 @@ function ObservationDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">
-            Observação - carga {load?.load_number}
+            {msg("Observação - carga")}{" "}{load?.load_number}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-2">
-          <Label htmlFor="load-observation">Observação da carga</Label>
+          <Label htmlFor="load-observation">{msg("Observação da carga")}</Label>
           <Textarea
             id="load-observation"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Digite uma observação sobre esta carga…"
+            placeholder={msg("Digite uma observação sobre esta carga…")}
             rows={5}
             maxLength={2000}
             disabled={busy}
           />
-          <p className="text-right text-xs text-muted-foreground">{value.length}/2000</p>
+          <p className="text-right text-xs text-muted-foreground">{value.length}{msg("/2000")}</p>
         </div>
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={busy}>
-            Cancelar
-          </Button>
+            {msg("Cancelar")}</Button>
           <Button onClick={() => void save()} disabled={busy}>
-            {busy ? "Salvando…" : "Salvar observação"}
+            {busy ? msg("Salvando…") : msg("Salvar observação")}
           </Button>
         </div>
       </DialogContent>
@@ -1199,7 +1196,7 @@ function DeleteDialog({
     setBusy(true);
     try {
       await softDeleteLoad(load.id, "faturamento", reason.trim() || undefined);
-      toast.success(`Carga ${load.load_number} excluída com sucesso`);
+      toast.success(msg("Carga {load_number} excluída com sucesso", { "load_number": load.load_number }));
       onDone();
     } catch (e) {
       toast.error((e as Error).message);
@@ -1213,16 +1210,14 @@ function DeleteDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            Excluir carga {load?.load_number}
+            {msg("Excluir carga")}{" "}{load?.load_number}
           </DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          A carga será <strong>excluída</strong> do painel. Esta ação não pode ser desfeita.
-        </p>
+          {msg("A carga será")}{" "}<strong>{msg("excluída")}</strong> {msg("do painel. Esta ação não pode ser desfeita.")}</p>
         <div className="space-y-1">
           <Label htmlFor="del-reason" className="text-xs">
-            Motivo
-          </Label>
+            {msg("Motivo")}</Label>
           <Input
             id="del-reason"
             value={reason}
@@ -1232,10 +1227,9 @@ function DeleteDialog({
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
+            {msg("Cancelar")}</Button>
           <Button variant="destructive" disabled={busy} onClick={confirmDelete}>
-            {busy ? "Excluindo…" : "Excluir carga"}
+            {busy ? msg("Excluindo…") : msg("Excluir carga")}
           </Button>
         </div>
       </DialogContent>
@@ -1295,7 +1289,7 @@ function CarrierDialog({
         "faturamento",
         `${currentCarrier || "—"} → ${selectedCarrier}`,
       );
-      toast.success(`Transportadora alterada com sucesso para ${selectedCarrier}`);
+      toast.success(msg("Transportadora alterada com sucesso para {selectedCarrier}", { "selectedCarrier": selectedCarrier }));
       close();
     } catch (e) {
       toast.error((e as Error).message);
@@ -1314,14 +1308,12 @@ function CarrierDialog({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">
-            Trocar transportadora
-          </DialogTitle>
+            {msg("Trocar transportadora")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-1">
           <Label htmlFor="carrier-select" className="text-xs">
-            Transportadora
-          </Label>
+            {msg("Transportadora")}</Label>
           <select
             id="carrier-select"
             value={selectedCarrier}
@@ -1329,8 +1321,7 @@ function CarrierDialog({
             className="h-9 w-full rounded-md border bg-background px-2 text-sm"
           >
             <option value="" disabled>
-              Selecione uma transportadora
-            </option>
+              {msg("Selecione uma transportadora")}</option>
             {carriers.map((carrier) => (
               <option key={carrier} value={carrier}>
                 {carrier}
@@ -1341,13 +1332,12 @@ function CarrierDialog({
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={close} disabled={busy}>
-            Cancelar
-          </Button>
+            {msg("Cancelar")}</Button>
           <Button
             onClick={() => void save()}
             disabled={busy || !selectedCarrier || selectedCarrier === currentCarrier}
           >
-            {busy ? "Salvando…" : "Salvar"}
+            {busy ? msg("Salvando…") : msg("Salvar")}
           </Button>
         </div>
       </DialogContent>

@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { LoadTile } from "@/components/cargo/LoadTile";
 import { fetchDeletedLoads, hardDeleteLoad, restoreLoad } from "@/lib/cargo-api";
 import { statusLabel, type CargoLoad } from "@/lib/cargo";
+import { msg } from "@/lib/messages";
+
 
 /** Cabeçalho do dia no mesmo estilo do histórico: "Quinta-Feira, 19/11/2026". */
 function dayTitle(iso: string) {
@@ -89,7 +91,7 @@ export function DeletedLoadsSection() {
   const restore = useMutation({
     mutationFn: (id: string) => restoreLoad(id),
     onSuccess: () => {
-      toast.success("Carga restaurada com sucesso");
+      toast.success(msg("Carga restaurada com sucesso"));
       qc.invalidateQueries({ queryKey: ["deleted-loads"] });
       qc.invalidateQueries({ queryKey: ["loads"] });
     },
@@ -99,7 +101,7 @@ export function DeletedLoadsSection() {
   const hardDelete = useMutation({
     mutationFn: (id: string) => hardDeleteLoad(id),
     onSuccess: () => {
-      toast.success(`Carga ${del?.load_number ?? ""} excluída do banco com sucesso`);
+      toast.success(msg("Carga {texto} excluída do banco com sucesso", { "texto": del?.load_number ?? "" }));
       cancelDelete();
       qc.invalidateQueries({ queryKey: ["deleted-loads"] });
       qc.invalidateQueries({ queryKey: ["loads"] });
@@ -111,8 +113,7 @@ export function DeletedLoadsSection() {
     <section className="rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
-          <Trash2 className="mr-1 size-4" /> Ver cargas excluídas
-        </Button>
+          <Trash2 className="mr-1 size-4" /> {msg("Ver cargas excluídas")}</Button>
       </div>
 
       <Dialog
@@ -128,7 +129,7 @@ export function DeletedLoadsSection() {
         <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">
-              Cargas excluídas {data.length > 0 && `(${data.length})`}
+              {msg("Cargas excluídas")}{" "}{data.length > 0 && `(${data.length})`}
             </DialogTitle>
           </DialogHeader>
 
@@ -136,25 +137,23 @@ export function DeletedLoadsSection() {
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar por carga, transporte, placa, transportadora, destino, status, motivo ou usuário"
+              placeholder={msg("Buscar por carga, transporte, placa, transportadora, destino, status, motivo ou usuário")}
               className="h-9"
             />
             {q.trim() && (
               <p className="text-xs text-muted-foreground">
-                {filtered.length} de {data.length} encontrada(s)
-              </p>
+                {filtered.length} {msg("de")}{" "}{data.length} {msg("encontrada(s)")}</p>
             )}
           </div>
 
           {del && (
             <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-3">
-              <p className="font-semibold">Excluir carga {del.load_number} definitivamente</p>
+              <p className="font-semibold">{msg("Excluir carga")}{" "}{del.load_number} {msg("definitivamente")}</p>
               <p className="text-sm text-muted-foreground">
-                Esta ação apaga a carga, os produtos e o histórico do banco de dados. Não tem como recuperar depois.
-              </p>
+                {msg("Esta ação apaga a carga, os produtos e o histórico do banco de dados. Não tem como recuperar depois.")}</p>
               <div className="space-y-1">
                 <Label htmlFor="del-confirm-text" className="text-xs">
-                  Digite o número da carga ({del.load_number})
+                  {msg("Digite o número da carga (")}{del.load_number})
                 </Label>
                 <Input
                   id="del-confirm-text"
@@ -166,28 +165,26 @@ export function DeletedLoadsSection() {
               </div>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox checked={delCheck} onCheckedChange={(v) => setDelCheck(v === true)} />
-                Entendo que a carga será apagada do banco e não poderá ser recuperada.
-              </label>
+                {msg("Entendo que a carga será apagada do banco e não poderá ser recuperada.")}</label>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" onClick={cancelDelete} disabled={hardDelete.isPending}>
-                  Cancelar
-                </Button>
+                  {msg("Cancelar")}</Button>
                 <Button
                   variant="destructive"
                   disabled={!canDelete || hardDelete.isPending}
                   onClick={() => hardDelete.mutate(del.id)}
                 >
-                  {hardDelete.isPending ? "Excluindo…" : "Excluir definitivamente"}
+                  {hardDelete.isPending ? msg("Excluindo…") : msg("Excluir definitivamente")}
                 </Button>
               </div>
             </div>
           )}
 
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{msg("Carregando…")}</p>
           ) : days.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              {q.trim() ? "Nenhuma carga encontrada para essa busca." : "Nenhuma carga excluída."}
+              {q.trim() ? msg("Nenhuma carga encontrada para essa busca.") : msg("Nenhuma carga excluída.")}
             </p>
           ) : (
             <div className="space-y-6">
@@ -207,8 +204,8 @@ export function DeletedLoadsSection() {
                         <div className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
                           <span className="truncate">
                             {l.deleted_at ? new Date(l.deleted_at).toLocaleString("pt-BR") : ""}
-                            {l.deleted_by ? ` | ${l.deleted_by}` : ""}
-                            {l.delete_reason ? ` | ${l.delete_reason}` : ""}
+                            {l.deleted_by ? msg(" | {deleted_by}", { "deleted_by": l.deleted_by }) : ""}
+                            {l.delete_reason ? msg(" | {delete_reason}", { "delete_reason": l.delete_reason }) : ""}
                           </span>
                           <span className="flex shrink-0 gap-1">
                             <Button
@@ -217,8 +214,7 @@ export function DeletedLoadsSection() {
                               disabled={restore.isPending || hardDelete.isPending}
                               onClick={() => restore.mutate(l.id)}
                             >
-                              <RotateCcw className="mr-1 size-3" /> Restaurar
-                            </Button>
+                              <RotateCcw className="mr-1 size-3" /> {msg("Restaurar")}</Button>
                             <Button
                               size="sm"
                               variant="ghost"
@@ -230,8 +226,7 @@ export function DeletedLoadsSection() {
                                 setDelCheck(false);
                               }}
                             >
-                              <Trash2 className="mr-1 size-3" /> Excluir do banco
-                            </Button>
+                              <Trash2 className="mr-1 size-3" /> {msg("Excluir do banco")}</Button>
                           </span>
                         </div>
                       </div>

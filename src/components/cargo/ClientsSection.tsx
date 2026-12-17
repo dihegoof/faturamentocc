@@ -13,6 +13,8 @@ import {
   type Client,
   type ClientInput,
 } from "@/lib/cargo-api";
+import { msg } from "@/lib/messages";
+
 
 
 export function ClientsSection() {
@@ -38,10 +40,10 @@ export function ClientsSection() {
   }, [clients, q]);
 
   async function remove(c: Client) {
-    if (!confirm(`Remover o cliente ${c.name}?`)) return;
+    if (!confirm(msg("Remover o cliente {name}?", { "name": c.name }))) return;
     try {
       await deleteClient(c.id);
-      toast.success("Cliente removido com sucesso");
+      toast.success(msg("Cliente removido com sucesso"));
       await refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -54,36 +56,34 @@ export function ClientsSection() {
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por centro, nome, CNPJ, código ou itinerário"
+          placeholder={msg("Buscar por centro, nome, CNPJ, código ou itinerário")}
           className="max-w-sm bg-card"
         />
-        <span className="text-xs text-muted-foreground">{clients.length} cliente(s)</span>
+        <span className="text-xs text-muted-foreground">{clients.length} {msg("cliente(s)")}</span>
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setShowAll((v) => !v)}>
             {showAll ? <EyeOff className="mr-1 size-4" /> : <Eye className="mr-1 size-4" />}
-            {showAll ? "Ocultar clientes" : "Ver todos os clientes"}
+            {showAll ? msg("Ocultar clientes") : msg("Ver todos os clientes")}
           </Button>
           <Button size="sm" onClick={() => { setShowAll(true); setEditing("new"); }}>
-            <Plus className="mr-1 size-4" /> Novo cliente
-          </Button>
+            <Plus className="mr-1 size-4" /> {msg("Novo cliente")}</Button>
         </div>
       </div>
 
       {!showAll ? (
         <p className="rounded-md border border-dashed bg-card px-3 py-6 text-center text-sm text-muted-foreground">
-          A lista de clientes está recolhida.
-        </p>
+          {msg("A lista de clientes está recolhida.")}</p>
       ) : (
       <div className="overflow-x-auto rounded-md border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-xs text-muted-foreground">
             <tr>
-              <th className="border-b px-3 py-2 font-medium">Centro</th>
-              <th className="border-b px-3 py-2 font-medium">Cliente</th>
-              <th className="border-b px-3 py-2 font-medium">CNPJ</th>
-              <th className="border-b px-3 py-2 font-medium">Código cliente</th>
-              <th className="border-b px-3 py-2 font-medium">Itinerário</th>
-              <th className="border-b px-3 py-2 font-medium">Pallet</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Centro")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Cliente")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("CNPJ")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Código cliente")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Itinerário")}</th>
+              <th className="border-b px-3 py-2 font-medium">{msg("Pallet")}</th>
               <th className="border-b px-3 py-2 font-medium"></th>
             </tr>
           </thead>
@@ -91,7 +91,7 @@ export function ClientsSection() {
             {filtered.map((c) => (
               <tr key={c.id} className="border-b last:border-0">
                 <td className="px-3 py-2 font-mono">
-                  {c.center_code || <span className="text-muted-foreground">Venda direta</span>}
+                  {c.center_code || <span className="text-muted-foreground">{msg("Venda direta")}</span>}
                 </td>
                 <td className="px-3 py-2">
                   {c.name}
@@ -106,12 +106,12 @@ export function ClientsSection() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      title="Editar"
+                      title={msg("Editar")}
                       onClick={() => setEditing(c)}
                     >
                       <Pencil className="size-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" title="Remover" onClick={() => remove(c)}>
+                    <Button variant="ghost" size="icon" title={msg("Remover")} onClick={() => remove(c)}>
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
@@ -121,8 +121,7 @@ export function ClientsSection() {
             {!isLoading && filtered.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
-                  Nenhum cliente encontrado.
-                </td>
+                  {msg("Nenhum cliente encontrado.")}</td>
               </tr>
             )}
           </tbody>
@@ -147,15 +146,15 @@ export function ClientsSection() {
 const FIELDS: { key: keyof ClientInput; label: string; placeholder?: string }[] = [
   {
     key: "center_code",
-    label: "Centro (sigla)",
-    placeholder: "BFBP",
+    label: msg("Centro (sigla)"),
+    placeholder: msg("BFBP"),
   },
-  { key: "name", label: "Cliente", placeholder: "Ex: SPAL - FRANCISCO BELTRÃO" },
-  { key: "cnpj", label: "CNPJ", placeholder: "00.000.000/0000-00" },
-  { key: "customer_code", label: "Código do cliente", placeholder: "Ex: 7120198855" },
-  { key: "itinerary", label: "Itinerário", placeholder: "Ex: BR0960" },
-  { key: "pallet_type", label: "Pallet", placeholder: "VENDA / EMPRESTIMO" },
-  { key: "notes", label: "Observação" },
+  { key: "name", label: msg("Cliente"), placeholder: msg("Ex: SPAL - FRANCISCO BELTRÃO") },
+  { key: "cnpj", label: msg("CNPJ"), placeholder: msg("00.000.000/0000-00") },
+  { key: "customer_code", label: msg("Código do cliente"), placeholder: msg("Ex: 7120198855") },
+  { key: "itinerary", label: msg("Itinerário"), placeholder: msg("Ex: BR0960") },
+  { key: "pallet_type", label: msg("Pallet"), placeholder: msg("VENDA / EMPRESTIMO") },
+  { key: "notes", label: msg("Observação") },
 ];
 
 function ClientDialog({
@@ -179,7 +178,7 @@ function ClientDialog({
     const value = (k: string) => form[k]?.trim() || null;
     const name = value("name");
     if (!name) {
-      toast.error("Por favor, informe o nome do cliente");
+      toast.error(msg("Por favor, informe o nome do cliente"));
       return;
     }
     setBusy(true);
@@ -196,7 +195,7 @@ function ClientDialog({
         },
         client?.id,
       );
-      toast.success(client ? "Cliente atualizado" : "Cliente cadastrado" + "com sucesso");
+      toast.success(client ? msg("Cliente atualizado") : msg("Cliente cadastrado") + msg("com sucesso"));
       onSaved();
     } catch (err) {
       toast.error((err as Error).message);
@@ -214,7 +213,7 @@ function ClientDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{client ? "Editar cliente" : "Novo cliente"}</DialogTitle>
+          <DialogTitle>{client ? msg("Editar cliente") : msg("Novo cliente")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
           {FIELDS.map((f) => (
@@ -238,9 +237,8 @@ function ClientDialog({
           ))}
           <div className="flex justify-end gap-2 pt-1 sm:col-span-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button disabled={busy}>{busy ? "Salvando…" : "Salvar"}</Button>
+              {msg("Cancelar")}</Button>
+            <Button disabled={busy}>{busy ? msg("Salvando…") : msg("Salvar")}</Button>
           </div>
         </form>
       </DialogContent>

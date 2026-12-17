@@ -3,6 +3,8 @@ import { X } from "lucide-react";
 import { emailChip, isEmail, type RecipientChip } from "@/lib/recipients";
 import type { EmailMember } from "@/lib/email-groups-api";
 import { cn } from "@/lib/utils";
+import { msg } from "@/lib/messages";
+
 
 type Props = {
   value: RecipientChip[];
@@ -49,7 +51,7 @@ export function RecipientField({ value, onChange, members = [], placeholder }: P
         return (
           <span
             key={c.key}
-            title={detalhe || "Grupo sem e-mails"}
+            title={detalhe || msg("Grupo sem e-mails")}
             className={cn(
               "flex items-center gap-1 rounded px-1.5 py-0.5 text-xs",
               c.kind === "group" ? "bg-blue-100 font-semibold text-blue-900" : "bg-muted",
@@ -58,7 +60,7 @@ export function RecipientField({ value, onChange, members = [], placeholder }: P
             {c.label}
             <button
               type="button"
-              aria-label={`Remover ${c.label}`}
+              aria-label={msg("Remover {label}", { "label": c.label })}
               onClick={(e) => {
                 e.stopPropagation();
                 remove(c.key);
