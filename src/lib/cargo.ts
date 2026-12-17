@@ -145,6 +145,105 @@ export interface ParsedLoad {
   warnings: string[];
 }
 
+export interface DestinationDirectoryEntry {
+  center_code: string | null;
+  name: string;
+}
+
+type DestinationPair = {
+  destination: string | null | undefined;
+  destination_code: string | null | undefined;
+};
+
+const normalizeCenter = (value: string | null | undefined) => (value ?? "").trim().toUpperCase();
+const DESTINATION_GENERIC_WORDS = new Set(["SPAL", "CD", "OPL", "VENDA", "VENDAS", "FOB"]);
+
+function destinationWords(value: string | null | undefined): Set<string> {
+  const normalized = (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+  return new Set(
+    normalized
+      .split(/[^A-Z0-9]+/)
+      .filter((word) => word && !DESTINATION_GENERIC_WORDS.has(word)),
+  );
+}
+
+/** Aceita o nome resumido da Remessa, mas somente dentro do centro informado. */
+export function destinationNamesMatch(
+  imported: string | null | undefined,
+  registered: string | null | undefined,
+): boolean {
+  const a = destinationWords(imported);
+  const b = destinationWords(registered);
+  if (!a.size || !b.size) return false;
+  const aInB = [...a].every((word) => b.has(word));
+  const bInA = [...b].every((word) => a.has(word));
+  return aInB || bInA;
+}
+
+export function destinationPairMatches(a: DestinationPair, b: DestinationPair): boolean {
+  return normalizeCenter(a.destination_code) === normalizeCenter(b.destination_code) &&
+    destinationNamesMatch(a.destination, b.destination);
+}
+
+export function validateLoadDestination<T extends DestinationDirectoryEntry>(
+  load: Pick<ParsedLoad, "load_number" | "destination" | "destination_code">,
+  clients: readonly T[],
+): { client: T | null; error: string | null } {
+  const center = normalizeCenter(load.destination_code);
+  const destination = load.destination.trim();
+  const centerClients = clients.filter((client) => normalizeCenter(client.center_code) === center);
+  const nameMatches = clients.filter((client) => destinationNamesMatch(destination, client.name));
+  const suggestion = nameMatches.find((client) => normalizeCenter(client.center_code) !== center);
+  const suggestionText = suggestion
+    ? ` Para "${destination}", o cadastro aponta ${normalizeCenter(suggestion.center_code) || "cliente sem centro"} - ${suggestion.name}.`
+    : "";
+
+  if (!destination) {
+    return {
+      client: null,
+      error: `Carga ${load.load_number}: informe o nome do destino para conferir com o centro. Importação bloqueada.`,
+    };
+  }
+
+  if (center) {
+    if (centerClients.length !== 1) {
+      return {
+        client: null,
+        error: `Carga ${load.load_number}: o centro ${center} não foi identificado no cadastro.${suggestionText} Importação bloqueada.`,
+      };
+    }
+    const client = centerClients[0]!;
+    if (!destinationNamesMatch(destination, client.name)) {
+      return {
+        client: null,
+        error: `Carga ${load.load_number}: o centro ${center} pertence a "${client.name}", mas a carga informou "${destination}".${suggestionText} Corrija o centro ou o destino; importação bloqueada.`,
+      };
+    }
+    return { client, error: null };
+  }
+
+  if (nameMatches.length === 1 && !normalizeCenter(nameMatches[0]!.center_code)) {
+    return { client: nameMatches[0]!, error: null };
+  }
+  return {
+    client: null,
+    error: `Carga ${load.load_number}: o destino "${destination}" sem centro não foi identificado com segurança no cadastro. Importação bloqueada.`,
+  };
+}
+
+export function agendaDestinationWarning(
+  load: Pick<ParsedLoad, "load_number" | "destination" | "destination_code">,
+  agenda: DestinationPair,
+): string | null {
+  if (destinationPairMatches(load, agenda)) return null;
+  const imported = `${normalizeCenter(load.destination_code) || "sem centro"} - ${load.destination || "sem nome"}`;
+  const scheduled = `${normalizeCenter(agenda.destination_code) || "sem centro"} - ${agenda.destination || "sem nome"}`;
+  return `Carga ${load.load_number}: o destino da Remessa (${imported}) difere da agenda (${scheduled}). Prevalece o destino validado da Remessa.`;
+}
+
 export function normalizePlate(raw: string): string {
   return (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }

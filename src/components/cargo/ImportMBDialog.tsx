@@ -150,7 +150,7 @@ export function ImportMBDialog({
     setSaving(true);
 
     try {
-      const { inserted, skipped } = await importLoads(
+      const { inserted, skipped, bloqueadas, warnings } = await importLoads(
         [
           {
             ...form,
@@ -174,6 +174,11 @@ export function ImportMBDialog({
         "MB",
         "remessa",
       );
+
+      warnings.slice(0, 5).forEach((warning) => toast.warning(warning, { duration: 8000 }));
+      if (bloqueadas.length) {
+        toast.error("Carga não importada. Corrija o centro e o destino indicados.");
+      }
 
       if (skipped.length) {
         toast.warning(`Carga ${form.load_number} já existe nesta data`);

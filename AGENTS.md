@@ -33,7 +33,7 @@ use the editor.
 - Use Cloud Auth email accounts and protected routes under `_authenticated`; authorize cargo operations with database roles and active profiles. Why: UI checks alone do not protect operational data.
 - Reserve initial signup in an Auth trigger and create subsequent accounts through admin-authorized server invitations backed by private invitation rows. Why: client metadata and local storage cannot grant roles.
 - Keep client-callable server functions in `src/lib/*.functions.ts` with privileged imports inside authorized handlers. Why: preserve the client/server boundary.
-- Cargo business rules (parser, plate format, MB box math, CT-e e-mail) live in `src/lib/cargo.ts` with tests in `src/lib/cargo.test.ts`. Why: keep rules testable and out of UI.
+- Cargo business rules (parser, plate format, destination validation, MB box math, CT-e e-mail) live in `src/lib/cargo.ts` with tests in `src/lib/cargo.test.ts`. Why: keep rules testable and out of UI.
 - Normalize invoice series with the cargo helper at entry, display/copy and patch creation; never apply it to orders or return invoices. Why: default series must not overwrite an explicit series or unrelated identifiers.
 - Reuse the existing plate history API for cargo history and warnings; historical cards are read-only. Why: keep database permissions and storage rules unchanged.
 - Resolve a load's client by center code first, then by exact destination name for franchise clients without a center code. Why: display the registered customer code without adding or repurposing database columns.

@@ -11,8 +11,18 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { buildImportEmail, checkBoxes, fmtNum, parseCargoText, formatPlateLine, mailtoHref, type ParsedLoad } from "@/lib/cargo";
-import { fetchCatalog, importLoads } from "@/lib/cargo-api";
+import {
+  agendaDestinationWarning,
+  buildImportEmail,
+  checkBoxes,
+  fmtNum,
+  parseCargoText,
+  formatPlateLine,
+  mailtoHref,
+  validateLoadDestination,
+  type ParsedLoad,
+} from "@/lib/cargo";
+import { agendaSyncOn, fetchCatalog, fetchClients, importLoads } from "@/lib/cargo-api";
 import { ImportProgress } from "@/components/cargo/ImportProgress";
 import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api"
 import { supabase } from "@/integrations/supabase/client";
@@ -27,9 +37,15 @@ export function ImportTextDialog({
 }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
-  type Linha = ParsedLoad & { duplicate: boolean; linked: boolean; ehVinculo: boolean };
+  type Linha = ParsedLoad & {
+    duplicate: boolean;
+    linked: boolean;
+    ehVinculo: boolean;
+    blockReason: string | null;
+  };
   const [review, setReview] = useState<Linha[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   /** Progresso da importação: {feito, total}. */
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -39,52 +55,97 @@ export function ImportTextDialog({
   const analyze = async () => {
     const { loads, errors } = parseCargoText(text);
     setErrors(errors);
-    if (!loads.length) return setReview([]);
-    const { data } = await supabase
-      .from("cargo_loads")
-      .select("load_date, load_number, dt")
-      .in("load_number", loads.map((l) => l.load_number))
-      .is("deleted_at", null);
-    const catalog = await fetchCatalog().catch(() => []);
-    loads.forEach((l) => l.warnings.push(...checkBoxes(l.products, catalog.map((c) => ({ ...c, boxes_per_pallet: Number(c.boxes_per_pallet) })))));
-    const dtsDaRemessa = new Set(
-      (data ?? []).filter((d) => (d as { dt?: string | null }).dt).map((d) => d.dt as string),
-    );
-    const existing = new Set(
-      (data ?? [])
-        .filter((d) => !dtsDaRemessa.has((d as { dt?: string | null }).dt ?? ""))
-        .map((d) => `${d.load_date}|${d.load_number}`),
-    );
-    const agendaDts = new Set(
-      (data ?? [])
-        .filter((d) => (d as { dt?: string | null }).dt)
-        .map((d) => d.dt as string),
-    );
-    setReview(
-      loads.map((l) => {
-        const duplicate = existing.has(`${l.load_date}|${l.load_number}`);
-        const ehVinculo = !duplicate && !!l.dt && agendaDts.has(l.dt);
-        return { ...l, duplicate, ehVinculo, linked: ehVinculo };
-      }),
-    );
+    if (!loads.length) {
+      setReview([]);
+      return;
+    }
+    setAnalyzing(true);
+    try {
+      const dts = [...new Set(loads.map((l) => l.dt).filter(Boolean))];
+      const [existingResult, catalog, clients, agendaOn] = await Promise.all([
+        supabase
+          .from("cargo_loads")
+          .select("load_date, load_number, dt, destination, destination_code")
+          .in("load_number", loads.map((l) => l.load_number))
+          .is("deleted_at", null),
+        fetchCatalog().catch(() => []),
+        fetchClients(),
+        agendaSyncOn().catch(() => false),
+      ]);
+      if (existingResult.error) throw existingResult.error;
+      const data = existingResult.data ?? [];
+      const agendaResult = agendaOn && dts.length
+        ? await supabase
+          .from("cargo_loads")
+          .select("load_date, load_number, dt, destination, destination_code")
+          .in("dt", dts)
+          .eq("source", "agenda")
+          .eq("status", "pendente_remessa")
+          .is("deleted_at", null)
+        : null;
+      if (agendaResult?.error) throw agendaResult.error;
+      const agendaData = agendaResult?.data ?? [];
+
+      loads.forEach((l) => l.warnings.push(...checkBoxes(l.products, catalog.map((c) => ({ ...c, boxes_per_pallet: Number(c.boxes_per_pallet) })))));
+      const dtsDaRemessa = new Set(
+        data.filter((d) => d.dt).map((d) => d.dt as string),
+      );
+      const existing = new Set(
+        data
+          .filter((d) => !dtsDaRemessa.has(d.dt ?? ""))
+          .map((d) => `${d.load_date}|${d.load_number}`),
+      );
+      const agendaByDt = new Map(
+        agendaData.filter((d) => d.dt).map((d) => [d.dt as string, d]),
+      );
+      setReview(
+        loads.map((l) => {
+          const duplicate = existing.has(`${l.load_date}|${l.load_number}`);
+          const agenda = !duplicate && l.dt ? agendaByDt.get(l.dt) : undefined;
+          const ehVinculo = !!agenda;
+          const destinationCheck = validateLoadDestination(l, clients);
+          const destinationWarning = destinationCheck.client && agenda
+            ? agendaDestinationWarning(l, agenda)
+            : null;
+          return {
+            ...l,
+            warnings: [...l.warnings, ...(destinationWarning ? [destinationWarning] : [])],
+            duplicate,
+            ehVinculo,
+            linked: ehVinculo,
+            blockReason: destinationCheck.error,
+          };
+        }),
+      );
+    } catch (e) {
+      setReview(null);
+      toast.error(`Não foi possível validar os destinos: ${(e as Error).message}`);
+    } finally {
+      setAnalyzing(false);
+    }
   };
 
   const save = async () => {
     if (!review) return;
     setSaving(true);
     try {
-      const pendentes = review.filter((l) => !l.duplicate);
+      const pendentes = review.filter((l) => !l.duplicate && !l.blockReason);
       const result = await importLoads(pendentes, "texto", "remessa", {
         onProgress: (done, total) => setProgress({ done, total }),
       });
-      const { inserted, linked, skipped, warnings } = result;
+      const { inserted, linked, skipped, bloqueadas, warnings } = result;
+      warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));
+      if (!inserted && !linked && bloqueadas.length) {
+        toast.error("Importação não liberada. Corrija o centro e o destino indicados.");
+        return;
+      }
       toast.success(
         `${inserted} importada(s) ` +
         (linked ? ` | porém ${linked} vinculada(s) à agenda` : "") +
-        (skipped.length ? ` e ${skipped.length} ignorada(s)` : ""),
+        (skipped.length ? ` e ${skipped.length} ignorada(s)` : "") +
+        (bloqueadas.length ? ` | ${bloqueadas.length} bloqueada(s)` : ""),
       );
-      warnings.slice(0, 5).forEach((w) => toast.warning(w, { duration: 8000 }));
-      const fresh = pendentes;
+      const fresh = pendentes.filter((l) => !bloqueadas.includes(l.load_number));
       if ((inserted || linked) && fresh.length) {
         const grupoFaturamento = groups.find((g) => g.name.trim().toLocaleLowerCase("pt-BR") === "faturamento");
         const grupoRemessa = groups.find((g) => g.name.trim().toLocaleLowerCase("pt-BR") === "remessa");
@@ -144,8 +205,8 @@ export function ImportTextDialog({
               className="font-mono text-xs"
             />
             <DialogFooter>
-              <Button onClick={analyze} disabled={!text.trim()}>
-                Analisar
+              <Button onClick={analyze} disabled={!text.trim() || analyzing}>
+                {analyzing ? "Analisando…" : "Analisar"}
               </Button>
             </DialogFooter>
           </>
@@ -156,11 +217,16 @@ export function ImportTextDialog({
                 {e}
               </div>
             ))}
+            {review.some((l) => l.blockReason) && (
+              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive">
+                Há carga(s) bloqueada(s). Elas não serão gravadas; corrija o centro ou o nome do destino.
+              </div>
+            )}
             <div className="space-y-2">
               {review.map((l) => (
                 <div
                   key={l.load_number}
-                  className={`rounded-md border p-3 ${l.duplicate ? "opacity-60" : ""}`}
+                  className={`rounded-md border p-3 ${l.blockReason ? "border-destructive bg-destructive/5" : l.duplicate ? "opacity-60" : ""}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -169,17 +235,19 @@ export function ImportTextDialog({
                         {l.load_date.split("-").reverse().join("/")}
                       </span>
                     </div>
-                    {l.duplicate && (
+                    {l.blockReason ? (
+                      <span className="rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
+                        Importação bloqueada
+                      </span>
+                    ) : l.duplicate ? (
                       <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">
                         Ignorada por já existir!
                       </span>
-                    )}
-                    {l.ehVinculo && (
+                    ) : l.ehVinculo ? (
                       <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
                         Vinculada à agenda
                       </span>
-                    )}
-                    {!l.duplicate && !l.ehVinculo && (
+                    ) : (
                       <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
                         Nova
                       </span>
@@ -194,6 +262,11 @@ export function ImportTextDialog({
                     {l.destination} | {fmtNum(l.pallets)} pallets | {l.products.length} produto(s) -{" "}
                     {fmtNum(l.products.reduce((s, p) => s + p.boxes, 0))} caixas
                   </div>
+                  {l.blockReason && (
+                    <div role="alert" className="mt-2 flex items-start gap-1 text-xs font-semibold text-destructive">
+                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> {l.blockReason}
+                    </div>
+                  )}
                   {l.warnings.length > 0 && (
                     <ul className="mt-1 space-y-0.5">
                       {l.warnings.map((w) => (
@@ -213,8 +286,8 @@ export function ImportTextDialog({
               <Button variant="outline" onClick={() => setReview(null)}>
                 Voltar e editar
               </Button>
-              <Button onClick={save} disabled={saving || !review.some((l) => !l.duplicate)}>
-                Gravar {review.filter((l) => !l.duplicate).length} carga(s)
+              <Button onClick={save} disabled={saving || !review.some((l) => !l.duplicate && !l.blockReason)}>
+                Gravar {review.filter((l) => !l.duplicate && !l.blockReason).length} carga(s)
               </Button>
             </DialogFooter>
           </>

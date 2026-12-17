@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
-import { normalizeInvoiceNumbers } from "./cargo";
+import { agendaDestinationWarning, normalizeInvoiceNumbers, validateLoadDestination } from "./cargo";
 import type { CargoLoad, CargoStatus, ParsedAgenda, ParsedLoad, Profile } from "./cargo";
 
 export async function fetchLoadsByDate(date: string): Promise<CargoLoad[]> {
@@ -205,8 +205,11 @@ export async function importLoads(
   const bloqueadas: string[] = [];
   const warnings: string[] = [];
 
-  const agendaOn = await agendaSyncOn().catch(() => false);
-  const catalog = await fetchCatalog().catch(() => [] as CatalogRow[]);
+  const [agendaOn, catalog, clients] = await Promise.all([
+    agendaSyncOn().catch(() => false),
+    fetchCatalog().catch(() => [] as CatalogRow[]),
+    fetchClients(),
+  ]);
   const norm = (v: string | null | undefined) => (v ?? "").trim().toUpperCase();
   const porPallet = (code: string) => {
     const c = catalog.find((x) => norm(x.code) === norm(code) || norm(x.sap_code) === norm(code));
@@ -311,6 +314,19 @@ export async function importLoads(
   opts.onProgress?.(0, totalCargas);
 
   for (const l of loads) {
+    const destinationCheck = validateLoadDestination(l, clients);
+    const validatedClient = destinationCheck.client;
+    if (destinationCheck.error || !validatedClient) {
+      warnings.push(destinationCheck.error ?? `Carga ${l.load_number}: destino não validado. Importação bloqueada.`);
+      bloqueadas.push(l.load_number);
+      avançar();
+      continue;
+    }
+    const validatedDestination = {
+      destination: validatedClient.name,
+      destination_code: validatedClient.center_code ?? "",
+    };
+
     const produtosRemessa = consolidarProdutos(l.products);
     const errosCodigo = conferirCodigos(l.load_number, produtosRemessa);
     if (errosCodigo.length) {
@@ -325,11 +341,12 @@ export async function importLoads(
 
     if (agendaOn && l.dt) {
       const { data: fromAgenda } = await supabase
-        .from("cargo_loads").select("id")
+        .from("cargo_loads").select("id, destination, destination_code")
         .eq("dt", l.dt).eq("source", "agenda").eq("status", "pendente_remessa")
         .is("deleted_at", null).maybeSingle();
 
       if (fromAgenda) {
+        const destinationWarning = agendaDestinationWarning(l, fromAgenda);
         try {
           const { data: previstosData } = await supabase
             .from("cargo_products").select("id, code, boxes")
@@ -412,6 +429,7 @@ export async function importLoads(
             plate: l.plate || null,
             carrier: l.carrier || null,
             ...(l.origin ? { origin: l.origin } : {}),
+            ...validatedDestination,
             pallets: palletsRemessa,
             status: "pendente",
             wait_started_at: agora,
@@ -421,8 +439,9 @@ export async function importLoads(
           if (ue) throw ue;
 
           warnings.push(...avisos);
+          if (destinationWarning) warnings.push(destinationWarning);
           await logEvent(fromAgenda.id, "Carga vinculada à agenda", profile,
-            `Transporte ${l.dt} | placa ${l.plate ?? "—"} | ${l.carrier ?? "—"}`, "pendente_remessa", "pendente");
+            `Transporte ${l.dt} | placa ${l.plate ?? "—"} | ${l.carrier ?? "—"}${destinationWarning ? ` | ${destinationWarning}` : ""}`, "pendente_remessa", "pendente");
           linked++;
         } catch (e) {
           bloqueadas.push(l.load_number);
@@ -453,7 +472,7 @@ export async function importLoads(
 
     const { data, error } = await supabase.from("cargo_loads").insert({
       load_date: l.load_date, load_number: l.load_number, origin: l.origin,
-      destination: l.destination, destination_code: l.destination_code || null,
+      destination: validatedDestination.destination, destination_code: validatedDestination.destination_code || null,
       carrier: l.carrier, plate: l.plate, dt: l.dt || null, pallets: l.pallets,
       status: "pendente", source,
     }).select("id").single();

@@ -1,7 +1,75 @@
 import { describe, expect, it } from "vitest";
-import { normalizeInvoiceNumbers, excedePaletesHistorico, formatPlateLine, parseCargoText, palletsFor, buildCteEmail, buildImportEmail, cteRecipients, checkBoxes, splitList, joinList, cardTone, cleanDestination, matchesSearch , findCatalog, sapClipboard, plateClipboard, fmtNum, formatElapsed, cteTimer, mailtoHref } from "./cargo";
+import {
+  agendaDestinationWarning,
+  normalizeInvoiceNumbers,
+  excedePaletesHistorico,
+  formatPlateLine,
+  parseCargoText,
+  palletsFor,
+  buildCteEmail,
+  buildImportEmail,
+  cteRecipients,
+  checkBoxes,
+  splitList,
+  joinList,
+  cardTone,
+  cleanDestination,
+  matchesSearch,
+  findCatalog,
+  sapClipboard,
+  plateClipboard,
+  fmtNum,
+  formatElapsed,
+  cteTimer,
+  mailtoHref,
+  validateLoadDestination,
+} from "./cargo";
 
 describe("cargo rules", () => {
+  it("bloqueia BFGF com CD BH e aponta o centro correto BFAG", () => {
+    const text = "16/12/2026\t32\tB0AC\tBFGF\tCD BH\t92527\tCRYSTAL 500ML SEM GÁS 12UN\t2.016\t12\tEGSC\tTZN6D62\t107050724";
+    const { loads } = parseCargoText(text);
+    const clients = [
+      { center_code: "BFGF", name: "CD Embu - SP" },
+      { center_code: "BFAG", name: "SPAL - CD BH / PAMPULHA" },
+    ];
+
+    const result = validateLoadDestination(loads[0]!, clients);
+
+    expect(loads[0]).toMatchObject({ destination_code: "BFGF", destination: "CD BH" });
+    expect(result.client).toBeNull();
+    expect(result.error).toContain('BFGF pertence a "CD Embu - SP"');
+    expect(result.error).toContain("BFAG - SPAL - CD BH / PAMPULHA");
+  });
+
+  it("aceita nome resumido no centro certo e só avisa divergência válida contra a agenda", () => {
+    const clients = [
+      { center_code: "BFAG", name: "SPAL - CD BH / PAMPULHA" },
+      { center_code: "BFBP", name: "SPAL - FRANCISCO BELTRÃO" },
+      { center_code: "BFGY", name: "SPAL - Gravataí" },
+    ];
+    const load = {
+      load_number: "32",
+      destination_code: "BFAG",
+      destination: "CD BH",
+    };
+
+    expect(validateLoadDestination(load, clients).client?.center_code).toBe("BFAG");
+    expect(validateLoadDestination({ ...load, destination_code: "BFBP", destination: "Francisco Beltrão" }, clients).client?.name).toBe("SPAL - FRANCISCO BELTRÃO");
+    expect(validateLoadDestination({ ...load, destination_code: "BFGY", destination: "OPL Gravatai" }, clients).client?.name).toBe("SPAL - Gravataí");
+    expect(agendaDestinationWarning(load, { destination_code: "BFAG", destination: "SPAL - CD BH / PAMPULHA" })).toBeNull();
+    expect(agendaDestinationWarning(load, { destination_code: "BFGF", destination: "CD Embu - SP" })).toContain("Prevalece o destino validado da Remessa");
+  });
+
+  it("identifica franquia sem centro pelo nome cadastrado", () => {
+    const result = validateLoadDestination(
+      { load_number: "40", destination_code: "", destination: "Sorocaba Refrescos" },
+      [{ center_code: null, name: "SOROCABA REFRESCOS - FOB" }],
+    );
+    expect(result.error).toBeNull();
+    expect(result.client?.name).toBe("SOROCABA REFRESCOS - FOB");
+  });
+
   it("formats plate line as GHE1B55 ED - 9939 | Transportadora", () => {
     expect(formatPlateLine({ plate: "ghe-1b55", dt: "9939", carrier: "Transportadora" })).toBe(
       "GHE1B55 ED - 9939 | Transportadora",
