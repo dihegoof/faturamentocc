@@ -1564,6 +1564,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_agenda_batch: {
+        Args: { p_import_id: string; p_loads: Json }
+        Returns: Json
+      }
       import_emails: { Args: Record<PropertyKey, never>; Returns: string[] }
       match_agenda_by_dt: {
         Args: { p_dts: string[] }

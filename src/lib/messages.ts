@@ -552,6 +552,7 @@ export const MESSAGES = {
   "Carga {load_number}: destino não validado. Importação bloqueada.": "Carga {load_number}: destino não validado. Importação bloqueada.",
   "Carga {load_number}: finalizada {opcao} saída": "Carga {load_number}: finalizada {opcao} saída",
   "Carga {load_number}: o banco bloqueou a inclusão como nova carga. Verifique a restrição de unicidade de cargo_loads, pois pode estar impedindo duas cargas com a mesma data e número, mesmo com Transportes diferentes.": "Carga {load_number}: o banco bloqueou a inclusão como nova carga. Verifique a restrição de unicidade de cargo_loads, pois pode estar impedindo duas cargas com a mesma data e número, mesmo com Transportes diferentes.",
+  "Carga {load_number}: {warning}": "Carga {load_number}: {warning}",
   "Carga {load_number}: sem transporte, não importada": "Carga {load_number}: sem transporte, não importada",
   "Carga {texto} excluída do banco com sucesso": "Carga {texto} excluída do banco com sucesso",
   "Carga de franquia {load_number} importada com sucesso": "Carga de franquia {load_number} importada com sucesso",

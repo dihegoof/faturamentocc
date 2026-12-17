@@ -3,6 +3,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import { agendaDestinationWarning, normalizeInvoiceNumbers, validateLoadDestination } from "./cargo";
 import type { CargoLoad, CargoStatus, ParsedAgenda, ParsedLoad, Profile } from "./cargo";
 import { msg } from "@/lib/messages";
+import { z } from "zod";
 
 
 export async function fetchLoadsByDate(date: string): Promise<CargoLoad[]> {
@@ -785,66 +786,37 @@ export async function importAgenda(
   let done = 0;
   opts.onProgress?.(0, total);
 
-  for (const l of loads) {
-    if (!l.dt) {
-      warnings.push(msg("Carga {load_number}: sem transporte, não importada", { "load_number": l.load_number }));
-      done++;
-      opts.onProgress?.(done, total);
-      continue;
+  // One network round-trip per bounded batch. The RPC keeps loads, products and
+  // counters in the same transaction, under the caller's existing RLS policies.
+  for (let offset = 0; offset < loads.length; offset += 50) {
+    const batch = loads.slice(offset, offset + 50);
+    const valid = batch.filter((l) => !!l.dt);
+    for (const l of batch) {
+      if (!l.dt) warnings.push(msg("Carga {load_number}: sem transporte, não importada", { load_number: l.load_number }));
     }
-    const { data: existing } = await supabase
-      .from("cargo_loads")
-      .select("id")
-      .eq("dt", l.dt)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (existing) {
-      matched++;
-      done++;
-      opts.onProgress?.(done, total);
-      continue;
-    }
-
-    const { data, error } = await supabase
-      .from("cargo_loads")
-      .insert({
-        load_date: l.load_date,
-        load_number: l.load_number,
-        origin: l.origin,
-        destination: l.destination,
-        destination_code: l.destination_code || null,
-        dt: l.dt,
-        pallets: l.pallets,
-        status: "pendente_remessa",
-        source: "agenda",
-        agenda_import_id: imp.id,
-      })
-      .select("id")
-      .single();
-    if (error) {
-      if (error.code === "23505") {
-        matched++;
-        done++;
-        opts.onProgress?.(done, total);
-        continue;
+    if (valid.length) {
+      const { data, error } = await supabase.rpc("import_agenda_batch", {
+        p_import_id: imp.id,
+        p_loads: valid as unknown as Json,
+      });
+      if (error) throw error;
+      const result = z.object({
+        created_positions: z.array(z.number().int().min(1).max(valid.length)),
+        matched: z.number().int().min(0),
+      }).parse(data);
+      created += result.created_positions.length;
+      matched += result.matched;
+      for (const position of result.created_positions) {
+        const l = valid[position - 1]!;
+        warnings.push(...l.warnings.map((w) => msg("Carga {load_number}: {warning}", { load_number: l.load_number, warning: w })));
       }
-      throw error;
     }
-    if (l.products.length) {
-      const { error: pe } = await supabase.from("cargo_products").insert(
-        l.products.map((p) => ({ code: p.code, description: p.description, boxes: p.boxes, load_id: data.id })),
-      );
-      if (pe) throw pe;
-    }
-    warnings.push(...l.warnings.map((w) => `Carga ${l.load_number}: ${w}`));
-    created++;
-    done++;
+    done += batch.length;
     opts.onProgress?.(done, total);
   }
 
-  await supabase.from("agenda_imports").update({
-    created_count: created, matched_count: matched, warnings,
-  }).eq("id", imp.id);
+  const { error: summaryError } = await supabase.from("agenda_imports").update({ warnings }).eq("id", imp.id);
+  if (summaryError) throw summaryError;
 
   return { importId: imp.id as string, created, matched, warnings };
 }

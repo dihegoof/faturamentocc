@@ -24,3 +24,5 @@
 - [x] Centralizar os textos visíveis e os modelos de e-mail em `src/lib/messages.ts`, com marcadores para dados variáveis.
 
 - [x] Separar a tela compartilhada de login das rotas para eliminar o aviso LoginPage, preservando a proteção existente.
+
+- [x] Acelerar agenda em lotes transacionais, preservando verificações, progresso e tempo real; testes e conferência na tela com gravações simuladas aprovados.

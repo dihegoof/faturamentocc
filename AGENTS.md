@@ -42,3 +42,5 @@ use the editor.
 - Liquidated loads open the same complete modal with every write action disabled, while history and copy actions remain available. Why: liquidation ends operations, not consultation.
 - Reuse cargo row realtime events for role-specific sound alerts, batch import rings and keep browser audio unlock/mute controls visible. Why: notify the other operation without new database rules or a sound flood during bulk imports.
 - Keep user-facing labels, validations, toasts and e-mail copy in `src/lib/messages.ts`; edit dictionary values only and preserve their placeholders. Why: copy changes must not touch operational behavior.
+
+- Import agenda through bounded SECURITY INVOKER RPC batches that atomically write loads, products and counters; retain row realtime events. Why: avoid per-load network waterfalls and partial product saves without changing access rules.
