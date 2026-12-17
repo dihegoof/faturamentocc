@@ -19,3 +19,4 @@
 - [x] Aplicar atualizações em tempo real sem recarregar a lista a cada clique ou foco da janela.
 - [x] Abrir cargas liquidadas para consulta completa, mantendo todas as edições desabilitadas.
 - [x] Avisar por som o Faturamento sobre importações da Remessa e a Remessa sobre erros marcados pelo Faturamento.
+- [x] Faturamento e Remessa: som somente com ícone e ações no menu ⋮ ao lado de Sair.

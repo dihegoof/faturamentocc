@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarPlus, Copy, Download, Filter, Mail, Truck } from "lucide-react";
 import { AccountShell } from "@/components/cargo/AccountShell";
-import { AppHeader } from "@/components/cargo/AppHeader";
+import { AppHeader, HeaderActionsMenu } from "@/components/cargo/AppHeader";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { LoadModal } from "@/components/cargo/LoadModal";
 import { LoadTile } from "@/components/cargo/LoadTile";
 import type { DateRange } from "react-day-picker";
@@ -297,22 +298,20 @@ function Faturamento() {
     <div className="min-h-screen">
       <AppHeader profile="faturamento">
         <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
-        <Button size="sm" variant="secondary" onClick={() => setLiqOpen(true)}>
+        <HeaderActionsMenu>
+        <DropdownMenuItem onSelect={() => setLiqOpen(true)}>
           <Download className="h-4 w-4" /> Liquidação
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setDevolucoesOpen(true)}
-        >
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setDevolucoesOpen(true)}>
         <PackageOpen className="h-4 w-4" />
           Devoluções
-        </Button>
+        </DropdownMenuItem>
         {agendaOn && (
-          <Button size="sm" variant="secondary" onClick={() => setAgendaOpen(true)}>
+          <DropdownMenuItem onSelect={() => setAgendaOpen(true)}>
             <CalendarPlus className="h-4 w-4" /> Importar agenda
-          </Button>
+          </DropdownMenuItem>
         )}
+        </HeaderActionsMenu>
       </AppHeader>
       <main className="mx-auto max-w-[1500px] space-y-6 p-4 md:p-6">
         <SearchBox value={q} onChange={setQ} />

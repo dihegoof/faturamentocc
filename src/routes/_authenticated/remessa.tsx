@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ClipboardPaste, Filter, PackagePlus, PackageOpen } from "lucide-react";
 import { AccountShell } from "@/components/cargo/AccountShell";
-import { AppHeader } from "@/components/cargo/AppHeader";
+import { AppHeader, HeaderActionsMenu } from "@/components/cargo/AppHeader";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { LoadModal } from "@/components/cargo/LoadModal";
 import { LoadTile } from "@/components/cargo/LoadTile";
 import type { DateRange } from "react-day-picker";
@@ -163,15 +164,17 @@ function Remessa() {
     <div className="min-h-screen">
       <AppHeader profile="remessa">
         <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
-        <Button size="sm" variant="secondary" onClick={() => setImportText(true)}>
+        <HeaderActionsMenu>
+        <DropdownMenuItem onSelect={() => setImportText(true)}>
           <ClipboardPaste className="h-4 w-4" /> Importar cargas
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => setDevolucoesOpen(true)}>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setDevolucoesOpen(true)}>
           <PackageOpen className="h-4 w-4" /> Devoluções
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => setMb(true)}>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setMb(true)}>
           <PackagePlus className="h-4 w-4" /> Importar franquia
-        </Button>
+        </DropdownMenuItem>
+        </HeaderActionsMenu>
       </AppHeader>
       <main className="mx-auto max-w-[1500px] space-y-5 p-4 md:p-6">
         <SearchBox value={q} onChange={setQ} />
