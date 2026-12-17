@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LoginPage } from "./auth";
+import { LoginPage } from "@/components/auth/LoginPage";
 import { msg } from "@/lib/messages";
 
 
