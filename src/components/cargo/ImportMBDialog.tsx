@@ -19,6 +19,7 @@ import { fetchCatalog, fetchClients, importLoads } from "@/lib/cargo-api";
 import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
 import { msg } from "@/lib/messages";
 import { currentUserMailtoHref } from "@/lib/cargo-email";
+import { importRecipients } from "@/lib/recipients";
 
 
 type Row = { code: string; boxes: string };
@@ -83,27 +84,11 @@ export function ImportMBDialog({
         fetchEmailMembers(),
       ]);
 
-      const normalizarNome = (name: string) =>
-        name.trim().toLocaleLowerCase("pt-BR");
+      const { to, cc } = importRecipients(groups, members);
 
-      const grupoFaturamento = groups.find(
-        (group) => normalizarNome(group.name) === "faturamento",
-      );
-      const grupoRemessa = groups.find(
-        (group) => normalizarNome(group.name) === "remessa",
-      );
-
-      const to = members
-        .filter((member) => member.group_id === grupoFaturamento?.id)
-        .map((member) => member.email);
-
-      const cc = members
-        .filter((member) => member.group_id === grupoRemessa?.id)
-        .map((member) => member.email);
-
-      if (!to.length) {
+      if (!to.length && !cc.length) {
         toast.warning(
-          msg("Nenhum email para faturamento encontrado, contacte um administrador"),
+          msg("Nenhum email do faturamento encontrado, por favor contacte um administrador,"),
         );
         return;
       }

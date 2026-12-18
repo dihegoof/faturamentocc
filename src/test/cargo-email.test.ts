@@ -5,13 +5,33 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser }
 
 import { currentUserMailtoHref } from "@/lib/cargo-email";
 import { mailtoHref } from "@/lib/cargo";
-import { emailChip, resolveRecipients } from "@/lib/recipients";
+import { emailChip, importRecipients, resolveRecipients } from "@/lib/recipients";
 
 function recipients(href: string) {
   const [address = "", query = ""] = href.slice("mailto:".length).split("?");
   const params = new URLSearchParams(query);
   return { to: decodeURIComponent(address), cc: params.get("cc"), params };
 }
+
+describe("destinatários da importação da Remessa", () => {
+  it("inclui os dois e-mails da Torre e todo grupo marcado, sem incluir grupo desmarcado", () => {
+    const result = importRecipients([
+      { id: "fat", name: "Faturamento", kind: "fixed", receives_import: true },
+      { id: "rem", name: "Remessa", kind: "fixed", receives_import: true },
+      { id: "torre", name: "Torre", kind: "fixed", receives_import: true },
+      { id: "1500", name: "1500", kind: "carrier", receives_import: false },
+    ], [
+      { id: "1", group_id: "fat", email: "faturamento@example.com" },
+      { id: "2", group_id: "rem", email: "remessa@example.com" },
+      { id: "3", group_id: "torre", email: "torre1@example.com" },
+      { id: "4", group_id: "torre", email: "torre2@example.com" },
+      { id: "5", group_id: "1500", email: "transportadora@example.com" },
+    ]);
+
+    expect(result.to).toEqual(["faturamento@example.com", "torre1@example.com", "torre2@example.com"]);
+    expect(result.cc).toEqual(["remessa@example.com"]);
+  });
+});
 
 describe("e-mails de cargas sem cópia para a conta logada", () => {
   beforeEach(() => {

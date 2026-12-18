@@ -243,7 +243,7 @@ export const MESSAGES = {
   "não estava(m) na agenda": "não estava(m) na agenda",
   "Não feche esta janela, aguarde o fim do processo.": "Não feche esta janela, aguarde o fim do processo.",
   "Nenhum cliente cadastrado. O Painel cadastra os clientes.": "Nenhum cliente cadastrado. O Painel cadastra os clientes.",
-  "Nenhum email do faturamento encontrado, por favor contacte um administrador,": "Nenhum email do faturamento encontrado, por favor contacte um administrador,",
+  "Nenhum email do faturamento encontrado, por favor contacte um administrador,": "Nenhum e-mail marcado para receber a importação. Contate um administrador.",
   "Nenhum email para faturamento encontrado, contacte um administrador": "Nenhum email para faturamento encontrado, contacte um administrador",
   "Nenhum produto cadastrado. O Painel cadastra os produtos.": "Nenhum produto cadastrado. O Painel cadastra os produtos.",
   "Nova": "Nova",

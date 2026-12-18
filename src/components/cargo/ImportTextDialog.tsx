@@ -28,6 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { msg } from "@/lib/messages";
 import { currentUserMailtoHref } from "@/lib/cargo-email";
+import { importRecipients } from "@/lib/recipients";
 
 
 export function ImportTextDialog({
@@ -149,10 +150,7 @@ export function ImportTextDialog({
       );
       const fresh = pendentes.filter((l) => !bloqueadas.includes(l.load_number));
       if ((inserted || linked) && fresh.length) {
-        const grupoFaturamento = groups.find((g) => g.name.trim().toLocaleLowerCase("pt-BR") === "faturamento");
-        const grupoRemessa = groups.find((g) => g.name.trim().toLocaleLowerCase("pt-BR") === "remessa");
-        const to = members.filter((m) => m.group_id === grupoFaturamento?.id).map((m) => m.email);
-        const cc = members.filter((m) => m.group_id === grupoRemessa?.id).map((m) => m.email);
+        const { to, cc } = importRecipients(groups, members);
         const catalogo = await fetchCatalog().catch(() => []);
         const porPallet = (code: string) => {
           const n = (v: string | null | undefined) => (v ?? "").trim().toUpperCase();
@@ -168,7 +166,7 @@ export function ImportTextDialog({
           }),
         }));
         const mail = buildImportEmail(paraEmail);
-        if (!to.length) {
+        if (!to.length && !cc.length) {
           toast.warning(msg("Nenhum email do faturamento encontrado, por favor contacte um administrador,"));
         } else {
           try {

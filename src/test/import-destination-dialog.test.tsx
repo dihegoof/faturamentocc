@@ -20,8 +20,19 @@ vi.mock("@/lib/cargo-api", () => ({
   agendaSyncOn,
 }));
 vi.mock("@/lib/email-groups-api", () => ({
-  fetchEmailGroups: vi.fn().mockResolvedValue([{ id: "fat", name: "Faturamento" }]),
-  fetchEmailMembers: vi.fn().mockResolvedValue([{ group_id: "fat", email: "faturamento@example.com" }]),
+  fetchEmailGroups: vi.fn().mockResolvedValue([
+    { id: "fat", name: "Faturamento", kind: "fixed", receives_import: true },
+    { id: "rem", name: "Remessa", kind: "fixed", receives_import: true },
+    { id: "torre", name: "Torre", kind: "fixed", receives_import: true },
+    { id: "1500", name: "1500", kind: "carrier", receives_import: false },
+  ]),
+  fetchEmailMembers: vi.fn().mockResolvedValue([
+    { group_id: "fat", email: "faturamento@example.com" },
+    { group_id: "rem", email: "remessa@example.com" },
+    { group_id: "torre", email: "torre1@example.com" },
+    { group_id: "torre", email: "torre2@example.com" },
+    { group_id: "1500", email: "transportadora@example.com" },
+  ]),
 }));
 vi.mock("@/lib/cargo-email", () => ({ currentUserMailtoHref: prepareMail }));
 
@@ -98,6 +109,21 @@ describe("revisão de destino na importação", () => {
     expect(screen.getByText(/o destino da Remessa \(BFAG - CD BH\) difere da agenda/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Gravar 1 carga(s)" })).toBeEnabled();
     expect(screen.queryByText("Importação bloqueada", { exact: true })).not.toBeInTheDocument();
+  });
+
+  it("puxa os dois e-mails da Torre marcada ao abrir a importação no Outlook", async () => {
+    importLoads.mockResolvedValue({ inserted: 1, linked: 0, skipped: [], bloqueadas: [], warnings: [] });
+    prepareMail.mockResolvedValue("#email-preparado");
+    renderDialog();
+    await analyze(line("BFGF", "CD Embu - SP"));
+    fireEvent.click(await screen.findByRole("button", { name: "Gravar 1 carga(s)" }));
+
+    await waitFor(() => expect(prepareMail).toHaveBeenCalledWith(
+      ["faturamento@example.com", "torre1@example.com", "torre2@example.com"],
+      ["remessa@example.com"],
+      expect.any(String),
+      expect.any(String),
+    ));
   });
 
   it("conclui a importação salva mesmo quando não pode preparar o e-mail da conta", async () => {

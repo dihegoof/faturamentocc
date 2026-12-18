@@ -31,6 +31,23 @@ export function cteInitialChips(groups: EmailGroup[], loadCarrier?: string | nul
   };
 }
 
+/** Destinatários da importação: todo grupo marcado participa; Remessa permanece em cópia. */
+export function importRecipients(groups: EmailGroup[], members: EmailMember[]) {
+  const to = new Set<string>();
+  const cc = new Set<string>();
+
+  for (const group of groups) {
+    if (!group.receives_import) continue;
+    const target = group.name.trim().toLocaleLowerCase("pt-BR") === "remessa" ? cc : to;
+    for (const member of members) {
+      if (member.group_id === group.id) target.add(member.email.trim().toLowerCase());
+    }
+  }
+
+  for (const email of to) cc.delete(email);
+  return { to: [...to], cc: [...cc] };
+}
+
 /** Converte as etiquetas em lista de e-mails, sem repetir. Usa os membros atuais dos grupos. */
 export function resolveRecipients(chips: RecipientChip[], members: EmailMember[]): string[] {
   const out = new Set<string>();

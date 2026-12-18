@@ -28,3 +28,4 @@
 - [x] Acelerar agenda em lotes transacionais, preservando verificações, progresso e tempo real; testes e conferência na tela com gravações simuladas aprovados.
 
 - [x] Remover o e-mail da conta logada de Para e Cc nos quatro fluxos de e-mail, preservando os grupos; testes com destinatários e abertura simulada aprovados.
+- [x] Incluir os membros de todos os grupos marcados para receber a importação da Remessa, inclusive os dois e-mails da Torre, nos fluxos por texto e franquia.
