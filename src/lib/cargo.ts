@@ -24,7 +24,6 @@ export function canRequestCte(
   today: string,
 ): { ok: boolean; reason?: string } {
   if (l.status !== "impressa") return { ok: false, reason: msg("Só cargas em Impressa ag. CT-e.") };
-  if (localDay(l.created_at) !== today) return { ok: false, reason: msg("Só no dia da importação.") };
   return { ok: true };
 }
 
