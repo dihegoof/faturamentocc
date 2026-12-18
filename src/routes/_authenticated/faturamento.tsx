@@ -41,7 +41,6 @@ import {
   buildCteEmail,
   buildDtSwapEmail,
   carrierMatches,
-  mailtoHref,
   downloadCSV,
   formatPlateLine,
   countsTime,
@@ -62,6 +61,7 @@ import {
   type CargoLoad,
 } from "@/lib/cargo";
 import { msg } from "@/lib/messages";
+import { currentUserMailtoHref } from "@/lib/cargo-email";
 
 
 export const Route = createFileRoute("/_authenticated/faturamento")({
@@ -598,9 +598,13 @@ function DtSwapDialog({
   const ccEmails = resolveRecipients(cc, members);
   const semDestino = toEmails.length === 0;
 
-  const openMail = () => {
-    window.location.href = mailtoHref(toEmails, ccEmails, subject, body);
-    setMailSent(true);
+  const openMail = async () => {
+    try {
+      window.location.href = await currentUserMailtoHref(toEmails, ccEmails, subject, body);
+      setMailSent(true);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   };
 
   const confirmSwap = async () => {

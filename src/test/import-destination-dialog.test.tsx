@@ -1,25 +1,29 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { from, agendaRows, fetchClients, agendaSyncOn } = vi.hoisted(() => ({
+const { from, agendaRows, fetchClients, agendaSyncOn, importLoads, prepareMail, onOpenChange } = vi.hoisted(() => ({
   from: vi.fn(),
   agendaRows: [] as Record<string, string>[],
   fetchClients: vi.fn(),
   agendaSyncOn: vi.fn(),
+  importLoads: vi.fn(),
+  prepareMail: vi.fn(),
+  onOpenChange: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from } }));
 vi.mock("@/lib/cargo-api", () => ({
   fetchCatalog: vi.fn().mockResolvedValue([]),
   fetchClients,
-  importLoads: vi.fn(),
+  importLoads,
   agendaSyncOn,
 }));
 vi.mock("@/lib/email-groups-api", () => ({
-  fetchEmailGroups: vi.fn().mockResolvedValue([]),
-  fetchEmailMembers: vi.fn().mockResolvedValue([]),
+  fetchEmailGroups: vi.fn().mockResolvedValue([{ id: "fat", name: "Faturamento" }]),
+  fetchEmailMembers: vi.fn().mockResolvedValue([{ group_id: "fat", email: "faturamento@example.com" }]),
 }));
+vi.mock("@/lib/cargo-email", () => ({ currentUserMailtoHref: prepareMail }));
 
 import { ImportTextDialog } from "@/components/cargo/ImportTextDialog";
 
@@ -36,9 +40,10 @@ function renderDialog() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <ImportTextDialog open onOpenChange={() => undefined} />
+      <ImportTextDialog open onOpenChange={onOpenChange} />
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 async function analyze(value: string) {
@@ -51,6 +56,9 @@ describe("revisão de destino na importação", () => {
     agendaRows.splice(0);
     fetchClients.mockResolvedValue(clients);
     agendaSyncOn.mockResolvedValue(true);
+    importLoads.mockReset();
+    prepareMail.mockReset();
+    onOpenChange.mockReset();
     from.mockReset();
     from.mockImplementation(() => ({
       select: () => ({
@@ -90,5 +98,19 @@ describe("revisão de destino na importação", () => {
     expect(screen.getByText(/o destino da Remessa \(BFAG - CD BH\) difere da agenda/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Gravar 1 carga(s)" })).toBeEnabled();
     expect(screen.queryByText("Importação bloqueada", { exact: true })).not.toBeInTheDocument();
+  });
+
+  it("conclui a importação salva mesmo quando não pode preparar o e-mail da conta", async () => {
+    importLoads.mockResolvedValue({ inserted: 1, linked: 0, skipped: [], bloqueadas: [], warnings: [] });
+    prepareMail.mockRejectedValue(new Error("Sessão expirada. Entre novamente."));
+    const client = renderDialog();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    await analyze(line("BFGF", "CD Embu - SP"));
+    fireEvent.click(await screen.findByRole("button", { name: "Gravar 1 carga(s)" }));
+    await waitFor(() => expect(prepareMail).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["loads"] });
+    expect(screen.getByPlaceholderText("Digite nesse campo...")).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Gravar 1 carga(s)" })).not.toBeInTheDocument();
   });
 });

@@ -839,16 +839,22 @@ export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt">,) =>
   (l.source ?? "").toUpperCase() === "MB" && !(l.dt ?? "").trim();
 
 /** Destinatários separados por ";" (o Outlook reconhece os contatos com ";"). */
-export function mailtoHref(to: string[], cc: string[], subject: string, body: string) {
+export function mailtoHref(to: string[], cc: string[], subject: string, body: string, senderEmail?: string | null) {
+  const sender = senderEmail?.trim().toLowerCase();
+  const withoutSender = (emails: string[]) => sender
+    ? emails.filter((email) => email.trim().toLowerCase() !== sender)
+    : emails;
+  const recipients = withoutSender(to);
+  const copies = withoutSender(cc);
   const corpo = body.replace(/\r?\n/g, "\r\n");
   const params = [
     `subject=${encodeURIComponent(subject)}`,
-    cc.length ? `cc=${cc.map((e) => encodeURIComponent(e)).join(";")}` : "",
+    copies.length ? `cc=${copies.map((e) => encodeURIComponent(e)).join(";")}` : "",
     `body=${encodeURIComponent(corpo)}`,
   ]
     .filter(Boolean)
     .join("&");
-  return `mailto:${to.map((e) => encodeURIComponent(e)).join(";")}?${params}`;
+  return `mailto:${recipients.map((e) => encodeURIComponent(e)).join(";")}?${params}`;
 }
 
 export function buildDtSwapEmail({

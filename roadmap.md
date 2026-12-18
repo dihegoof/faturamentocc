@@ -26,3 +26,5 @@
 - [x] Separar a tela compartilhada de login das rotas para eliminar o aviso LoginPage, preservando a proteção existente.
 
 - [x] Acelerar agenda em lotes transacionais, preservando verificações, progresso e tempo real; testes e conferência na tela com gravações simuladas aprovados.
+
+- [x] Remover o e-mail da conta logada de Para e Cc nos quatro fluxos de e-mail, preservando os grupos; testes com destinatários e abertura simulada aprovados.

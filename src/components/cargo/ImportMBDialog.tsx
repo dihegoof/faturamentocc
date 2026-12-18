@@ -10,7 +10,6 @@ import {
   buildImportEmail,
   fmtNum,
   isValidPlate,
-  mailtoHref,
   normalizePlate,
   palletsFor,
   todayISO,
@@ -19,6 +18,7 @@ import {
 import { fetchCatalog, fetchClients, importLoads } from "@/lib/cargo-api";
 import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
 import { msg } from "@/lib/messages";
+import { currentUserMailtoHref } from "@/lib/cargo-email";
 
 
 type Row = { code: string; boxes: string };
@@ -130,7 +130,7 @@ export function ImportMBDialog({
       };
 
       const email = buildImportEmail([cargaEmail]);
-      window.location.href = mailtoHref(to, cc, email.subject, email.body);
+      window.location.href = await currentUserMailtoHref(to, cc, email.subject, email.body);
     } catch {
       toast.warning(msg("A carga foi importada, mas não consegui preparar o e-mail"));
     }

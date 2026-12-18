@@ -11,8 +11,9 @@ import { RecipientField } from "@/components/cargo/RecipientField";
 import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api";
 import { cteInitialChips, resolveRecipients, type RecipientChip } from "@/lib/recipients";
 import { useUpdateLoad } from "@/hooks/use-loads";
-import { buildCteEmail, carrierMatches, formatPlateLine, mailtoHref, type CargoLoad } from "@/lib/cargo";
+import { buildCteEmail, carrierMatches, formatPlateLine, type CargoLoad } from "@/lib/cargo";
 import { msg } from "@/lib/messages";
+import { currentUserMailtoHref } from "@/lib/cargo-email";
 
 
 /** CT-e manual e-mail. Other "impressa" loads of the same carrier can be added to the same e-mail. */
@@ -63,7 +64,13 @@ export function CteDialog({
   const toEmails = resolveRecipients(to, members);
   const ccEmails = resolveRecipients(cc, members);
   const semDestino = list.length > 0 && toEmails.length === 0;
-  const mailto = mailtoHref(toEmails, ccEmails, email.subject, email.body);
+  const openMail = async () => {
+    try {
+      window.location.href = await currentUserMailtoHref(toEmails, ccEmails, email.subject, email.body);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
 
   const markRequested = () => {
     const now = new Date().toISOString();
@@ -124,8 +131,8 @@ export function CteDialog({
             }}
           >
             <Copy className="h-4 w-4" /> {msg("Copiar mensagem")}</Button>
-          <Button variant="outline" asChild>
-            <a href={mailto}><Mail className="h-4 w-4" /> {msg("Abrir no Outlook")}</a>
+          <Button variant="outline" onClick={openMail}>
+            <Mail className="h-4 w-4" /> {msg("Abrir no Outlook")}
           </Button>
           <Button onClick={markRequested}>{msg("Confirmar que solicitei")}</Button>
         </DialogFooter>

@@ -18,7 +18,6 @@ import {
   fmtNum,
   parseCargoText,
   formatPlateLine,
-  mailtoHref,
   validateLoadDestination,
   type ParsedLoad,
 } from "@/lib/cargo";
@@ -28,6 +27,7 @@ import { fetchEmailGroups, fetchEmailMembers } from "@/lib/email-groups-api"
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { msg } from "@/lib/messages";
+import { currentUserMailtoHref } from "@/lib/cargo-email";
 
 
 export function ImportTextDialog({
@@ -171,7 +171,11 @@ export function ImportTextDialog({
         if (!to.length) {
           toast.warning(msg("Nenhum email do faturamento encontrado, por favor contacte um administrador,"));
         } else {
-          window.location.href = mailtoHref(to, cc, mail.subject, mail.body);
+          try {
+            window.location.href = await currentUserMailtoHref(to, cc, mail.subject, mail.body);
+          } catch {
+            toast.warning(msg("A carga foi importada, mas não consegui preparar o e-mail"));
+          }
         }
       }
       qc.invalidateQueries({ queryKey: ["loads"] });
