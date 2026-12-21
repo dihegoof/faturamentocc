@@ -600,40 +600,59 @@ export function downloadCSV(name: string, rows: Record<string, unknown>[]) {
   URL.revokeObjectURL(url);
 }
 
-/** CT-e manual e-mail. Several loads of the same carrier share one e-mail. */
+/** CT-e manual: mantém o modelo atual para as demais transportadoras e usa o novo padrão para RITMO. */
 export function buildCteEmail(
   loads: Pick<CargoLoad, "dt" | "plate" | "carrier">[],
-  greeting = new Date().getHours() < 12 ? msg("Bom dia") : msg("Boa tarde"),
+  greeting = new Date().getHours() < 12 ? "Bom dia" : "Boa tarde",
 ) {
   const carrier = loads[0]?.carrier?.trim() || "—";
   const plates = loads.map((l) => normalizePlate(l.plate ?? "") || "—");
-  const subject = msg("Emissão CTe manual - {carrier}  {plates}", {
-    carrier: carrier.toUpperCase(),
-    plates: plates.join(", "),
-  });
+  const isRitmo = carrierMatches("RITMO", carrier);
+
+  if (isRitmo) {
+    const transportesEPlacas = loads
+      .map((load, index) => {
+        const transporte = load.dt?.trim() || "—";
+        const placa = normalizePlate(load.plate ?? "").replace(/ED$/i, "") || "—";
+        return `${transporte} ${placa}`;
+      })
+      .join(", ");
+
+    const subject =
+      `SOLICITAÇÃO CTE MANUAL SP URGENTE*** | Transporte: ${transportesEPlacas}`;
+
+    const body = [
+      `${greeting},`,
+      "",
+      "Por gentileza, proceder com o CTE manual, o mesmo não está evoluindo",
+      "",
+      "Segue NF em anexo!",
+      "",
+      "[Incluir evidência do Triangulus]",
+    ].join("\n");
+
+    return { subject, body };
+  }
+
+  const subject = `Emissão CTe manual - ${carrier.toUpperCase()}  ${plates.join(", ")}`;
   const multi = loads.length > 1;
   const data = loads
     .map((l, i) => {
       const n = multi ? ` ${i + 1}` : "";
-      return msg("Transporte{n}: 400{dt}\nPlaca{n}: {plate}", {
-        n,
-        dt: l.dt ?? "—",
-        plate: plates[i],
-      });
+      return `Transporte${n}: 400${l.dt ?? "—"}\nPlaca${n}: ${plates[i]}`;
     })
     .join("\n\n");
+
   const body = [
-    msg("{greeting},", { greeting }),
+    `${greeting},`,
     "",
-    msg("Por gentileza nos apoiar com o desacordo {quantidade} para que a {carrier} siga com a emissão do CT-e manual, segue dados abaixo:", {
-      quantidade: multi ? msg("dos seguintes transportes") : msg("do seguinte transporte"),
-      carrier,
-    }),
+    `Por gentileza nos apoiar com o desacordo ${multi ? "dos seguintes transportes" : "do seguinte transporte"} para que a ${carrier} siga com a emissão do CT-e manual, segue dados abaixo:`,
     "",
     data,
     "",
-    msg("[Cole aqui a evidência do Triangulus]"),
+    "[Cole aqui a evidência do Triangulus]",
   ].join("\n");
+
   return { subject, body };
 }
 
