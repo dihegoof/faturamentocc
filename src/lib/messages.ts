@@ -297,7 +297,7 @@ export const MESSAGES = {
   "Subir agenda": "Subir agenda",
 
   // Devoluções
-  "Add devolução": "+",
+  "Add devolução": "",
   "Buscar por NFD, NF referenciada, SKU, destino, motivo ou observação": "Buscar por NFD, NF referenciada, SKU, destino, motivo ou observação",
   "Carregando devoluções…": "Carregando devoluções…",
   "Chegou:": "Chegou:",
