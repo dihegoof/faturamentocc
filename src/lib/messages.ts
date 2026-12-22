@@ -297,7 +297,7 @@ export const MESSAGES = {
   "Subir agenda": "Subir agenda",
 
   // Devoluções
-  "Add devolução": "Add devolução",
+  "Add devolução": "+",
   "Buscar por NFD, NF referenciada, SKU, destino, motivo ou observação": "Buscar por NFD, NF referenciada, SKU, destino, motivo ou observação",
   "Carregando devoluções…": "Carregando devoluções…",
   "Chegou:": "Chegou:",
@@ -771,7 +771,6 @@ export const MESSAGES = {
 export type MessageKey = keyof typeof MESSAGES;
 export type MessageValues = Record<string, string | number | null | undefined>;
 
-/** Substitui marcadores como {placa} sem alterar o texto guardado no dicionário. */
 export function msg(key: MessageKey, values?: MessageValues): string {
   const template: string = MESSAGES[key];
   if (!values) return template;
