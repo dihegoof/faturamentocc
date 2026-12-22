@@ -1,5 +1,6 @@
+import notasReais from "./devolucoes-pdf-fixtures.json";
 import { describe, expect, it } from "vitest";
-import { parseNFDText } from "./devolucoes";
+import { matchCatalogProduct, parseNFDText } from "./devolucoes";
 import type { CatalogRow, Client } from "./cargo-api";
 import { agruparDevolucoes as agruparDevolucoesLista } from "@/components/cargo/DevolucoesListaModal";
 
@@ -62,6 +63,7 @@ const textoNfdReal = [
   "10.622.118/0001-05",
   "Nº 000.826.856",
   "SÉRIE: 11",
+  "INFORMAÇÕES COMPLEMENTARES",
   "DEVOLUCAO REF SUA NF 118255 MOTIVO A V ARIA",
   "0,00AGUA CRYSTAL COPO MB 48X310ML 0,00 457,65000 2.542,50 CX 150,0000000 16,9500005202 0,00",
 ].join("\n");
@@ -88,8 +90,8 @@ describe("leitura da NFD", () => {
     expect(resultado.destino).toBe("MCDONALD'S - Jacareí - SP");
     expect(resultado.products).toHaveLength(1);
     expect(resultado.products[0]).toMatchObject({
-      sku_nfd: "92536",
-      produto_id: "item-92536",
+      sku_nfd: "00000",
+      produto_id: "item-generico",
       qtd_devolvida: 150,
     });
   });
@@ -100,14 +102,15 @@ describe("leitura da NFD", () => {
       "DEVOLUCAO COMPRAS P/ COMERC",
       "49.319.411/0015-39",
       "Nº 000.000.123",
+      "INFORMAÇÕES COMPLEMENTARES",
       "REF SUA NF 456789",
       "92520 AGUA CRYSTAL COPO MB 48X310ML 2 CX",
     ].join("\n");
 
     const resultado = parseNFDText(texto, clients, catalog);
 
-    expect(resultado.products[0]?.sku_nfd).toBe("92536");
-    expect(resultado.products[0]?.produto_id).toBe("item-92536");
+    expect(resultado.products[0]?.sku_nfd).toBe("00000");
+    expect(resultado.products[0]?.produto_id).toBe("item-generico");
     expect(resultado.products[0]?.qtd_devolvida).toBe(2);
   });
 
@@ -125,11 +128,78 @@ describe("leitura da NFD", () => {
     );
   });
 
-  it("rejeita uma devolução sem NF de referência nas informações complementares", () => {
+  it("aceita uma devolução sem NF de referência nas informações complementares", () => {
     const texto = textoNfdReal.replace("DEVOLUCAO REF SUA NF 118255 MOTIVO A V ARIA", "SEM REFERENCIA");
 
-    expect(() => parseNFDText(texto, clients, catalog)).toThrow(
-      "NF de referência não encontrada nas informações complementares",
-    );
+    expect(parseNFDText(texto, clients, catalog).nf_referenciada).toBe("");
+  });
+});
+
+const noveProdutos = [
+  ["92527", "CRYSTAL PET500ML S/G 12UN FL PRD"],
+  ["92522", "CRYSTAL PET 500ML C/G 12UN FL PRD"],
+  ["92521", "CRYSTAL PET1,5L S/G 06UN FL PRD"],
+  ["92520", "CRYSTAL PET1,5L C/G 06UN FL PRD"],
+  ["92581", "CRYSTAL 05L C/2 PRD"],
+  ["00000", "CRYSTAL COPO 310ML SG 48UN CP 50CX PRD"],
+  ["92536", "CRYSTAL COPO 310/48 PRD"],
+  ["92909", "CRYSTAL COPO 200ML SG 48UN PD"],
+  ["92670", "CRYSTAL PET 1,5L S/G 08UN PROMO FI PRD"],
+].map(([code, description]) => ({ code: code!, description: description! }));
+
+describe("tipos de produto do faturamento", () => {
+  it.each([
+    ["AGUA CRYST S/GAS GAR 12X510ML", "92527"],
+    ["CRYSTAL 510ML COM GAS 12UN", "92522"],
+    ["CRYSTAL 1,5L SEM GAS", "92521"],
+    ["CRYSTAL 1.5L COM GAS", "92520"],
+    ["CRYSTAL 5 LITROS", "92581"],
+    ["AGUA CRYSTAL COPO MB 48X310ML", "00000"],
+    ["COPO 310ML 50CXS", "00000"],
+    ["COPO 310ML 60CXS", "92536"],
+    ["CRYSTAL COPO 200ML", "92909"],
+    ["CRYSTAL 1,5L SEM GAS PROMO", "92670"],
+    ["92522", "92522"],
+  ])("%s corresponde a %s", (nome, sku) => {
+    expect(matchCatalogProduct(nome, noveProdutos)?.code).toBe(sku);
+  });
+  it.each(["CRYSTAL 500ML", "PALLET FOUNTAIN", "220110000192522", "CRYSTAL 310ML"])(
+    "não inventa SKU para %s", (nome) => expect(matchCatalogProduct(nome, noveProdutos)).toBeUndefined(),
+  );
+  it("não trata 50 caixas devolvidas como tipo de copo MB", () => {
+    const texto = textoNfdReal.replace(/0,00AGUA.*$/, "CRYSTAL COPO 310ML 50 CX");
+    expect(parseNFDText(texto, clients, noveProdutos as CatalogRow[]).products[0]?.sku_nfd).toBe("92536");
+  });
+  it("mantém referência com série e quantidade com milhar", () => {
+    const texto = textoNfdReal.replace("DEVOLUCAO REF SUA NF 118255 MOTIVO A V ARIA", "Devolucao total NF 000116409-2 06.11.2026")
+      .replace(/0,00AGUA.*$/, "CRYSTAL 500ML COM GAS 12UN CP CX 4.368,0000000");
+    const dados = parseNFDText(texto, clients, noveProdutos as CatalogRow[]);
+    expect(dados.nf_referenciada).toBe("000116409-2");
+    expect(dados.products[0]).toMatchObject({ sku_nfd: "92522", qtd_devolvida: 4368 });
+  });
+  it.each(["DEV.", "DEVO.", "Devolução", "Dev.compra"])("aceita natureza %s sem referência", (natureza) => {
+    const texto = textoNfdReal.replace("DEVOLUCAO COMPRAS P/ COMERC", natureza)
+      .replace("DEVOLUCAO REF SUA NF 118255 MOTIVO A V ARIA", "Nro.Fatura: 123456");
+    expect(parseNFDText(texto, clients, catalog).nf_referenciada).toBe("");
+  });
+});
+
+
+describe("regressão das cinco notas pelo texto extraído no navegador", () => {
+  const esperado: Record<string, [string | null, number, string]> = {
+    "NFD110817-11.pdf": ["92527", 168, ""],
+    "NFD826856-11-3.pdf": ["00000", 150, "118255"],
+    "NFd110274-5_002.pdf": ["92522", 4368, "000116409-2"],
+    "NFD826243-11.pdf": ["00000", 50, "118160"],
+    "NFD834103.pdf": [null, 440, ""],
+  };
+  it.each(notasReais)("$name: identifica produto, quantidade e referência", ({ name, text }) => {
+    const dados = parseNFDText(text, clients, noveProdutos as CatalogRow[]);
+    expect(dados.products).toHaveLength(1);
+    expect([dados.products[0]?.sku_nfd, dados.products[0]?.qtd_devolvida, dados.nf_referenciada]).toEqual(esperado[name]);
+  });
+  it("preserva todos os SKUs numa nota com múltiplos produtos", () => {
+    const dados = parseNFDText(textoNfdReal + "\nCRYSTAL 500ML SEM GAS 12UN 10 CX", clients, noveProdutos as CatalogRow[]);
+    expect(dados.products.map((produto) => [produto.sku_nfd, produto.qtd_devolvida])).toEqual([["00000", 150], ["92527", 10]]);
   });
 });

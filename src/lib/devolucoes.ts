@@ -15,24 +15,6 @@ const normalizarPalavras = (valor: string) =>
     .replace(/[^A-Z0-9]+/g, " ")
     .trim();
 
-// Separa número de letra ("48X310ML" vira "48 X 310 ML").
-const tokensProduto = (valor: string): string[] =>
-  normalizarPalavras(valor)
-    .replace(/([A-Z])(\d)/g, "$1 $2")
-    .replace(/(\d)([A-Z])/g, "$1 $2")
-    .split(" ")
-    .filter(Boolean);
-
-const PALAVRAS_GENERICAS = new Set([
-  "CX", "UN", "KG", "LT", "L", "ML", "DE", "DO", "DA", "COM", "SEM",
-  "PARA", "PRODUTO", "PRODUTOS", "SERVICO", "DESCRICAO", "DADOS", "DATA",
-  "EMITENTE", "RFG", "COMERCIO", "TRANSPORTES", "SERVICOS", "LTDA", "DEVOLUCAO",
-  "COMPRAS", "COMERC", "NATUREZA", "OPERACAO", "CNPJ",
-]);
-
-const palavraValida = (palavra: string) =>
-  !PALAVRAS_GENERICAS.has(palavra) && (palavra.length >= 2 || /\d/.test(palavra));
-
 type ItemCatalogo = {
   code: string;
   description: string;
@@ -40,65 +22,58 @@ type ItemCatalogo = {
   sap_code?: string | null;
 };
 
-/** A descrição identifica o produto; o código da NFD só é usado se o nome não for suficiente. */
-export function matchCatalogProduct<T extends ItemCatalogo>(
-  descricao: string,
-  catalogo: T[],
-): T | undefined {
-  // Valores fiscais ao redor da descrição não podem virar característica do produto
-  // (ex.: o "50" de 2.542,50 não pode identificar uma caixa com 50 unidades).
-  const descricaoLimpa = descricao
-    .replace(/\b\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)*\b/g, " ")
-    .replace(/\b\d+[.,]\d+\b/g, " ")
-    .replace(/\b\d{6,}\b/g, " ");
-  const palavrasNfd = new Set(tokensProduto(descricaoLimpa).filter(palavraValida));
-
-  if (palavrasNfd.size) {
-    const ranking = catalogo
-      .map((item) => {
-        const termos = new Set(
-          tokensProduto(`${item.description} ${item.short_name ?? ""}`).filter(palavraValida),
-        );
-        let pontos = 0;
-        termos.forEach((termo) => {
-          pontos += palavrasNfd.has(termo) ? (/\d/.test(termo) ? 5 : 2) : -1;
-        });
-        return { item, pontos };
-      })
-      .sort((a, b) => b.pontos - a.pontos);
-
-    const melhor = ranking[0];
-    const segundo = ranking[1];
-    if (melhor && melhor.pontos >= 3 && (!segundo || segundo.pontos !== melhor.pontos)) {
-      return melhor.item;
+/** Características do produto, nunca a quantidade devolvida ou valores fiscais. */
+function tipoProduto(valor: string): string | undefined {
+  const texto = valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  if (/PALLET|PALETE/.test(texto)) return undefined;
+  if (/COPO/.test(texto)) {
+    if (/200\s*ML|COPO\s*200/.test(texto)) return "copo200";
+    if (/310\s*(?:ML|\/)|48\s*X\s*310|COPO\s*310/.test(texto)) {
+      return /\bMB\b|50\s*(?:CX|CXS|CAIXAS)/.test(texto) ? "copo310-50" : "copo310-60";
     }
+    return undefined;
   }
+  const gas = /SEM\s*GAS|S\s*\/\s*G(?:AS)?\b|\bSG\b/.test(texto) ? "sem"
+    : /COM\s*GAS|C\s*\/\s*G(?:AS)?\b|\bCG\b/.test(texto) ? "com" : undefined;
+  if (/(?:500|510)\s*ML/.test(texto)) return gas ? `500-${gas}` : undefined;
+  if (/1[,.]5\s*(?:L|LT|LITROS)?|1500\s*ML/.test(texto)) {
+    return gas ? `1500-${gas}${/PROMO|\bPK\b/.test(texto) ? "-promo" : ""}` : undefined;
+  }
+  if (/\b0?5\s*(?:L\b|LT|LITROS)|5000\s*ML/.test(texto)) return "5000";
+  return undefined;
+}
 
-  const codigosNaLinha = new Set(descricao.match(/\b\d{4,}\b/g) ?? []);
-  return catalogo.find((item) =>
-    [item.code, item.sap_code].some(
-      (code) => code && /[1-9]/.test(String(code)) && codigosNaLinha.has(String(code)),
-    ),
+/** Resolve um dos tipos conhecidos; códigos só são usados sem conflito de características. */
+export function matchCatalogProduct<T extends ItemCatalogo>(descricao: string, catalogo: T[]): T | undefined {
+  const tipo = tipoProduto(descricao);
+  const candidatos = tipo ? catalogo.filter((item) =>
+    tipoProduto(`${item.description} ${item.short_name ?? ""}`) === tipo,
+  ) : [];
+  if (candidatos.length === 1) return candidatos[0];
+
+  // Somente códigos isolados: um sufixo de NCM/valor fiscal não é um SKU confiável.
+  const codigos = new Set(descricao.match(/\b\d{4,}\b/g) ?? []);
+  const porCodigo = (tipo ? candidatos : catalogo).filter((item) =>
+    [item.code, item.sap_code].some((code) => code && /[1-9]/.test(code) && codigos.has(code)),
   );
+  // Sem tipo reconhecido, não adivinhar produtos com descrição conflitante/incompleta.
+  return porCodigo.length === 1 && (!/[A-Z]{3}/i.test(descricao) || tipo) ? porCodigo[0] : undefined;
+}
+
+function numeroBrasileiro(valor: string): number {
+  return Number(valor.replace(/\./g, "").replace(",", "."));
 }
 
 function extrairLinhaProduto(line: string): { descricao: string; quantidade: number } | null {
-  // Layout mais comum: descrição, quantidade e unidade ("... 2 CX").
-  const quantidadeAntes = line.match(/(.+)\s+(\d+(?:,\d+)?)\s*(CX|UN|KG|LT)\b/i);
-  if (quantidadeAntes) {
-    return {
-      descricao: (quantidadeAntes[1] ?? "").trim(),
-      quantidade: Number((quantidadeAntes[2] ?? "0").replace(",", ".")),
-    };
-  }
-
-  // A NFD 826856-11 traz a unidade antes da quantidade ("... CX 150,0000000").
-  const unidadeAntes = line.match(/(.+?)(?:\s+|\d)(?:CX|UN|KG|LT)\s*(\d+(?:,\d+)?)\b/i);
-  if (!unidadeAntes) return null;
-  return {
-    descricao: (unidadeAntes[1] ?? "").trim(),
-    quantidade: Number((unidadeAntes[2] ?? "0").replace(",", ".")),
-  };
+  const numero = "(\\d+(?:\\.\\d{3})*(?:,\\d+)?)";
+  const depois = line.match(new RegExp(`(.+?)(?:\\s+|\\d)(?:CX|UN|KG|LT)\\s*${numero}\\b`, "i"));
+  const antes = depois ? null : line.match(new RegExp(`(.+)\\s+${numero}\\s+(CX|UN|KG|LT)\\b`, "i"));
+  const resultado = depois ?? antes;
+  if (!resultado) return null;
+  // PDF pode colar valores fiscais à descrição. Remover esses valores antes do batimento.
+  const descricao = (resultado[1] ?? "").trim().replace(/^0,00\s*/, "")
+    .split(/\s+\d+(?:\.\d{3})*,\d{2,}(?=\s|$)/)[0]?.trim() ?? "";
+  return { descricao, quantidade: numeroBrasileiro(resultado[2] ?? "0") };
 }
 
 function naturezaValida(text: string): boolean {
@@ -110,14 +85,18 @@ function naturezaValida(text: string): boolean {
 
   // No DANFE, o valor costuma estar nas linhas imediatamente após o cabeçalho do campo.
   const campo = normalizarPalavras(linhas.slice(indice, indice + 4).join(" "));
-  return /\b(?:DEVOLUCAO|DEV)\b/.test(campo);
+  return /\b(?:DEVOLUCAO|DEV|DEVO)\b/.test(campo);
 }
 
 function extrairNfReferenciada(text: string): string {
-  const normalizado = normalizarPalavras(text);
-  return normalizado.match(
-    /\b(?:REF\s+(?:SUA\s+)?NF|NF\s+(?:DE\s+)?REFERENCIA|NF\s+REFERENCIADA)\s+(\d{3,})\b/,
-  )?.[1] ?? "";
+  const adicionais = text.search(/INFORMA[ÇC][ÕO]ES\s+COMPLEMENTARES|DADOS\s+ADICIONAIS/i);
+  if (adicionais < 0) return "";
+  const campo = text.slice(adicionais).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  const referencia = campo.match(
+    /\b(?:REF\.?\s+(?:SUA\s+)?NF|NF\s+(?:DE\s+)?REFERENCIA(?:DA)?|DEVOLUCAO\s+(?:TOTAL\s+)?NF)\s*[:.]?\s*(\d[\d.]*)(?:\s*-\s*(\d+))?/,
+  );
+  if (!referencia) return "";
+  return `${referencia[1]?.replace(/\./g, "") ?? ""}${referencia[2] ? `-${referencia[2]}` : ""}`;
 }
 
 export function parseNFDText(text: string, clients: Client[], catalog: CatalogRow[]) {
@@ -126,9 +105,6 @@ export function parseNFDText(text: string, clients: Client[], catalog: CatalogRo
   }
 
   const nfReferenciada = extrairNfReferenciada(text);
-  if (!nfReferenciada) {
-    throw new Error(msg("Nota inválida: NF de referência não encontrada nas informações complementares."));
-  }
 
   const cnpjsNaNota = [...text.matchAll(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g)]
     .map(([cnpj]) => cnpj.replace(/\D/g, ""));
@@ -145,18 +121,28 @@ export function parseNFDText(text: string, clients: Client[], catalog: CatalogRo
   const nfNumber = text.match(/Nº\s*(\d{3}\.\d{3}\.\d{3})/)?.[1]?.replace(/\./g, "") || "";
   const nfSerie = text.match(/S[ÉE]RIE\s*[:.]?\s*(\d+)/i)?.[1] || "";
 
-  const products = text.split(/\r?\n/).flatMap((line) => {
-    const linha = extrairLinhaProduto(line);
-    if (!linha) return [];
+  const products = [];
+  let descricaoAnterior = "";
+  let linhasPendentes = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const temDescricao = /\b(?:CRYST(?:AL)?|PALLET|PALETE)\b/i.test(line);
+    if (temDescricao) { descricaoAnterior = ""; linhasPendentes = 0; }
+    const linha = extrairLinhaProduto(descricaoAnterior ? `${descricaoAnterior} ${line}` : line);
+    if (!linha) {
+      if (temDescricao) { descricaoAnterior = line; linhasPendentes = 0; }
+      else if (descricaoAnterior && ++linhasPendentes > 4) descricaoAnterior = "";
+      continue;
+    }
+    descricaoAnterior = "";
     const catalogMatch = matchCatalogProduct(linha.descricao, catalog);
-    return [{
+    products.push({
       sku_nfd: catalogMatch?.code ?? null,
       descricao_nfd: linha.descricao,
       qtd_devolvida: linha.quantidade,
       produto_id: catalogMatch?.id ?? null,
       status_correspondencia: catalogMatch ? "corresponde" : "pendente",
-    }];
-  });
+    });
+  }
 
   return {
     nf_number: nfNumber,

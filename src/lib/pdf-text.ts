@@ -24,10 +24,27 @@ export async function extractPdfText(file: File): Promise<string> {
     const page = await document.getPage(pageNumber);
     const content = await page.getTextContent();
 
-    const pageText = content.items
-      .map((item) => ("str" in item ? item.str : ""))
-      .filter(Boolean)
-      .join(" ");
+    // Preservar as linhas do DANFE: o parser distingue cabeçalhos, produtos e adicionais.
+    const lines: string[] = [];
+    let line: string[] = [];
+    let previousY: number | undefined;
+    for (const item of content.items) {
+      if (!("str" in item)) continue;
+      const y = item.transform[5] as number | undefined;
+      if (previousY !== undefined && y !== undefined && Math.abs(y - previousY) > 2 && line.length) {
+        lines.push(line.join(" "));
+        line = [];
+      }
+      if (item.str) line.push(item.str);
+      previousY = y;
+      if (item.hasEOL && line.length) {
+        lines.push(line.join(" "));
+        line = [];
+        previousY = undefined;
+      }
+    }
+    if (line.length) lines.push(line.join(" "));
+    const pageText = lines.join("\n");
 
     pages.push(pageText);
   }
