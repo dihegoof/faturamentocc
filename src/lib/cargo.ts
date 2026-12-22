@@ -567,6 +567,9 @@ export function parsePositionalRows(lines: string[], fallbackDate = todayISO()):
       description,
       boxes: num(boxes),
       pallets: num(pallets),
+      ...(toISODate(date) && loadNumber && raw.length >= 12
+        ? { raw_line: raw.map((value) => value.trim()).join("\t") }
+        : {}),
     });
     load.pallets += num(pallets);
   }
@@ -983,13 +986,9 @@ export function buildImportEmail(loads: ParsedLoad[]) {
   const cell = (value: string | null | undefined) =>
     (value ?? "").replace(/\s+/g, " ").trim() || "—";
 
-  const linhas: string[] = [msg("Segue dados para faturamento:"), ""];
-
-  loads.forEach((l, loadIndex) => {
-    if (loadIndex > 0) linhas.push("");
-
-    l.products.forEach((p) => {
-      linhas.push(
+  const blocks = loads.map((l) =>
+    l.products.map((p) =>
+      (p.raw_line?.split("\t").length ?? 0) >= 12 ? p.raw_line! :
         [
           brDate(l.load_date),
           cell(l.load_number),
@@ -1003,12 +1002,12 @@ export function buildImportEmail(loads: ParsedLoad[]) {
           cell(l.carrier),
           normalizePlate(l.plate || "") || "—",
           cell(l.dt),
-        ].join(" | "),
-      );
-    });
-  });
+        ].join("\t"),
+    // Quebra suave: o Outlook não deve criar outro parágrafo entre SKUs.
+    ).join("\u2028"),
+  );
 
-  return { subject, body: linhas.join("\n").trimEnd() };
+  return { subject, body: [msg("Segue dados para faturamento:"), ...blocks].join("\n\n").trimEnd() };
 }
 
 /* ==================================================================== */

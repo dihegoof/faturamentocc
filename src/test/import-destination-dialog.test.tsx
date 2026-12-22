@@ -139,4 +139,19 @@ describe("revisão de destino na importação", () => {
     expect(screen.getByPlaceholderText("Digite nesse campo...")).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Gravar 1 carga(s)" })).not.toBeInTheDocument();
   });
+
+  it("prepara o e-mail com os dois SKUs juntos e outra carga em bloco separado", async () => {
+    importLoads.mockResolvedValue({ inserted: 2, linked: 0, skipped: [], bloqueadas: [], warnings: [] });
+    prepareMail.mockResolvedValue("#email-preparado");
+    renderDialog();
+    const first = line("BFGF", "CD Embu - SP", "11");
+    const second = first.replace("92527", "92522");
+    const third = line("BFGF", "CD Embu - SP", "21").replace("107050724", "107050725");
+    await analyze([first, second, "", third].join("\n"));
+    fireEvent.click(await screen.findByRole("button", { name: "Gravar 2 carga(s)" }));
+    await waitFor(() => expect(prepareMail).toHaveBeenCalledWith(
+      expect.any(Array), expect.any(Array), "Carregamento",
+      `Segue dados para faturamento:\n\n${first}\u2028${second}\n\n${third}`,
+    ));
+  });
 });

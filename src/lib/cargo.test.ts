@@ -224,10 +224,9 @@ describe("cargo rules", () => {
     expect(email.body).toBe([
       "Segue dados para faturamento:",
       "",
-      "11/12/2026 | 9 | B0AC | BFBP | Francisco Beltrão | 92520 | CRYSTAL 1,5L COM GÁS 06UN | 560 | 4 | Ritmo | MJJ3I80 | 107034166",
-      "11/12/2026 | 9 | B0AC | BFBP | Francisco Beltrão | 92521 | CRYSTAL 1,5L SEM GÁS 06UN | 672 | 6 | Ritmo | MJJ3I80 | 107034166",
+      "11/12/2026\t9\tB0AC\tBFBP\tFrancisco Beltrão\t92520\tCRYSTAL 1,5L COM GÁS 06UN\t560\t4\tRitmo\tMJJ3I80\t107034166\u202811/12/2026\t9\tB0AC\tBFBP\tFrancisco Beltrão\t92521\tCRYSTAL 1,5L SEM GÁS 06UN\t672\t6\tRitmo\tMJJ3I80\t107034166",
       "",
-      "11/12/2026 | 13 | B0AC | BFEC | Pelotas | 92520 | CRYSTAL 1,5L COM GÁS 06UN | 3.640 | 26 | Ritmo | OBH3I84 | 107034170",
+      "11/12/2026\t13\tB0AC\tBFEC\tPelotas\t92520\tCRYSTAL 1,5L COM GÁS 06UN\t3.640\t26\tRitmo\tOBH3I84\t107034170",
     ].join("\n"));
 
     const href = mailtoHref(["faturamento@example.com"], [], email.subject, email.body);

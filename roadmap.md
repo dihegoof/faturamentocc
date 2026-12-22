@@ -29,3 +29,4 @@
 
 - [x] Remover o e-mail da conta logada de Para e Cc nos quatro fluxos de e-mail, preservando os grupos; testes com destinatários e abertura simulada aprovados.
 - [x] Incluir os membros de todos os grupos marcados para receber a importação da Remessa, inclusive os dois e-mails da Torre, nos fluxos por texto e franquia.
+- [x] E-mail da Remessa: preservar as células coladas sem barras, usar quebra suave entre SKUs e separar cargas em blocos.
