@@ -14,7 +14,7 @@ describe("e-mail das cargas coladas na Remessa", () => {
     const { loads } = parseCargoText(rows.join("\n\n"));
     expect(loads).toHaveLength(4);
     const email = buildImportEmail(loads);
-    const clean = rows.map((row) => row.split("\t").map((cell) => cell.trim()).join("\t"));
+    const clean = rows.map((row) => row.split("\t").map((cell) => cell.trim()).join(" | "));
     expect(email.body).toBe([
       "Segue dados para faturamento:", clean[0], `${clean[1]}\u2028${clean[2]}`, clean[3], clean[4],
     ].join("\n\n"));
@@ -26,7 +26,7 @@ describe("e-mail das cargas coladas na Remessa", () => {
     const { loads } = parseCargoText(rows[0]!);
     const load = loads[0]!;
     const email = buildImportEmail([{ ...load, products: load.products.map((p) => ({ ...p, boxes: 9999 })) }]);
-    expect(email.body).toContain("\t4 368\t26\t");
+    expect(email.body).toContain(" | 4 368 | 26 | ");
     expect(email.body).not.toContain("9.999");
   });
 
@@ -36,11 +36,11 @@ describe("e-mail das cargas coladas na Remessa", () => {
     const load = loads[0]!;
     expect(load.products).toHaveLength(2);
     const body = buildImportEmail(loads).body;
-    expect(body).toContain("\u202821/12/2026\t21\tB0AC\tBFBA\tCD ABC\t92527");
+    expect(body).toContain("\u202821/12/2026 | 21 | B0AC | BFBA | CD ABC | 92527");
     const agendaBody = buildImportEmail([{ ...load, products: [{
       ...load.products[0]!, raw_line: "21/12/2026 | 21 | B0AC | BFBA | CD ABC | 92522 | CRYSTAL",
     }] }]).body;
-    expect(agendaBody).toContain("\t4.368\t26\tCarsten\tCCU8G57\t107068952");
-    expect(agendaBody).not.toContain(" | ");
+    expect(agendaBody).toContain(" | 4.368 | 26 | Carsten | CCU8G57 | 107068952");
+    expect(agendaBody).not.toContain("\t");
   });
 });

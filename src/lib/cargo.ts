@@ -988,7 +988,7 @@ export function buildImportEmail(loads: ParsedLoad[]) {
 
   const blocks = loads.map((l) =>
     l.products.map((p) =>
-      (p.raw_line?.split("\t").length ?? 0) >= 12 ? p.raw_line! :
+      (p.raw_line?.split("\t").length ?? 0) >= 12 ? p.raw_line!.split("\t").map((value) => value.trim()).join(" | ") :
         [
           brDate(l.load_date),
           cell(l.load_number),
@@ -1002,7 +1002,7 @@ export function buildImportEmail(loads: ParsedLoad[]) {
           cell(l.carrier),
           normalizePlate(l.plate || "") || "—",
           cell(l.dt),
-        ].join("\t"),
+        ].join(" | "),
     // Quebra suave: o Outlook não deve criar outro parágrafo entre SKUs.
     ).join("\u2028"),
   );
