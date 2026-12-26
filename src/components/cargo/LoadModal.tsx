@@ -140,6 +140,10 @@ export function LoadModal({
     queryFn: () => fetchClientForLoad(centerCode, destinationName),
     enabled: !!(centerCode || destinationName),
   });
+  const palletCode =
+  client && (!client.center_code || /EMPRESTIMO/i.test(client.pallet_type ?? ""))
+    ? "197604"
+    : "118571";
   const fat = profile === "faturamento";
   const { data: catalog = [] } = useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog, enabled: fat });
   const totalBoxes = data?.products.reduce((s, p) => s + Number(p.boxes ?? 0), 0) ?? 0;
@@ -258,7 +262,7 @@ export function LoadModal({
                   >
                     <Container className="h-3 w-3" />
                   </button> : null}>
-                  <CopyValue value={fmtNum(load.pallets)} label={msg("Pallets")} />
+                  <CopyValue value={fmtNum(load.pallets)} copyText={sapClipboard(palletCode, Number(load.pallets ?? 0))} label={msg("Código do pallet e quantidade")} />
                 </Field>
 
                 <Field label={msg("Transportadora")}>
