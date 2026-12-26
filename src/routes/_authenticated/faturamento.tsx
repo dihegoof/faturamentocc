@@ -8,6 +8,7 @@ import { AppHeader, HeaderActionsMenu } from "@/components/cargo/AppHeader";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { LoadModal } from "@/components/cargo/LoadModal";
 import { LoadTile } from "@/components/cargo/LoadTile";
+import { toneFor } from "@/components/cargo/tones";
 import type { DateRange } from "react-day-picker";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -230,14 +231,7 @@ const tile = (l: CargoLoad, inDayList = false) => {
     <div className="space-y-1">
       {buscando ? (
         <p
-          className={cn(
-            "rounded px-2 py-1 text-xs font-bold",
-            daHoje
-              ? "bg-emerald-600/15 text-emerald-700"
-              : l.load_date > today
-                ? "bg-amber-500/15 text-amber-700"
-                : "bg-zinc-500/15 text-zinc-600",
-          )}
+          className={cn("rounded px-2 py-1 text-xs font-bold", toneFor(l))}
         >
           {daHoje
             ? msg("Carga de hoje")
@@ -266,7 +260,6 @@ const tile = (l: CargoLoad, inDayList = false) => {
             onOpen={() => { if (!locked) openLoad(l); }}
             className={cn(
   "min-w-0 flex-1",
-  buscando && !daHoje && "opacity-70 saturate-50",
   locked && "cursor-not-allowed opacity-55 saturate-50",
 )}
 aria-disabled={locked}
