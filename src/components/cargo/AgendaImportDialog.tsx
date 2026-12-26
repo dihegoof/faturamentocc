@@ -30,9 +30,10 @@ export function AgendaImportDialog({
   const send = useMutation({
     mutationFn: (p: { loads: ParsedAgenda[]; fileName: string }) =>
       importAgenda(p.loads, {
-        fileName: p.fileName,
-        onProgress: (done, total) => setProgress({ done, total }),
-      }),
+  fileName: p.fileName,
+  uploadedBy,
+  onProgress: (done, total) => setProgress({ done, total }),
+}),
     onSuccess: (r) => {
       setProgress(null);
       toast.success(msg("{created} carga(s) criada(s) porém {matched} já existia(m)", { "created": r.created, "matched": r.matched }));
