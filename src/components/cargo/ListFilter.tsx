@@ -13,7 +13,7 @@ const STATUS_OPTIONS = [
   { key: "pendente", label: msg("Pendente") },
   { key: "faturado", label: msg("Faturada") },
   { key: "impressa", label: msg("Impressa / aguardando CT-e") },
-  { key: "finalizada", label: msg("Finalizada") },
+  { key: "finalizada", label: msg("Finalizada com saída") },
   { key: "corte", label: msg("Erro") },
 ] as const;
 
