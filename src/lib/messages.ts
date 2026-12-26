@@ -63,11 +63,9 @@ export const MESSAGES = {
   "Filtrar histórico por data": "Filtrar histórico por data",
   "Filtrar por data": "Filtrar por data",
   "Histórico de cargas": "Histórico de cargas",
-
-  "Carga de hoje": "Carga de hoje",
-  "Histórico — não é de hoje": "Histórico — não é de hoje",
-  "Próximos dias — não é de hoje": "Próximos dias — não é de hoje",
-
+  "Carga de hoje": "Nova",
+  "Histórico — não é de hoje": "Histórico",
+  "Próximos dias — não é de hoje": "Não vínculada",
   "Histórico de cargas previstas aguardando Remessa": "Histórico de cargas previstas aguardando vinculação",
   "Importar franquia": "Importar franquia",
   "Ir para o login": "Ir para o login",
