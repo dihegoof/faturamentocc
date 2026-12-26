@@ -6,6 +6,7 @@ import { AppHeader, HeaderActionsMenu } from "@/components/cargo/AppHeader";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { LoadModal } from "@/components/cargo/LoadModal";
 import { LoadTile } from "@/components/cargo/LoadTile";
+import { toneFor } from "@/components/cargo/tones";
 import type { DateRange } from "react-day-picker";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -134,14 +135,7 @@ return (
   <div className="space-y-1">
     {searching ? (
       <p
-        className={cn(
-          "rounded px-2 py-1 text-xs font-bold",
-          daHoje
-            ? "bg-emerald-600/15 text-emerald-700"
-            : l.load_date > today
-              ? "bg-amber-500/15 text-amber-700"
-              : "bg-zinc-500/15 text-zinc-600",
-        )}
+       className={cn("rounded px-2 py-1 text-xs font-bold", toneFor(l))}
       >
         {daHoje
           ? msg("Carga de hoje")
@@ -166,7 +160,6 @@ return (
       showTime={countsTime(l, today)}
       onOpen={() => { if (!locked) setOpenId(l.id); }}
       className={cn(
-  searching && !daHoje && "opacity-70 saturate-50",
   locked && "cursor-not-allowed opacity-55 saturate-50",
 )}
 aria-disabled={locked}
