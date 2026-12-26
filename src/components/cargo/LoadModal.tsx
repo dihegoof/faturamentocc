@@ -33,152 +33,8 @@ import { CteDialog } from "./CteDialog";
 import { PlateHistory } from "./PlateHistory";
 import { fetchEmailGroups } from "@/lib/email-groups-api";
 import { msg } from "@/lib/messages";
-
-
-type CatalogItem = Awaited<ReturnType<typeof fetchCatalog>>[number];
-
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-
-const FEMSA_COLUNAS = [
-  { item: "20", ijui: "92581", nome: "5 LTS", femsa: "92601", caixasPorPalete: 112 },
-  { item: "-", ijui: "-", nome: "SPORT", femsa: "92877", caixasPorPalete: 144 },
-  { item: "30", ijui: "92536", nome: "COPO", femsa: "92597", caixasPorPalete: 60 },
-  { item: "10", ijui: "92670", nome: "PK 1,5", femsa: "92674", caixasPorPalete: 84 },
-  { item: "80", ijui: "92909", nome: "COPO200", femsa: "92909", caixasPorPalete: 72 },
-  { item: "60", ijui: "92521", nome: "1,5 S/G", femsa: "92592", caixasPorPalete: 112 },
-  { item: "70", ijui: "92520", nome: "1,5 C/G", femsa: "92590", caixasPorPalete: 140 },
-  { item: "40", ijui: "92527", nome: "500 S/G", femsa: "92596", caixasPorPalete: 168 },
-  { item: "50", ijui: "92522", nome: "500 C/G", femsa: "92594", caixasPorPalete: 168 },
-];
-
-function montarGradeFemsa(
-  load: CargoLoad,
-  produtos: { code: string | null; boxes: number | string | null }[],
-  catalog: CatalogItem[],
-): string[][] {
-  // Bloco da aba Femsa: 20 linhas x 9 colunas (C a K), colando na célula do número.
-  const grade: string[][] = Array.from({ length: 20 }, () => Array<string>(9).fill(""));
-  const letras = ["C", "D", "E", "F", "G", "H", "I", "J", "K"];
-  const destino = (load.destination ?? "").replace(/"/g, '""');
-
-  grade[0]![0] = String(load.load_number ?? "");
-  grade[1]![0] = load.destination ?? "";
-  // CNPJ (C) e VENDA (I), por PROCV no destino (lista da aba Códigos começa na linha 13).
-  grade[2]![0] = `=PROCV("${destino}";Códigos!$B$13:$E$80;2;FALSO)`;
-  grade[2]![6] = `=PROCV("${destino}";Códigos!$B$13:$E$80;4;FALSO)`;
-  // Código do cliente (C).
-  grade[3]![0] = `=PROCV("${destino}";Códigos!$B$13:$E$80;3;FALSO)`;
-  // Whiter (C), código (I) e total de paletes (K, linha dos paletes = +8).
-  grade[4]![0] = "-";
-  grade[4]![6] = "=PROCV(INDIRETO(\"I\"&LIN()-2);Códigos!$H$37:$I$41;2;FALSO)";
-  grade[4]![8] = "=SOMA(INDIRETO(\"C\"&(LIN()+8)&\":K\"&(LIN()+8)))";
-  // Linhas 5 e 6: código IJUI / código do pallet (fórmulas quebradas na planilha).
-  grade[5]![0] = "-";
-  grade[6]![0] = "-";
-  // Cabeçalho fixo dos produtos.
-  FEMSA_COLUNAS.forEach((col, i) => {
-    grade[7]![i] = col.item;
-    grade[8]![i] = col.ijui;
-    grade[9]![i] = col.nome;
-    grade[10]![i] = col.femsa;
-    // Caixas = paletes da linha de baixo x caixas por palete.
-    grade[11]![i] = `=INDIRETO("${letras[i]}"&LIN()+1)*${col.caixasPorPalete}`;
-  });
-
-  // Quantidade de paletes de cada produto, na coluna do produto.
-  const paletes = Array<number>(9).fill(0);
-  for (const p of produtos) {
-    const item = findCatalog(catalog, p.code);
-    const codigos = [item?.sap_code, p.code].filter(Boolean).map(String);
-    const idx = FEMSA_COLUNAS.findIndex((col) =>
-      codigos.some((cod) => (col.ijui !== "-" && col.ijui === cod) || col.femsa === cod),
-    );
-    if (idx < 0) continue;
-    const porPalete = Number(item?.boxes_per_pallet ?? 0) || FEMSA_COLUNAS[idx]!.caixasPorPalete;
-    paletes[idx]! += palletsFor(Number(p.boxes ?? 0), porPalete);
-  }
-  paletes.forEach((qtd, i) => {
-    grade[12]![i] = String(qtd);
-  });
-
-  // Transportadora (C) e placa com ED (H).
-  grade[13]![0] = load.carrier ?? "";
-  grade[13]![5] = load.plate ? plateClipboard(load.plate) : "";
-  // Linha de fórmulas abaixo da transportadora/placa (código do cliente = LIN()-11).
-  grade[14]![0] = "=PROCV(INDIRETO(\"C\"&LIN()-11);Códigos!BI:BK;3;0)";
-  grade[14]![5] = "=PROCV(INDIRETO(\"C\"&LIN()-11);Intinerários!$E$2:$G$60;3;FALSO)";
-
-  // Ordem produto (C) e Transporte (I); ordem palete (C) na linha de baixo.
-  grade[17]![0] = splitList(load.product_order)[0] ?? "";
-  grade[17]![6] = load.dt ?? "";
-  grade[18]![0] = splitList(load.pallet_order)[0] ?? "";
-  // Observações: a do app, ou o destino quando não houver.
-  grade[19]![0] = load.observation?.trim() || load.destination || "";
-
-  return grade;
-}
-
-/**
- * HTML do bloco com mesclagens e formatação parecida com a da aba Femsa,
- * para colar no Excel sem apagar cores, bordas e alinhamentos do bloco.
- */
-function montarBlocoFemsaHtml(grade: string[][]): string {
-  // [coluna inicial, colspan, rowspan?] de cada célula, linha a linha.
-  const um = [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]] as [number, number, number?][];
-  const spans: [number, number, number?][][] = [
-    [[0, 9]],
-    [[0, 9]],
-    [[0, 6], [6, 3]],
-    [[0, 9]],
-    [[0, 6], [6, 2], [8, 1]],
-    [[0, 9]],
-    [[0, 9]],
-    um, um, um, um, um, um,
-    [[0, 5], [5, 4]],
-    [[0, 5], [5, 4]],
-    [[0, 9]],
-    [[0, 9]],
-    [[0, 3], [3, 3], [6, 3, 2]],
-    [[0, 3], [3, 3]],
-    [[0, 9]],
-  ];
-  const estilos = [
-    "background:#FFFF00;font-weight:bold;font-size:14pt;text-align:center",
-    "background:#BFBFBF;font-weight:bold;font-size:12pt;text-align:center",
-    "background:#D9D9D9;text-align:center",
-    "background:#D9D9D9;text-align:center",
-    "background:#D9D9D9;text-align:center",
-    "background:#D9D9D9;text-align:center",
-    "background:#D9D9D9;text-align:center",
-    "font-weight:bold;text-align:center",
-    "text-align:center",
-    "font-weight:bold;text-align:center",
-    "text-align:center",
-    "text-align:center",
-    "font-weight:bold;text-align:center",
-    "background:#BFBFBF;font-weight:bold;text-align:center",
-    "text-align:center",
-    "",
-    "",
-    "text-align:center",
-    "text-align:center",
-    "background:#BFBFBF;font-weight:bold;text-align:center",
-  ];
-  const esc = (v: string) =>
-    v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const larguras = [42, 61, 54, 49, 59, 44, 47, 44, 45];
-  const colgroup = `<colgroup>${larguras.map((w) => `<col style="width:${w}pt">`).join("")}</colgroup>`;
-  const linhas = spans.map((celulas, r) => {
-    const tds = celulas.map(([col, colspan, rowspan]) => {
-      const attrs = `${colspan > 1 ? ` colspan="${colspan}"` : ""}${rowspan ? ` rowspan="${rowspan}"` : ""}`;
-      const style = `border:1pt solid #000;font-family:Arial;font-size:10pt;${estilos[r] ?? ""}`;
-      return `<td${attrs} style="${style}">${esc(grade[r]![col] ?? "")}</td>`;
-    });
-    return `<tr style="height:15.75pt">${tds.join("")}</tr>`;
-  });
-  return `<table style="border-collapse:collapse">${colgroup}${linhas.join("")}</table>`;
-}
 
 export function LoadModal({
   load: loadProp,
@@ -292,29 +148,6 @@ export function LoadModal({
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
 
-const copiarPlanilha = async () => {
-  if (!load) return;
-  const grade = montarGradeFemsa(load, data?.products ?? [], catalog);
-  const texto = grade.map((linha) => linha.join("\t")).join("\n");
-  try {
-    // HTML com mesclagens para o Excel não desfazer as células mescladas do bloco.
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        "text/html": new Blob([montarBlocoFemsaHtml(grade)], { type: "text/html" }),
-        "text/plain": new Blob([texto], { type: "text/plain" }),
-      }),
-    ]);
-    toast.success(msg("Dados da carga copiados. Cole na aba Femsa."), { duration: 1500 });
-  } catch {
-    try {
-      await navigator.clipboard.writeText(texto);
-      toast.success(msg("Dados da carga copiados. Cole na aba Femsa."), { duration: 1500 });
-    } catch {
-      toast.error(msg("Não foi possível copiar"));
-    }
-  }
-};
-
   return (
     <>
       <Dialog open={plateHistoryOpen && !!load} onOpenChange={setPlateHistoryOpen}>
@@ -372,17 +205,7 @@ const copiarPlanilha = async () => {
                     <Button size="sm" variant="outline" onClick={() => setCteOpen(true)}>
                       <Mail className="h-4 w-4" /> {msg("CT-e")}</Button>
                   )}
-                  {fat && load.status === "finalizada" && (
-  <Button
-    size="sm"
-    variant="outline"
-    disabled={!data}
-    onClick={() => void copiarPlanilha()}
-    title={msg("Copiar p/ planilha")}
-  >
-    <Copy className="h-4 w-4" /> {msg("Copiar p/ planilha")}</Button>
-)}
-                  {canEdit && (
+                 {canEdit && (
                     <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
                       <MessageSquare className="h-4 w-4" /> {msg("Observação")}</Button>
                   )}
