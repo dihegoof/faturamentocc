@@ -125,6 +125,7 @@ export const MESSAGES = {
   "Clique no botão Som para liberar os avisos sonoros deste navegador.": "Clique no botão Som para liberar os avisos sonoros deste navegador.",
   "Cód. cliente": "Cód. cliente",
   "Código SAP e caixas": "Código SAP e caixas",
+  "Código do pallet e quantidade": "Código do pallet e quantidade",
   "Compressão não suportada neste .xlsx": "Compressão não suportada neste .xlsx",
   "Confirmar que solicitei": "Confirmar que solicitei",
   "Copia as duas ordens (produto e palete), uma em cima da outra": "Copia as duas ordens (produto e palete), uma em cima da outra",
