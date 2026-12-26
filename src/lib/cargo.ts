@@ -832,10 +832,27 @@ export function lockReason(l: Pick<CargoLoad, "plate" | "carrier" | "load_date">
   return null;
 }
 
+/**
+ * A carga aparece na lista com os status selecionados no filtro?
+ * Finalizada SEM saída nunca some: ela ainda precisa do registro de saída,
+ * então ocultar "finalizada" esconde só a finalizada COM saída.
+ */
+export function isStatusVisible(
+  l: Pick<CargoLoad, "status" | "has_exit">,
+  selectedStatuses: readonly string[],
+): boolean {
+  if (l.status === "finalizada" && l.has_exit === false) return true;
+  return selectedStatuses.includes(l.status);
+}
+
 /** Aplica o filtro do funil: esconde o status escolhido. */
-export function applyFilters<T extends Pick<CargoLoad, "status">>(loads: T[], filters: ListFilters): T[] {
+export function applyFilters<T extends Pick<CargoLoad, "status" | "has_exit">>(loads: T[], filters: ListFilters): T[] {
   if (!filters.hideStatuses.length) return loads;
-  return loads.filter((l) => !filters.hideStatuses.includes(l.status as CargoStatus));
+  return loads.filter(
+    (l) =>
+      !filters.hideStatuses.includes(l.status as CargoStatus) ||
+      (l.status === "finalizada" && l.has_exit === false),
+  );
 }
 
 /** Ordena: prontas primeiro, aguardando Remessa por último. */
