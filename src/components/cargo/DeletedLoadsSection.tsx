@@ -149,7 +149,7 @@ export function DeletedLoadsSection() {
                 <Button
                   variant="destructive"
                   disabled={hardDelete.isPending}
-                  onClick={() => setDel(l)}
+                  onClick={() => hardDelete.mutate(del.id)}
                 >
                   {hardDelete.isPending ? msg("Excluindo…") : msg("Excluir definitivamente")}
                 </Button>
@@ -197,11 +197,7 @@ export function DeletedLoadsSection() {
                               variant="ghost"
                               className="text-destructive hover:text-destructive"
                               disabled={restore.isPending || hardDelete.isPending}
-                              onClick={() => {
-                                setDel(l);
-                                setDelText("");
-                                setDelCheck(false);
-                              }}
+                              onClick={() => setDel(l)}
                             >
                               <Trash2 className="mr-1 size-3" /> {msg("Excluir do banco")}</Button>
                           </span>
