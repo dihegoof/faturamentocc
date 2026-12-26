@@ -148,7 +148,9 @@ export function ImportTextDialog({
         (skipped.length ? msg(" e {length} ignorada(s)", { "length": skipped.length }) : "") +
         (bloqueadas.length ? msg(" | {length} bloqueada(s)", { "length": bloqueadas.length }) : ""),
       );
-      const fresh = pendentes.filter((l) => !bloqueadas.includes(l.load_number));
+      const fresh = pendentes.filter(
+  (l) => !bloqueadas.includes(l.load_number) && !skipped.includes(`${l.load_number}|${l.dt ?? ""}`),
+);
       if ((inserted || linked) && fresh.length) {
         const { to, cc } = importRecipients(groups, members);
         const catalogo = await fetchCatalog().catch(() => []);
