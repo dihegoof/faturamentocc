@@ -716,17 +716,13 @@ export function localDay(iso: string): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-/** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vínculo da agenda ou importação. */
 export const refDay = (
   l: Partial<Pick<CargoLoad, "created_at" | "linked_at" | "source" | "wait_started_at">>,
 ) => {
-  const entrada =
-    l.source === "agenda" && l.wait_started_at
-      ? l.wait_started_at
-      : l.linked_at ?? l.created_at;
+  const entrada = l.linked_at ?? l.created_at;
   return entrada ? localDay(entrada) : "";
 };
-/** Entrou no fluxo hoje. É o critério único das duas telas. */
+
 export const importedToday = (
   l: Partial<Pick<CargoLoad, "created_at" | "linked_at" | "source" | "wait_started_at">>,
   today = todayISO(),
