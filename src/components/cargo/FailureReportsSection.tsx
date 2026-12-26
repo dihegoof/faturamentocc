@@ -13,6 +13,19 @@ export function FailureReportsSection() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
 
+  const qc = useQueryClient();
+const all = useQuery({ queryKey: ["all-reports"], queryFn: fetchAllReports, refetchInterval: open ? 15000 : false });
+const resolve = useMutation({
+  mutationFn: resolveReport,
+  onSuccess: () => { toast.success(msg("Marcado como resolvido.")); void qc.invalidateQueries({ queryKey: ["all-reports"] }); },
+  onError: (e: Error) => toast.error(e.message),
+});
+const list = useMemo(() => {
+  const t = q.trim().toLowerCase();
+  return (all.data ?? []).filter((r) => !t || [r.reporter, r.route, r.description, r.status].join(" ").toLowerCase().includes(t));
+}, [all.data, q]);
+const abertas = (all.data ?? []).filter((r) => r.status !== "resolvida").length;
+  
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button variant="outline" onClick={() => setOpen(true)}>{msg("Ver relatos (")}{abertas} {msg("abertos)")}</Button>
