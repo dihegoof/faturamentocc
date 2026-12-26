@@ -136,27 +136,7 @@ export function DeletedLoadsSection() {
               <p className="text-xs text-muted-foreground">
                 {filtered.length} {msg("de")}{" "}{data.length} {msg("encontrada(s)")}</p>
             )}
-          </div>
-
-          {del && (
-            <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-3">
-              <p className="font-semibold">{msg("Excluir carga")}{" "}{del.load_number} {msg("definitivamente")}</p>
-              <p className="text-sm text-muted-foreground">
-                {msg("Esta ação apaga a carga, os produtos e o histórico do banco de dados. Não tem como recuperar depois.")}</p>
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="outline" onClick={cancelDelete} disabled={hardDelete.isPending}>
-                  {msg("Cancelar")}</Button>
-                <Button
-                  variant="destructive"
-                  disabled={hardDelete.isPending}
-                  onClick={() => hardDelete.mutate(del.id)}
-                >
-                  {hardDelete.isPending ? msg("Excluindo…") : msg("Excluir definitivamente")}
-                </Button>
-              </div>
-            </div>
-          )}
-
+          </div>          
           {isLoading ? (
             <p className="text-sm text-muted-foreground">{msg("Carregando…")}</p>
           ) : days.length === 0 ? (
@@ -211,6 +191,30 @@ export function DeletedLoadsSection() {
           )}
         </DialogContent>
       </Dialog>
+<Dialog open={!!del} onOpenChange={(o) => !o && cancelDelete()}>
+  <DialogContent className="max-w-md">
+    <DialogHeader>
+      <DialogTitle className="font-display text-2xl">
+        {msg("Excluir carga")}{" "}{del?.load_number} {msg("definitivamente")}
+      </DialogTitle>
+    </DialogHeader>
+    <p className="text-sm text-muted-foreground">
+      {msg("Esta ação apaga a carga, os produtos e o histórico do banco de dados. Não tem como recuperar depois.")}
+    </p>
+    <div className="flex flex-wrap justify-end gap-2">
+      <Button variant="outline" onClick={cancelDelete} disabled={hardDelete.isPending}>
+        {msg("Cancelar")}</Button>
+      <Button
+        variant="destructive"
+        disabled={hardDelete.isPending || !del}
+        onClick={() => del && hardDelete.mutate(del.id)}
+      >
+        {hardDelete.isPending ? msg("Excluindo…") : msg("Excluir definitivamente")}
+      </Button>
+    </div>
+  </DialogContent>
+</Dialog>
+      
     </section>
   );
 }
