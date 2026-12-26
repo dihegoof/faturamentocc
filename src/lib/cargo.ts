@@ -73,13 +73,26 @@ export function cleanDestination(raw: string | null | undefined): string {
 const norm = (v: string | null | undefined) => (v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function matchesSearch(
-  load: Pick<CargoLoad, "dt" | "plate" | "carrier" | "load_number" | "invoice_numbers" | "destination">,
+  load: Pick<
+    CargoLoad,
+    "dt" | "dt_original" | "plate" | "plate_original" | "carrier" | "load_number" | "invoice_numbers" | "destination"
+  >,
   q: string,
 ): boolean {
   const t = norm(q);
   if (!t) return true;
-  return [load.dt, load.plate, load.carrier, load.load_number, load.invoice_numbers, load.destination]
-    .some((v) => norm(v).includes(t));
+  // Transporte/placa antigos também acham a carga: quem procura pelo DT
+  // anterior à troca precisa encontrar o mesmo card.
+  return [
+    load.dt,
+    load.dt_original,
+    load.plate,
+    load.plate_original,
+    load.carrier,
+    load.load_number,
+    load.invoice_numbers,
+    load.destination,
+  ].some((v) => norm(v).includes(t));
 }
 
 export const WAIT_ALERT_MIN = 30;
