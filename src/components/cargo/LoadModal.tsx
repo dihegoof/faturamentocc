@@ -983,7 +983,7 @@ function StatusSection({
     }));
   };
 
- onst apply = (c: Choice, reason?: string) => {
+ const apply = (c: Choice, reason?: string) => {
   if (c === "pendente") return;
   if (c !== "corte" && !canLeavePending()) return;
     if (isLockedFinal(c)) {
