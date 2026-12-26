@@ -52,11 +52,11 @@ const FEMSA_COLUNAS = [
   { item: "50", ijui: "92522", nome: "500 C/G", femsa: "92594", caixasPorPalete: 168 },
 ];
 
-function montarBlocoFemsa(
+function montarGradeFemsa(
   load: CargoLoad,
   produtos: { code: string | null; boxes: number | string | null }[],
   catalog: CatalogItem[],
-): string {
+): string[][] {
   const grade: string[][] = Array.from({ length: 18 }, () => Array<string>(9).fill(""));
   const letras = ["C", "D", "E", "F", "G", "H", "I", "J", "K"];
 
@@ -64,14 +64,14 @@ function montarBlocoFemsa(
   // Destino exatamente como está no banco (o PROCV diferencia maiúscula de minúscula).
   grade[1]![0] = load.destination ?? "";
   // CNPJ (C) e VENDA (I), por PROCV no destino.
-  grade[2]![0] = "=PROCV(ÍNDICE($C:$C;LIN()-1);Códigos!$B$4:$F$123;2;FALSO)";
-  grade[2]![6] = "=PROCV(ÍNDICE($C:$C;LIN()-1);Códigos!$B$4:$E$80;4;FALSO)";
-  // Código do cliente (C).
-  grade[3]![0] = "=PROCV(ÍNDICE($C:$C;LIN()-2);Códigos!$B$5:$F$123;3;FALSO)";
-  // Whiter (C), código (I) e total de paletes (K).
-  grade[4]![0] = "-";
-  grade[4]![6] = "=PROCV(ÍNDICE($I:$I;LIN()-2);Códigos!$H$37:$I$41;2;FALSO)";
-  grade[4]![8] = "=SOMA(ÍNDICE($C:$C;LIN()+6):ÍNDICE($K:$K;LIN()+6))";
+  grade[2]![0] = "=PROCV(\"*\"&INDIRETO(\"C\"&LIN()-1)&\"*\";Códigos!$B$4:$F$123;2;FALSO)";
+grade[2]![6] = "=PROCV(\"*\"&INDIRETO(\"C\"&LIN()-1)&\"*\";Códigos!$B$4:$E$80;4;FALSO)";
+// Código do cliente (C).
+grade[3]![0] = "=PROCV(\"*\"&INDIRETO(\"C\"&LIN()-2)&\"*\";Códigos!$B$5:$F$123;3;FALSO)";
+// Whiter (C), código (I) e total de paletes (K).
+grade[4]![0] = "-";
+grade[4]![6] = "=PROCV(INDIRETO(\"I\"&LIN()-2);Códigos!$H$37:$I$41;2;FALSO)";
+grade[4]![8] = "=SOMA(INDIRETO(\"C\"&(LIN()+6)&\":K\"&(LIN()+6)))";
   // Cabeçalho fixo dos produtos.
   FEMSA_COLUNAS.forEach((col, i) => {
     grade[5]![i] = col.item;
@@ -79,7 +79,7 @@ function montarBlocoFemsa(
     grade[7]![i] = col.nome;
     grade[8]![i] = col.femsa;
     // Caixas = paletes da linha de baixo x caixas por palete.
-    grade[9]![i] = `=ÍNDICE($${letras[i]}:$${letras[i]};LIN()+1)*${col.caixasPorPalete}`;
+    grade[9]![i] = `=INDIRETO("${letras[i]}"&LIN()+1)*${col.caixasPorPalete}`;
   });
 
   // Quantidade de paletes de cada produto, na coluna do produto.
@@ -102,8 +102,8 @@ function montarBlocoFemsa(
   grade[11]![0] = load.carrier ?? "";
   grade[11]![6] = load.plate ? plateClipboard(load.plate) : "";
   // Linha de fórmulas abaixo da transportadora/placa.
-  grade[12]![0] = "=PROCV(ÍNDICE($C:$C;LIN()-9);Códigos!BI:BK;3;0)";
-  grade[12]![6] = "=PROCV(ÍNDICE($C:$C;LIN()-9);Intinerários!$E$2:$G$60;3;FALSO)";
+  grade[12]![0] = "=PROCV(INDIRETO(\"C\"&LIN()-9);Códigos!BI:BK;3;0)";
+grade[12]![6] = "=PROCV(INDIRETO(\"C\"&LIN()-9);Intinerários!$E$2:$G$60;3;FALSO)";
 
   // Ordem produto (C) e Transporte (I); ordem palete (C) na linha de baixo.
   grade[15]![0] = splitList(load.product_order)[0] ?? "";
@@ -112,7 +112,45 @@ function montarBlocoFemsa(
   // Observações: a do app, ou o destino quando não houver.
   grade[17]![0] = load.observation?.trim() || load.destination || "";
 
-  return grade.map((linha) => linha.join("\t")).join("\n");
+ return grade;
+}
+
+/**
+ * HTML do bloco com as células mescladas (colspan/rowspan), para colar no Excel
+ * sem desfazer as mesclagens do bloco. O texto puro vai junto como reserva.
+ */
+function montarBlocoFemsaHtml(grade: string[][]): string {
+  // [coluna inicial, colspan, rowspan?] de cada célula, linha a linha.
+  const spans: [number, number, number?][][] = [
+    [[0, 9]],
+    [[0, 9]],
+    [[0, 6], [6, 3, 2]],
+    [[0, 6]],
+    [[0, 6], [6, 2], [8, 1]],
+    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
+    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
+    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
+    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
+    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
+    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
+    [[0, 6], [6, 3]],
+    [[0, 6], [6, 3]],
+    [[0, 9]],
+    [[0, 9]],
+    [[0, 4], [4, 2], [6, 3, 2]],
+    [[0, 4], [4, 2]],
+    [[0, 9]],
+  ];
+  const esc = (v: string) =>
+    v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const linhas = spans.map((celulas, r) => {
+    const tds = celulas.map(([col, colspan, rowspan]) => {
+      const attrs = `${colspan > 1 ? ` colspan="${colspan}"` : ""}${rowspan ? ` rowspan="${rowspan}"` : ""}`;
+      return `<td${attrs}>${esc(grade[r]![col] ?? "")}</td>`;
+    });
+    return `<tr>${tds.join("")}</tr>`;
+  });
+  return `<table>${linhas.join("")}</table>`;
 }
 
 export function LoadModal({
@@ -227,14 +265,26 @@ export function LoadModal({
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
 
-  const copiarPlanilha = async () => {
+const copiarPlanilha = async () => {
   if (!load) return;
-  const texto = montarBlocoFemsa(load, data?.products ?? [], catalog);
+  const grade = montarGradeFemsa(load, data?.products ?? [], catalog);
+  const texto = grade.map((linha) => linha.join("\t")).join("\n");
   try {
-    await navigator.clipboard.writeText(texto);
+    // HTML com mesclagens para o Excel não desfazer as células mescladas do bloco.
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        "text/html": new Blob([montarBlocoFemsaHtml(grade)], { type: "text/html" }),
+        "text/plain": new Blob([texto], { type: "text/plain" }),
+      }),
+    ]);
     toast.success(msg("Dados da carga copiados. Cole na aba Femsa."), { duration: 1500 });
   } catch {
-    toast.error(msg("Não foi possível copiar"));
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast.success(msg("Dados da carga copiados. Cole na aba Femsa."), { duration: 1500 });
+    } catch {
+      toast.error(msg("Não foi possível copiar"));
+    }
   }
 };
 
