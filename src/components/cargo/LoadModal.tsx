@@ -40,57 +40,77 @@ type CatalogItem = Awaited<ReturnType<typeof fetchCatalog>>[number];
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-// Colunas fixas da aba Femsa, na ordem do bloco (colunas B a I).
 const FEMSA_COLUNAS = [
-  { ijui: "92581", femsa: "92601" },
-  { ijui: "", femsa: "92877" },
-  { ijui: "92536", femsa: "92597" },
-  { ijui: "92670", femsa: "92674" },
-  { ijui: "92909", femsa: "92909" },
-  { ijui: "92521", femsa: "92592" },
-  { ijui: "92520", femsa: "92590" },
-  { ijui: "92527", femsa: "92596" },
-  { ijui: "92522", femsa: "92594" },
+  { item: "20", ijui: "92581", nome: "5 LTS", femsa: "92601", caixasPorPalete: 112 },
+  { item: "-", ijui: "-", nome: "SPORT", femsa: "92877", caixasPorPalete: 144 },
+  { item: "30", ijui: "92536", nome: "COPO", femsa: "92597", caixasPorPalete: 60 },
+  { item: "10", ijui: "92670", nome: "PK 1,5", femsa: "92674", caixasPorPalete: 84 },
+  { item: "80", ijui: "92909", nome: "COPO200", femsa: "92909", caixasPorPalete: 72 },
+  { item: "60", ijui: "92521", nome: "1,5 S/G", femsa: "92592", caixasPorPalete: 112 },
+  { item: "70", ijui: "92520", nome: "1,5 C/G", femsa: "92590", caixasPorPalete: 140 },
+  { item: "40", ijui: "92527", nome: "500 S/G", femsa: "92596", caixasPorPalete: 168 },
+  { item: "50", ijui: "92522", nome: "500 C/G", femsa: "92594", caixasPorPalete: 168 },
 ];
 
-// Monta o bloco 18 x 9 da aba Femsa (texto separado por tab e quebra de linha).
 function montarBlocoFemsa(
   load: CargoLoad,
   produtos: { code: string | null; boxes: number | string | null }[],
   catalog: CatalogItem[],
 ): string {
   const grade: string[][] = Array.from({ length: 18 }, () => Array<string>(9).fill(""));
+  const letras = ["C", "D", "E", "F", "G", "H", "I", "J", "K"];
 
+  grade[0]![0] = String(load.load_number ?? "");
   // Destino exatamente como está no banco (o PROCV diferencia maiúscula de minúscula).
   grade[1]![0] = load.destination ?? "";
+  // CNPJ (C) e VENDA (I), por PROCV no destino.
+  grade[2]![0] = "=PROCV(ÍNDICE($C:$C;LIN()-1);Códigos!$B$4:$F$123;2;FALSO)";
+  grade[2]![6] = "=PROCV(ÍNDICE($C:$C;LIN()-1);Códigos!$B$4:$E$80;4;FALSO)";
+  // Código do cliente (C).
+  grade[3]![0] = "=PROCV(ÍNDICE($C:$C;LIN()-2);Códigos!$B$5:$F$123;3;FALSO)";
+  // Whiter (C), código (I) e total de paletes (K).
+  grade[4]![0] = "-";
+  grade[4]![6] = "=PROCV(ÍNDICE($I:$I;LIN()-2);Códigos!$H$37:$I$41;2;FALSO)";
+  grade[4]![8] = "=SOMA(ÍNDICE($C:$C;LIN()+6):ÍNDICE($K:$K;LIN()+6))";
+  // Cabeçalho fixo dos produtos.
+  FEMSA_COLUNAS.forEach((col, i) => {
+    grade[5]![i] = col.item;
+    grade[6]![i] = col.ijui;
+    grade[7]![i] = col.nome;
+    grade[8]![i] = col.femsa;
+    // Caixas = paletes da linha de baixo x caixas por palete.
+    grade[9]![i] = `=ÍNDICE($${letras[i]}:$${letras[i]};LIN()+1)*${col.caixasPorPalete}`;
+  });
 
-  // Quantidade de paletes de cada produto, na coluna do produto (linha 10).
+  // Quantidade de paletes de cada produto, na coluna do produto.
   const paletes = Array<number>(9).fill(0);
   for (const p of produtos) {
     const item = findCatalog(catalog, p.code);
     const codigos = [item?.sap_code, p.code].filter(Boolean).map(String);
     const idx = FEMSA_COLUNAS.findIndex((col) =>
-      codigos.some((cod) => (col.ijui && col.ijui === cod) || col.femsa === cod),
+      codigos.some((cod) => (col.ijui !== "-" && col.ijui === cod) || col.femsa === cod),
     );
     if (idx < 0) continue;
-    const porPalete = Number(item?.boxes_per_pallet ?? 0);
-    if (porPalete > 0) paletes[idx]! += palletsFor(Number(p.boxes ?? 0), porPalete);
+    const porPalete = Number(item?.boxes_per_pallet ?? 0) || FEMSA_COLUNAS[idx]!.caixasPorPalete;
+    paletes[idx]! += palletsFor(Number(p.boxes ?? 0), porPalete);
   }
   paletes.forEach((qtd, i) => {
-    grade[9]![i + 1 - 1] = qtd > 0 ? String(qtd) : "";
+    grade[10]![i] = String(qtd);
   });
 
-  // Transportadora (A) e placa com ED (F), linha 12.
+  // Transportadora (C) e placa com ED (I).
   grade[11]![0] = load.carrier ?? "";
-  grade[11]![5] = load.plate ? plateClipboard(load.plate) : "";
+  grade[11]![6] = load.plate ? plateClipboard(load.plate) : "";
+  // Linha de fórmulas abaixo da transportadora/placa.
+  grade[12]![0] = "=PROCV(ÍNDICE($C:$C;LIN()-9);Códigos!BI:BK;3;0)";
+  grade[12]![6] = "=PROCV(ÍNDICE($C:$C;LIN()-9);Intinerários!$E$2:$G$60;3;FALSO)";
 
-  // Ordem 1 e ordem 2 nas colunas G, H e I, linhas 16 e 17.
-  const ordem1 = splitList(load.product_order)[0] ?? "";
-  const ordem2 = splitList(load.pallet_order)[0] ?? "";
-  [6, 7, 8].forEach((col) => {
-    grade[15]![col] = ordem1;
-    grade[16]![col] = ordem2;
-  });
+  // Ordem produto (C) e Transporte (I); ordem palete (C) na linha de baixo.
+  grade[15]![0] = splitList(load.product_order)[0] ?? "";
+  grade[15]![6] = load.dt ?? "";
+  grade[16]![0] = splitList(load.pallet_order)[0] ?? "";
+  // Observações: a do app, ou o destino quando não houver.
+  grade[17]![0] = load.observation?.trim() || load.destination || "";
 
   return grade.map((linha) => linha.join("\t")).join("\n");
 }
@@ -207,12 +227,16 @@ export function LoadModal({
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
 
-  const copiarPlanilha = () => {
-    if (!load) return;
-    const texto = montarBlocoFemsa(load, data?.products ?? [], catalog);
-    void navigator.clipboard.writeText(texto);
+  const copiarPlanilha = async () => {
+  if (!load) return;
+  const texto = montarBlocoFemsa(load, data?.products ?? [], catalog);
+  try {
+    await navigator.clipboard.writeText(texto);
     toast.success(msg("Dados da carga copiados. Cole na aba Femsa."), { duration: 1500 });
-  };
+  } catch {
+    toast.error(msg("Não foi possível copiar"));
+  }
+};
 
   return (
     <>
@@ -271,6 +295,16 @@ export function LoadModal({
                     <Button size="sm" variant="outline" onClick={() => setCteOpen(true)}>
                       <Mail className="h-4 w-4" /> {msg("CT-e")}</Button>
                   )}
+                  {fat && load.status === "finalizada" && (
+  <Button
+    size="sm"
+    variant="outline"
+    disabled={!data}
+    onClick={() => void copiarPlanilha()}
+    title={msg("Copiar p/ planilha")}
+  >
+    <Copy className="h-4 w-4" /> {msg("Copiar p/ planilha")}</Button>
+)}
                   {canEdit && (
                     <Button size="sm" variant="outline" onClick={() => setObsOpen(true)}>
                       <MessageSquare className="h-4 w-4" /> {msg("Observação")}</Button>
