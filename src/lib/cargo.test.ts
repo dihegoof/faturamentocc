@@ -23,7 +23,8 @@ import {
   cteTimer,
   mailtoHref,
   validateLoadDestination,
-  isStatusVisible
+  isStatusVisible,
+  refDay,
 } from "./cargo";
 
 describe("cargo rules", () => {
@@ -353,5 +354,31 @@ describe("filtro de status da lista", () => {
     expect(isStatusVisible({ status: "finalizada", has_exit: false }, [])).toBe(true);
     expect(isStatusVisible({ status: "pendente", has_exit: null }, semFinalizada)).toBe(true);
     expect(isStatusVisible({ status: "corte", has_exit: null }, [])).toBe(false);
+  });
+});
+
+describe("dia de entrada no fluxo", () => {
+  it("editar pendência antiga não a transforma em carga de hoje", () => {
+    const pendencia = {
+      source: "agenda",
+      created_at: "2026-12-24T12:00:00.000Z",
+      linked_at: "2026-12-25T12:00:00.000Z",
+      wait_started_at: "2026-12-26T12:00:00.000Z",
+    };
+    expect(refDay(pendencia)).toBe("2026-12-25");
+  });
+  it("carga atrasada vinculada hoje entra como carga de hoje", () => {
+    const atrasada = {
+      source: "agenda",
+      created_at: "2026-12-24T12:00:00.000Z",
+      linked_at: "2026-12-26T12:00:00.000Z",
+      wait_started_at: "2026-12-26T12:00:00.000Z",
+    };
+    expect(refDay(atrasada)).toBe("2026-12-26");
+  });
+  it("sem vínculo de agenda, vale o dia da importação", () => {
+    expect(
+      refDay({ source: "texto", created_at: "2026-12-25T12:00:00.000Z", linked_at: null, wait_started_at: "2026-12-26T12:00:00.000Z" }),
+    ).toBe("2026-12-25");
   });
 });
