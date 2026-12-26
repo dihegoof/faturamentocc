@@ -22,6 +22,7 @@ import {
   isAgendaLocked,
   isAwaitingRemessa,
   isFutureLoad,
+  isStatusVisible,
   matchesSearch,
   showsInToday,
   sortByReadiness,
@@ -75,7 +76,7 @@ function Remessa() {
     "corte",
     "finalizada",
   ]);
-  const byStatus = (l: CargoLoad) => selectedStatuses.includes(l.status);
+  const byStatus = (l: CargoLoad) => isStatusVisible(l, selectedStatuses);
   const [awaitingOpen, setAwaitingOpen] = useState(false);
   const [histDias, setHistDias] = useState<DateRange | undefined>();
   const [histAberto, setHistAberto] = useState(false);
@@ -91,10 +92,9 @@ function Remessa() {
   }, [perDay, days]);
   const searching = !!q.trim();
 
-  /** Dia (AAAA-MM-DD) em que a carga entrou no fluxo: vinculação da agenda ou importação. Mesmo critério da Faturamento. */
   const refDia = (l: CargoLoad) =>
-    toISODia(new Date(l.source === "agenda" && l.wait_started_at ? l.wait_started_at : l.created_at));
-
+  toISODia(new Date(l.linked_at ?? l.created_at));
+  
   const todays = sortByStatusOrder(
     sortByReadiness(
       range.filter(
