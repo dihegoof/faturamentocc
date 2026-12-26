@@ -120,29 +120,57 @@ function Remessa() {
   const dayList = todays.filter(byStatus);
   const upcomingVisible = upcoming.filter(byStatus);
   const pendingsVisible = pendingsRemessa;
-  const results = sortByStatusOrder(
-    range.filter((l) => matchesSearch(l, q)),
-  );
+  const hojeIds = new Set(todays.map((l) => l.id));
+const results = sortByStatusOrder(
+  range.filter((l) => matchesSearch(l, q)),
+  // Na busca, cargas de hoje vêm antes do histórico.
+).sort((a, b) => Number(hojeIds.has(b.id)) - Number(hojeIds.has(a.id)));
   const dayLoads = range.filter((l) => l.load_date === date);
   const tile = (l: CargoLoad, inDayList = false) => {
-    /** Carga de outro dia, ou ainda esperando confirmação: não abre. */
-    const locked = isFutureLoad(l, today) || isAgendaLocked(l);
-    const atrasada = l.load_date < today;
-    return (
-      <div className="space-y-1">
-        {inDayList && atrasada && (
-          <p className="px-1 text-xs font-semibold text-red-600">{msg("Previsto para")}{" "}{br(l.load_date)} {msg("(atrasada)")}</p>
+  const locked = isFutureLoad(l, today) || isAgendaLocked(l);
+const atrasada = l.load_date < today;
+const daHoje = todays.some((t) => t.id === l.id);
+return (
+  <div className="space-y-1">
+    {searching ? (
+      <p
+        className={cn(
+          "rounded px-2 py-1 text-xs font-bold",
+          daHoje
+            ? "bg-emerald-600/15 text-emerald-700"
+            : l.load_date > today
+              ? "bg-amber-500/15 text-amber-700"
+              : "bg-zinc-500/15 text-zinc-600",
         )}
-        <LoadTile
-          load={l}
-          profile="remessa"
-          now={now}
-          colored={l.load_date === today}
-          showTime={countsTime(l, today)}
-          onOpen={() => { if (!locked) setOpenId(l.id); }}
-          className={cn(locked && "cursor-not-allowed opacity-55 saturate-50")}
-          aria-disabled={locked}
-        />
+      >
+        {daHoje
+          ? msg("Carga de hoje")
+          : l.load_date > today
+            ? msg("Próximos dias — não é de hoje")
+            : msg("Histórico — não é de hoje")}
+        {" • "}
+        {br(l.load_date)}
+        {daHoje && atrasada ? ` ${msg("(atrasada)")}` : ""}
+      </p>
+    ) : (
+      inDayList &&
+      atrasada && (
+        <p className="px-1 text-xs font-semibold text-red-600">{msg("Previsto para")}{" "}{br(l.load_date)} {msg("(atrasada)")}</p>
+      )
+    )}
+    <LoadTile
+      load={l}
+      profile="remessa"
+      now={now}
+      colored={l.load_date === today}
+      showTime={countsTime(l, today)}
+      onOpen={() => { if (!locked) setOpenId(l.id); }}
+      className={cn(
+  searching && !daHoje && "opacity-70 saturate-50",
+  locked && "cursor-not-allowed opacity-55 saturate-50",
+)}
+aria-disabled={locked}
+/>
       </div>
     );
   };
