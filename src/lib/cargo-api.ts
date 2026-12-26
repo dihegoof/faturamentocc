@@ -468,7 +468,7 @@ export async function importLoads(
       (row) => norm(row.dt) === norm(l.dt || null),
     );
     if (mesmoTransporte) {
-      skipped.push(l.load_number);
+      skipped.push(`${l.load_number}|${l.dt ?? ""}`);
       avançar();
       continue;
     }
