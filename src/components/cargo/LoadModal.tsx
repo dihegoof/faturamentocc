@@ -983,9 +983,9 @@ function StatusSection({
     }));
   };
 
-  const apply = (c: Choice, reason?: string) => {
-    if (c === "pendente") return;
-    if (!canLeavePending()) return;
+ onst apply = (c: Choice, reason?: string) => {
+  if (c === "pendente") return;
+  if (c !== "corte" && !canLeavePending()) return;
     if (isLockedFinal(c)) {
       toast.error(msg("Carga finalizada não pode ter retorno de estágio"));
       return;
@@ -1029,7 +1029,7 @@ function StatusSection({
                 return;
               }
               if (c.key === "corte") {
-                if (canLeavePending()) setErrorMode(true);
+                setErrorMode(true);
                 return;
               }
               void apply(c.key);
