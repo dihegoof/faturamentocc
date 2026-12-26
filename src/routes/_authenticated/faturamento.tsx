@@ -47,6 +47,7 @@ import {
   isAgendaLocked,
   isAwaitingRemessa,
   isFutureLoad,
+  isStatusVisible,
   lockReason,
   needsMbDt,
   showsInToday,
@@ -185,7 +186,7 @@ function Faturamento() {
   const awaiting = useMemo(() => range.filter((l) => isAgendaLocked(l)), [range]);
 
   const visibleToday = useMemo(
-    () => todays.filter((load) => selectedStatuses.includes(load.status)),
+    () => todays.filter((load) => isStatusVisible(load, selectedStatuses)),
     [todays, selectedStatuses],
   );
 
@@ -195,20 +196,7 @@ function Faturamento() {
     () => sortByStatusOrder(sortByReadiness(range, today)),
     [range, today],
   );
-  //const results = useMemo(
-  //  () =>
-  //    q.trim()
-  //      ? sortByStatusOrder(
-  //        range.filter(
-  //          (load) =>
-  //            matchesSearch(load, q) &&
-  //            (selectedStatuses.includes(load.status) || isAgendaLocked(load)),
-  //        ),
-  //      )
-  //      : visibleToday,
-  //  [range, q, visibleToday, selectedStatuses],
-  //);
-
+  
   const results = useMemo(() => {
   if (!q.trim()) return visibleToday;
   const hojeIds = new Set(todays.map((l) => l.id));
@@ -216,7 +204,7 @@ function Faturamento() {
     range.filter(
       (load) =>
         matchesSearch(load, q) &&
-        (selectedStatuses.includes(load.status) || isAgendaLocked(load)),
+        (isStatusVisible(load, selectedStatuses) || isAgendaLocked(load)),
     ),
     // Na busca, cargas de hoje vêm antes do histórico.
   ).sort((a, b) => Number(hojeIds.has(b.id)) - Number(hojeIds.has(a.id)));
