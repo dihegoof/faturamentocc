@@ -5,7 +5,6 @@ import type { CargoLoad, CargoStatus, ParsedAgenda, ParsedLoad, Profile } from "
 import { msg } from "@/lib/messages";
 import { z } from "zod";
 
-
 export async function fetchLoadsByDate(date: string): Promise<CargoLoad[]> {
   const { data, error } = await supabase
     .from("cargo_loads")
@@ -705,17 +704,20 @@ export async function runVirada(date?: string) {
   return data as number;
 }
 
-/* ------------------------------------------------------------------ */
-/* Arquivo morto e retenção de 6 meses                                 */
-/* ------------------------------------------------------------------ */
+export interface ArchiveExport {
+  id: string; period_start: string; period_end: string; loads_count: number;
+  products_count: number; history_count: number; status: string;
+  exported_at: string | null; purge_allowed_at: string | null;
+  purged_at: string | null; downloaded_at: string | null;
+}
 
-export async function fetchArchiveExports() {
+export async function fetchArchiveExports(): Promise<ArchiveExport[]> {
   const { data, error } = await supabase
     .from("archive_exports")
-    .select("id, period_start, period_end, loads_count, products_count, history_count, status, exported_at, purge_allowed_at, purged_at")
+    .select("id, period_start, period_end, loads_count, products_count, history_count, status, exported_at, purge_allowed_at, purged_at, downloaded_at")
     .order("period_end", { ascending: false });
   if (error) throw error;
-  return data;
+  return data as unknown as ArchiveExport[];
 }
 
 export async function fetchPendingArchive() {
@@ -739,6 +741,48 @@ export async function purgeArchived(archiveId: string) {
   const { data, error } = await supabase.rpc("purge_archived", { p_archive_id: archiveId });
   if (error) throw error;
   return data as number;
+}
+
+/** Registra que um admin baixou o Excel (o expurgo exige isso + carência). */
+export async function markArchiveDownloaded(archiveId: string) {
+  const { error } = await (supabase.rpc as unknown as (fn: string, args: object) => Promise<{ error: Error | null }>)(
+    "mark_archive_downloaded",
+    { p_archive_id: archiveId },
+  );
+  if (error) throw error;
+}
+
+/** Dados completos de um período para montar o Excel do arquivo morto. */
+export async function fetchArchivePeriodData(start: string, end: string) {
+  const loads: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("cargo_loads")
+      .select("*")
+      .gte("load_date", start)
+      .lte("load_date", end)
+      .order("load_date")
+      .order("load_number")
+      .range(from, from + 999);
+    if (error) throw error;
+    loads.push(...(data as Record<string, unknown>[]));
+    if (data.length < 1000) break;
+  }
+  const ids = loads.map((l) => String(l["id"]));
+  const products: Record<string, unknown>[] = [];
+  const history: Record<string, unknown>[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const chunk = ids.slice(i, i + 200);
+    const [pr, hi] = await Promise.all([
+      supabase.from("cargo_products").select("*").in("load_id", chunk).order("created_at"),
+      supabase.from("cargo_history").select("*").in("load_id", chunk).order("created_at"),
+    ]);
+    if (pr.error) throw pr.error;
+    if (hi.error) throw hi.error;
+    products.push(...(pr.data as Record<string, unknown>[]));
+    history.push(...(hi.data as Record<string, unknown>[]));
+  }
+  return { loads, products, history };
 }
 
 /** O que já pode ser arquivado (mais velho que 6 meses). */
