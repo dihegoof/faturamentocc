@@ -132,6 +132,7 @@ export const MESSAGES = {
   "Copiar código SAP e caixas": "Copiar código SAP e caixas",
   "CT-e": "CT-e",
   "Dados da carga copiados. Cole na aba Femsa.": "Dados da carga copiados. Cole na aba Femsa.",
+  "Copiar p/ planilha": "Copiar p/ planilha",
   "Depois": "Depois",
   "Descreva a falha antes de enviar.": "Descreva a falha antes de enviar.",
   "Descreva o que aconteceu…": "Descreva o que aconteceu…",
