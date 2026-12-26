@@ -957,8 +957,12 @@ function StatusSection({
     }
   }, [editable]);
 
-  const canLeavePending = () => {
-    const precisaDados = load.status === "pendente" || isOverdue(load);
+ const canLeavePending = () => {
+  const precisaDados =
+    load.status === "pendente" ||
+    load.status === "corte" ||
+    load.status === "erro_virada" ||
+    isOverdue(load);
     if (!precisaDados) return true;
     const hasProductOrder = Boolean(load.product_order?.trim());
     const hasPalletOrder = Boolean(load.pallet_order?.trim());
