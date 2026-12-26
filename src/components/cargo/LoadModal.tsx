@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { fetchCatalog, fetchClientForLoad, fetchLoadDetail, softDeleteLoad } from "@/lib/cargo-api";
+import { fetchCatalog, fetchClientForLoad, fetchLoadDetail, softDeleteLoad, unlinkAgendaLoad } from "@/lib/cargo-api";
 import { useUpdateLoad } from "@/hooks/use-loads";
 import {
   CORTE_REASONS,
@@ -558,6 +558,7 @@ export function LoadModal({
 
       <DeleteDialog
         load={delOpen ? load : null}
+        profile={profile}
         onClose={() => setDelOpen(false)}
         onDone={() => {
           setDelOpen(false);
@@ -1185,22 +1186,32 @@ function ObservationDialog({
 
 function DeleteDialog({
   load,
+  profile,
   onClose,
   onDone,
 }: {
   load: CargoLoad | null;
+  profile: Profile;
   onClose: () => void;
   onDone: () => void;
 }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  // Pela Remessa, carga da agenda só desvincula e volta a aguardar a Remessa.
+  // Pelo Faturamento (ou carga sem agenda), exclui e vai para "Cargas excluídas".
+  const desvincular = profile === "remessa" && load?.source === "agenda" && !!load?.linked_at;
 
   async function confirmDelete() {
     if (!load) return;
     setBusy(true);
     try {
-      await softDeleteLoad(load.id, "faturamento", reason.trim() || undefined);
-      toast.success(msg("Carga {load_number} excluída com sucesso", { "load_number": load.load_number }));
+      if (desvincular) {
+        await unlinkAgendaLoad(load, reason.trim() || undefined);
+        toast.success(msg("Carga {load_number} desvinculada com sucesso", { "load_number": load.load_number }));
+      } else {
+        await softDeleteLoad(load.id, profile, reason.trim() || undefined);
+        toast.success(msg("Carga {load_number} excluída com sucesso", { "load_number": load.load_number }));
+      }
       onDone();
     } catch (e) {
       toast.error((e as Error).message);
@@ -1214,11 +1225,14 @@ function DeleteDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            {msg("Excluir carga")}{" "}{load?.load_number}
-          </DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {msg("A carga será")}{" "}<strong>{msg("excluída")}</strong> {msg("do painel. Esta ação não pode ser desfeita.")}</p>
+  {desvincular ? msg("Desvincular carga") : msg("Excluir carga")}{" "}{load?.load_number}
+</DialogTitle>
+</DialogHeader>
+<p className="text-sm text-muted-foreground">
+{desvincular
+  ? msg("A vinculação com a agenda será removida e a carga volta a aguardar a Remessa.")
+  : <>{msg("A carga será")}{" "}<strong>{msg("excluída")}</strong> {msg("do painel. Esta ação não pode ser desfeita.")}</>}
+</p>
         <div className="space-y-1">
           <Label htmlFor="del-reason" className="text-xs">
             {msg("Motivo")}</Label>
@@ -1232,9 +1246,15 @@ function DeleteDialog({
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
             {msg("Cancelar")}</Button>
-          <Button variant="destructive" disabled={busy} onClick={confirmDelete}>
-            {busy ? msg("Excluindo…") : msg("Excluir carga")}
-          </Button>
+        <Button variant="destructive" disabled={busy} onClick={confirmDelete}>
+  {busy
+    ? desvincular
+      ? msg("Desvinculando…")
+      : msg("Excluindo…")
+    : desvincular
+      ? msg("Desvincular carga")
+      : msg("Excluir carga")}
+</Button>
         </div>
       </DialogContent>
     </Dialog>
