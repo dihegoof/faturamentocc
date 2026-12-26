@@ -3,10 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { LoadTile } from "@/components/cargo/LoadTile";
 import { fetchDeletedLoads, hardDeleteLoad, restoreLoad } from "@/lib/cargo-api";
 import { statusLabel, type CargoLoad } from "@/lib/cargo";
@@ -58,11 +56,7 @@ export function DeletedLoadsSection() {
   const [q, setQ] = useState("");
   const qc = useQueryClient();
 
-  /** Carga selecionada para exclusão definitiva e os dois passos de confirmação. */
-  const [del, setDel] = useState<CargoLoad | null>(null);
-  const [delText, setDelText] = useState("");
-  const [delCheck, setDelCheck] = useState(false);
-  const canDelete = !!del && delText.trim() === String(del.load_number) && delCheck;
+ const [del, setDel] = useState<CargoLoad | null>(null);
 
   const { data = [], isLoading } = useQuery({
     queryKey: ["deleted-loads"],
@@ -83,10 +77,8 @@ export function DeletedLoadsSection() {
   }, [filtered]);
 
   const cancelDelete = () => {
-    setDel(null);
-    setDelText("");
-    setDelCheck(false);
-  };
+  setDel(null);
+};
 
   const restore = useMutation({
     mutationFn: (id: string) => restoreLoad(id),
@@ -151,28 +143,13 @@ export function DeletedLoadsSection() {
               <p className="font-semibold">{msg("Excluir carga")}{" "}{del.load_number} {msg("definitivamente")}</p>
               <p className="text-sm text-muted-foreground">
                 {msg("Esta ação apaga a carga, os produtos e o histórico do banco de dados. Não tem como recuperar depois.")}</p>
-              <div className="space-y-1">
-                <Label htmlFor="del-confirm-text" className="text-xs">
-                  {msg("Digite o número da carga (")}{del.load_number})
-                </Label>
-                <Input
-                  id="del-confirm-text"
-                  autoFocus
-                  value={delText}
-                  onChange={(e) => setDelText(e.target.value)}
-                  className="h-9"
-                />
-              </div>
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={delCheck} onCheckedChange={(v) => setDelCheck(v === true)} />
-                {msg("Entendo que a carga será apagada do banco e não poderá ser recuperada.")}</label>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" onClick={cancelDelete} disabled={hardDelete.isPending}>
                   {msg("Cancelar")}</Button>
                 <Button
                   variant="destructive"
-                  disabled={!canDelete || hardDelete.isPending}
-                  onClick={() => hardDelete.mutate(del.id)}
+                  disabled={hardDelete.isPending}
+                  onClick={() => setDel(l)}
                 >
                   {hardDelete.isPending ? msg("Excluindo…") : msg("Excluir definitivamente")}
                 </Button>
