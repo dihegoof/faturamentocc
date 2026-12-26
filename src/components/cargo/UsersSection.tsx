@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { Pencil, Trash2, UserCheck, UserPlus, UserX } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Pencil, Trash2, UserCheck, UserPlus, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { usersQuery, type AppProfile, type AppUser } from "@/lib/auth";
-import { createAccount, deleteAccount, updateAccount } from "@/lib/accounts.functions";
+import { createAccount, deleteAccount, resetAccountPassword, updateAccount } from "@/lib/accounts.functions";
 import { msg } from "@/lib/messages";
 
 
@@ -32,6 +32,7 @@ export function UsersSection() {
   const update = useServerFn(updateAccount);
   const remove = useServerFn(deleteAccount);
   const [editing, setEditing] = useState<AppUser | "new" | null>(null);
+  const [resetting, setResetting] = useState<AppUser | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: usersQuery.queryKey });
 
   async function toggleActive(u: AppUser) {
@@ -114,6 +115,14 @@ export function UsersSection() {
                           )}
                         </Button>
                         <Button
+  variant="ghost"
+  size="icon"
+  title={msg("Redefinir senha")}
+  onClick={() => setResetting(u)}
+>
+  <KeyRound className="size-4" />
+</Button>
+                        <Button
                           variant="ghost"
                           size="icon"
                           title={msg("Remover")}
@@ -136,7 +145,7 @@ export function UsersSection() {
           </tbody>
         </table>
       </div>
-
+      {resetting && (<ResetPasswordDialog user={resetting} onClose={() => setResetting(null)} />)}
       {editing && (
         <UserDialog
           user={editing === "new" ? undefined : editing}
@@ -266,6 +275,70 @@ function UserDialog({
             <Button disabled={busy}>
               {busy ? msg("Salvando…") : user ? msg("Salvar") : msg("Criar usuário")}
             </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ResetPasswordDialog({ user, onClose }: { user: AppUser; onClose: () => void }) {
+  const reset = useServerFn(resetAccountPassword);
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await reset({ data: { id: user.id, password } });
+      toast.success(msg("Senha redefinida. Passe a nova senha para o usuário."));
+      onClose();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{msg("Redefinir senha de {email}", { email: user.email })}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={save} className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            {msg("A senha atual não fica guardada em texto, então não dá para mostrar. Defina uma nova senha aqui.")}
+          </p>
+          <div className="space-y-1">
+            <Label htmlFor="reset-password" className="text-xs">{msg("Nova senha")}</Label>
+            <div className="relative">
+              <Input
+                id="reset-password"
+                type={show ? "text" : "password"}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-9 pr-9 font-mono"
+                autoFocus
+              />
+              <button
+                type="button"
+                aria-label={show ? msg("Ocultar senha") : msg("Mostrar senha")}
+                title={show ? msg("Ocultar senha") : msg("Mostrar senha")}
+                onClick={() => setShow((v) => !v)}
+                className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted"
+              >
+                {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="outline" onClick={onClose}>{msg("Cancelar")}</Button>
+            <Button disabled={busy}>{busy ? msg("Salvando…") : msg("Redefinir senha")}</Button>
           </div>
         </form>
       </DialogContent>
