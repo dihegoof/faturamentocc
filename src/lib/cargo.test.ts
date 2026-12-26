@@ -23,6 +23,7 @@ import {
   cteTimer,
   mailtoHref,
   validateLoadDestination,
+  isStatusVisible
 } from "./cargo";
 
 describe("cargo rules", () => {
@@ -341,5 +342,16 @@ describe("limite de paletes pelo histórico da placa", () => {
   });
   it("não alerta sem histórico", () => {
     expect(excedePaletesHistorico(30, [], atual)).toBeNull();
+  });
+});
+
+describe("filtro de status da lista", () => {
+  it("ocultar finalizada esconde só a finalizada com saída", () => {
+    const semFinalizada = ["pendente", "faturado", "impressa", "corte"];
+    expect(isStatusVisible({ status: "finalizada", has_exit: true }, semFinalizada)).toBe(false);
+    expect(isStatusVisible({ status: "finalizada", has_exit: false }, semFinalizada)).toBe(true);
+    expect(isStatusVisible({ status: "finalizada", has_exit: false }, [])).toBe(true);
+    expect(isStatusVisible({ status: "pendente", has_exit: null }, semFinalizada)).toBe(true);
+    expect(isStatusVisible({ status: "corte", has_exit: null }, [])).toBe(false);
   });
 });
