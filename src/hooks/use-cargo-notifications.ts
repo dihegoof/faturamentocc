@@ -136,7 +136,7 @@ export function useCargoNotifications(profile: Profile) {
       const description = pending.count === 1
         ? msg("{carga} foi importada pela Remessa.", { carga: loadLabel(pending.last) })
         : msg("{quantidade} cargas foram importadas pela Remessa.", { quantidade: pending.count });
-      toast.info(msg("Nova importação da Remessa"), { description });
+      toast.sucess(msg("Nova importação da Remessa"), { description });
       void ring("imported");
     }, 450);
   }, [profile, ring]);
