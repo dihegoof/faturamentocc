@@ -57,29 +57,33 @@ function montarGradeFemsa(
   produtos: { code: string | null; boxes: number | string | null }[],
   catalog: CatalogItem[],
 ): string[][] {
-  const grade: string[][] = Array.from({ length: 18 }, () => Array<string>(9).fill(""));
+  // Bloco da aba Femsa: 20 linhas x 9 colunas (C a K), colando na célula do número.
+  const grade: string[][] = Array.from({ length: 20 }, () => Array<string>(9).fill(""));
   const letras = ["C", "D", "E", "F", "G", "H", "I", "J", "K"];
+  const destino = (load.destination ?? "").replace(/"/g, '""');
 
   grade[0]![0] = String(load.load_number ?? "");
-  // Destino exatamente como está no banco (o PROCV diferencia maiúscula de minúscula).
   grade[1]![0] = load.destination ?? "";
-  // CNPJ (C) e VENDA (I), por PROCV no destino.
-  grade[2]![0] = "=PROCV(\"*\"&INDIRETO(\"C\"&LIN()-1)&\"*\";Códigos!$B$4:$F$123;2;FALSO)";
-grade[2]![6] = "=PROCV(\"*\"&INDIRETO(\"C\"&LIN()-1)&\"*\";Códigos!$B$4:$E$80;4;FALSO)";
-// Código do cliente (C).
-grade[3]![0] = "=PROCV(\"*\"&INDIRETO(\"C\"&LIN()-2)&\"*\";Códigos!$B$5:$F$123;3;FALSO)";
-// Whiter (C), código (I) e total de paletes (K).
-grade[4]![0] = "-";
-grade[4]![6] = "=PROCV(INDIRETO(\"I\"&LIN()-2);Códigos!$H$37:$I$41;2;FALSO)";
-grade[4]![8] = "=SOMA(INDIRETO(\"C\"&(LIN()+6)&\":K\"&(LIN()+6)))";
+  // CNPJ (C) e VENDA (I), por PROCV no destino (lista da aba Códigos começa na linha 13).
+  grade[2]![0] = `=PROCV("${destino}";Códigos!$B$13:$E$80;2;FALSO)`;
+  grade[2]![6] = `=PROCV("${destino}";Códigos!$B$13:$E$80;4;FALSO)`;
+  // Código do cliente (C).
+  grade[3]![0] = `=PROCV("${destino}";Códigos!$B$13:$E$80;3;FALSO)`;
+  // Whiter (C), código (I) e total de paletes (K, linha dos paletes = +8).
+  grade[4]![0] = "-";
+  grade[4]![6] = "=PROCV(INDIRETO(\"I\"&LIN()-2);Códigos!$H$37:$I$41;2;FALSO)";
+  grade[4]![8] = "=SOMA(INDIRETO(\"C\"&(LIN()+8)&\":K\"&(LIN()+8)))";
+  // Linhas 5 e 6: código IJUI / código do pallet (fórmulas quebradas na planilha).
+  grade[5]![0] = "-";
+  grade[6]![0] = "-";
   // Cabeçalho fixo dos produtos.
   FEMSA_COLUNAS.forEach((col, i) => {
-    grade[5]![i] = col.item;
-    grade[6]![i] = col.ijui;
-    grade[7]![i] = col.nome;
-    grade[8]![i] = col.femsa;
+    grade[7]![i] = col.item;
+    grade[8]![i] = col.ijui;
+    grade[9]![i] = col.nome;
+    grade[10]![i] = col.femsa;
     // Caixas = paletes da linha de baixo x caixas por palete.
-    grade[9]![i] = `=INDIRETO("${letras[i]}"&LIN()+1)*${col.caixasPorPalete}`;
+    grade[11]![i] = `=INDIRETO("${letras[i]}"&LIN()+1)*${col.caixasPorPalete}`;
   });
 
   // Quantidade de paletes de cada produto, na coluna do produto.
@@ -95,62 +99,85 @@ grade[4]![8] = "=SOMA(INDIRETO(\"C\"&(LIN()+6)&\":K\"&(LIN()+6)))";
     paletes[idx]! += palletsFor(Number(p.boxes ?? 0), porPalete);
   }
   paletes.forEach((qtd, i) => {
-    grade[10]![i] = String(qtd);
+    grade[12]![i] = String(qtd);
   });
 
-  // Transportadora (C) e placa com ED (I).
-  grade[11]![0] = load.carrier ?? "";
-  grade[11]![6] = load.plate ? plateClipboard(load.plate) : "";
-  // Linha de fórmulas abaixo da transportadora/placa.
-  grade[12]![0] = "=PROCV(INDIRETO(\"C\"&LIN()-9);Códigos!BI:BK;3;0)";
-grade[12]![6] = "=PROCV(INDIRETO(\"C\"&LIN()-9);Intinerários!$E$2:$G$60;3;FALSO)";
+  // Transportadora (C) e placa com ED (H).
+  grade[13]![0] = load.carrier ?? "";
+  grade[13]![5] = load.plate ? plateClipboard(load.plate) : "";
+  // Linha de fórmulas abaixo da transportadora/placa (código do cliente = LIN()-11).
+  grade[14]![0] = "=PROCV(INDIRETO(\"C\"&LIN()-11);Códigos!BI:BK;3;0)";
+  grade[14]![5] = "=PROCV(INDIRETO(\"C\"&LIN()-11);Intinerários!$E$2:$G$60;3;FALSO)";
 
   // Ordem produto (C) e Transporte (I); ordem palete (C) na linha de baixo.
-  grade[15]![0] = splitList(load.product_order)[0] ?? "";
-  grade[15]![6] = load.dt ?? "";
-  grade[16]![0] = splitList(load.pallet_order)[0] ?? "";
+  grade[17]![0] = splitList(load.product_order)[0] ?? "";
+  grade[17]![6] = load.dt ?? "";
+  grade[18]![0] = splitList(load.pallet_order)[0] ?? "";
   // Observações: a do app, ou o destino quando não houver.
-  grade[17]![0] = load.observation?.trim() || load.destination || "";
+  grade[19]![0] = load.observation?.trim() || load.destination || "";
 
- return grade;
+  return grade;
 }
 
 /**
- * HTML do bloco com as células mescladas (colspan/rowspan), para colar no Excel
- * sem desfazer as mesclagens do bloco. O texto puro vai junto como reserva.
+ * HTML do bloco com mesclagens e formatação parecida com a da aba Femsa,
+ * para colar no Excel sem apagar cores, bordas e alinhamentos do bloco.
  */
 function montarBlocoFemsaHtml(grade: string[][]): string {
   // [coluna inicial, colspan, rowspan?] de cada célula, linha a linha.
+  const um = [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]] as [number, number, number?][];
   const spans: [number, number, number?][][] = [
     [[0, 9]],
     [[0, 9]],
-    [[0, 6], [6, 3, 2]],
-    [[0, 6]],
+    [[0, 6], [6, 3]],
+    [[0, 9]],
     [[0, 6], [6, 2], [8, 1]],
-    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
-    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
-    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
-    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
-    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
-    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]],
-    [[0, 6], [6, 3]],
-    [[0, 6], [6, 3]],
     [[0, 9]],
     [[0, 9]],
-    [[0, 4], [4, 2], [6, 3, 2]],
-    [[0, 4], [4, 2]],
+    um, um, um, um, um, um,
+    [[0, 5], [5, 4]],
+    [[0, 5], [5, 4]],
     [[0, 9]],
+    [[0, 9]],
+    [[0, 3], [3, 3], [6, 3, 2]],
+    [[0, 3], [3, 3]],
+    [[0, 9]],
+  ];
+  const estilos = [
+    "background:#FFFF00;font-weight:bold;font-size:14pt;text-align:center",
+    "background:#BFBFBF;font-weight:bold;font-size:12pt;text-align:center",
+    "background:#D9D9D9;text-align:center",
+    "background:#D9D9D9;text-align:center",
+    "background:#D9D9D9;text-align:center",
+    "background:#D9D9D9;text-align:center",
+    "background:#D9D9D9;text-align:center",
+    "font-weight:bold;text-align:center",
+    "text-align:center",
+    "font-weight:bold;text-align:center",
+    "text-align:center",
+    "text-align:center",
+    "font-weight:bold;text-align:center",
+    "background:#BFBFBF;font-weight:bold;text-align:center",
+    "text-align:center",
+    "",
+    "",
+    "text-align:center",
+    "text-align:center",
+    "background:#BFBFBF;font-weight:bold;text-align:center",
   ];
   const esc = (v: string) =>
     v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const larguras = [42, 61, 54, 49, 59, 44, 47, 44, 45];
+  const colgroup = `<colgroup>${larguras.map((w) => `<col style="width:${w}pt">`).join("")}</colgroup>`;
   const linhas = spans.map((celulas, r) => {
     const tds = celulas.map(([col, colspan, rowspan]) => {
       const attrs = `${colspan > 1 ? ` colspan="${colspan}"` : ""}${rowspan ? ` rowspan="${rowspan}"` : ""}`;
-      return `<td${attrs}>${esc(grade[r]![col] ?? "")}</td>`;
+      const style = `border:1pt solid #000;font-family:Arial;font-size:10pt;${estilos[r] ?? ""}`;
+      return `<td${attrs} style="${style}">${esc(grade[r]![col] ?? "")}</td>`;
     });
-    return `<tr>${tds.join("")}</tr>`;
+    return `<tr style="height:15.75pt">${tds.join("")}</tr>`;
   });
-  return `<table>${linhas.join("")}</table>`;
+  return `<table style="border-collapse:collapse">${colgroup}${linhas.join("")}</table>`;
 }
 
 export function LoadModal({
