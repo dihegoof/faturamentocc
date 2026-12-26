@@ -86,9 +86,8 @@ export const Route = createFileRoute("/_authenticated/faturamento")({
 const toISODia = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
-/** Dia em que a carga entrou no fluxo. Mesma regra da Remessa: vinculada à agenda usa wait_started_at; senão, a importação. */
 const diaDeEntrada = (l: CargoLoad) =>
-  toISODia(new Date(l.source === "agenda" && l.wait_started_at ? l.wait_started_at : l.created_at));
+  toISODia(new Date(l.linked_at ?? l.created_at));
 
 function Faturamento() {
   const { data: range = [], isLoading, sound } = useLoadsRange("faturamento");
