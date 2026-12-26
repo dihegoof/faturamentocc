@@ -573,11 +573,6 @@ export type PlatePalletRow = {
   vehicle_capacity: number;
 };
 
-/* ------------------------------------------------------------------ */
-/* Exclusão superficial e painel do admin                              */
-/* ------------------------------------------------------------------ */
-
-/** Some para a operação; o admin ainda vê em "Cargas excluídas". */
 export async function softDeleteLoad(id: string, deletedBy?: string, reason?: string) {
   const { error } = await supabase.rpc("soft_delete_load", {
     p_load_id: id,
@@ -585,6 +580,40 @@ export async function softDeleteLoad(id: string, deletedBy?: string, reason?: st
     ...(reason != null ? { p_reason: reason } : {}),
   });
   if (error) throw error;
+}
+
+export async function unlinkAgendaLoad(load: CargoLoad, reason?: string) {
+  const agora = new Date().toISOString();
+  const { error } = await supabase
+    .from("cargo_loads")
+    .update({
+      status: "pendente_remessa",
+      plate: null,
+      carrier: null,
+      linked_at: null,
+      plate_original: null,
+      dt_original: null,
+      product_order: null,
+      pallet_order: null,
+      invoice_numbers: null,
+      has_exit: null,
+      corte_reason: null,
+      cte_requested_at: null,
+      cte_received_at: null,
+      finalized_at: null,
+      wait_started_at: agora,
+      status_changed_at: agora,
+    })
+    .eq("id", load.id);
+  if (error) throw error;
+  void logEvent(
+    load.id,
+    "Carga desvinculada da agenda pela Remessa",
+    "remessa",
+    reason,
+    load.status,
+    "pendente_remessa",
+  ).catch(() => undefined);
 }
 
 export async function restoreLoad(id: string) {
