@@ -98,6 +98,27 @@ export const updateAccount = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+export const resetAccountPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().uuid(), password: z.string().min(6).max(72) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    if (data.id === context.userId)
+      throw new Error(msg("Você não pode alterar a sua própria conta por aqui."));
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Senha atual não existe em texto no banco (só hash): o admin define uma nova.
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, {
+      password: data.password,
+    });
+    if (error)
+      throw new Error(
+        /password/i.test(error.message) ? msg("Senha muito curta: use pelo menos 6 caracteres.") : error.message,
+      );
+    return { success: true };
+  });
+
 export const deleteAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
