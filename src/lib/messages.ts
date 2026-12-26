@@ -76,6 +76,7 @@ export const MESSAGES = {
   "Nenhuma carga aguardando Remessa": "Nenhuma carga aguardando Remessa",
   "Nenhuma carga disponível para hoje!": "Nenhuma carga disponível para hoje!",
   "Nenhuma carga finalizada com saída na data de hoje": "Nenhuma carga finalizada com saída na data de hoje",
+  "Finalizada com saída": "Finalizada com saída",
   "Nenhuma pendência da virada.": "Nenhuma pendência da virada",
   "Nova senha": "Nova senha",
   "Operação de cargas": "Operação de cargas",
