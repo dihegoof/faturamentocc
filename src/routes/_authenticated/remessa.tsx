@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { ListFilter } from "@/components/cargo/ListFilter";
 import { AwaitingButton, AwaitingDialog } from "@/components/cargo/AwaitingDialog";
 import { CargoSoundButton } from "@/components/cargo/CargoSoundButton";
+import { DaysPager, useDaysPagination } from "@/components/cargo/Pagination";
 import { msg } from "@/lib/messages";
 
 
@@ -183,6 +184,9 @@ aria-disabled={locked}
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   })();
 
+  const histPager = useDaysPagination(historyGroups.length);
+  const historyPageGroups = historyGroups.slice(histPager.start, histPager.start + histPager.perPage);
+  
   return (
     <div className="min-h-screen">
       <AppHeader profile="remessa">
@@ -281,7 +285,7 @@ aria-disabled={locked}
               </Popover>
             </div>
             <div className="space-y-5">
-              {historyGroups.map(([dia, lista]) => (
+              {historyPageGroups.map(([dia, lista]) => (
                 <div key={dia}>
                   <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
                     {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
