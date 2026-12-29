@@ -45,7 +45,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
 
   const status = STATUS_DEVOLUCAO[devolucao.status];
   const saidaSistema = dataSaidaDoSistema(devolucao.entradaConfirmadaEm);
-  const observacaoLiberada = devolucao.status !== "aguardando_validacao";
+  const observacaoLiberada = true;
 
   const gravar = async (
     montarValores: () => Promise<Record<string, unknown>>,
@@ -71,7 +71,7 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
         remessa_confirmada_em: new Date().toISOString(),
         remessa_confirmada_por: await usuarioAtualId(),
       }),
-      msg("Descarga validada. Devolução enviada ao Faturamento."),
+      msg("Descarga confirmada."),
     );
 
   const confirmarEntrada = () =>
@@ -108,11 +108,11 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
           <Info rotulo={msg("Destino")} valor={devolucao.destino || "—"} className="sm:col-span-2" />
           <Info rotulo={msg("Motivo")} valor={devolucao.motivo || "—"} />
           <Info
-            rotulo={msg("Descarga validada (Remessa)")}
+            rotulo={msg("Descarga confirmada")}
             valor={formatarDataHora(devolucao.remessaValidadaEm)}
           />
           <Info
-            rotulo={msg("Entrada confirmada (Faturamento)")}
+            rotulo={msg("Entrada confirmada")}
             valor={formatarDataHora(devolucao.entradaConfirmadaEm)}
           />
           {saidaSistema && <Info rotulo={msg("Sai do sistema em")} valor={saidaSistema} />}
@@ -166,42 +166,34 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
         </section>
 
         <section className="space-y-3 rounded-lg border p-3">
-          {devolucao.status === "aguardando_validacao" &&
-            (perfil === "remessa" ? (
-              <>
-                <Button type="button" disabled={salvando} onClick={() => void validarDescarga()}>
-                  <Truck className="mr-1 h-4 w-4" />
-                  {msg("Validar descarga")}</Button>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {msg("NFD Pendente de validação por parte da remessa")}</p>
-            ))}
+          {devolucao.status === "aguardando_validacao" && (
+            <Button type="button" disabled={salvando} onClick={() => void validarDescarga()}>
+              <Truck className="mr-1 h-4 w-4" />
+              {msg("Confirmar descarga")}
+            </Button>
+          )}
 
-          {devolucao.status === "validada_pendente_entrada" &&
-            (perfil === "faturamento" ? (
-              <>
-                <label className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    checked={conferido}
-                    onCheckedChange={(valor) => setConferido(valor === true)}
-                  />
-                  <span> {msg("Conferi a NFD, os produtos e as quantidades.")}</span>
-                </label>
-                {conferido && (
-                  <Button
-                    type="button"
-                    disabled={salvando}
-                    onClick={() => void confirmarEntrada()}
-                  >
-                    <PackageCheck className="mr-1 h-4 w-4" />
-                    {msg("Confirmar entrada")}</Button>
-                )}
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {msg("Descarga validada. Aguardando o Faturamento confirmar a entrada.")}</p>
-            ))}
+          {devolucao.status === "validada_pendente_entrada" && (
+            <>
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  checked={conferido}
+                  onCheckedChange={(valor) => setConferido(valor === true)}
+                />
+                <span> {msg("Conferi a NFD, os produtos e as quantidades.")}</span>
+              </label>
+              {conferido && (
+                <Button
+                  type="button"
+                  disabled={salvando}
+                  onClick={() => void confirmarEntrada()}
+                >
+                  <PackageCheck className="mr-1 h-4 w-4" />
+                  {msg("Confirmar entrada")}
+                </Button>
+              )}
+            </>
+          )}
 
           {devolucao.status === "entrada_realizada" && (
             <p className="text-sm text-muted-foreground">
