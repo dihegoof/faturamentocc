@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { CopyValue } from "./CopyValue";
 import { CteDialog } from "./CteDialog";
 import { PlateHistory } from "./PlateHistory";
+import { SimplePager } from "./Pagination";
 import { fetchEmailGroups } from "@/lib/email-groups-api";
 import { msg } from "@/lib/messages";
 const fmt = (iso: string) =>
@@ -57,6 +58,7 @@ export function LoadModal({
   }) => void;
 }) {
   const [logOpen, setLogOpen] = useState(false);
+  const [logPage, setLogPage] = useState(1);
   const [cteOpen, setCteOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [carrierOpen, setCarrierOpen] = useState(false);
@@ -406,7 +408,7 @@ export function LoadModal({
           </DialogHeader>
           <ol className="relative space-y-3 border-l-2 border-sky-200 pl-4">
             {historyItems.length ? (
-              [...historyItems].reverse().map((h) => {
+              [...historyItems].reverse().slice((logPage - 1) * 5, logPage * 5).map((h) => {
                 const index = historyItems.findIndex((item) => item.id === h.id);
                 const previousStatus = [...historyItems.slice(0, index)]
                   .reverse()
@@ -485,6 +487,11 @@ export function LoadModal({
               <p className="text-sm text-muted-foreground">{msg("Nenhuma ação registrada para esta carga.")}</p>
             )}
           </ol>
+          <SimplePager
+  page={Math.min(logPage, Math.max(1, Math.ceil(historyItems.length / 5)))}
+  totalPages={Math.ceil(historyItems.length / 5)}
+  onPage={setLogPage}
+/>
         </DialogContent>
       </Dialog>
 
