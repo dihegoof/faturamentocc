@@ -34,7 +34,6 @@ import {
 import { cn } from "@/lib/utils";
 import { ListFilter } from "@/components/cargo/ListFilter";
 import { AwaitingButton, AwaitingDialog } from "@/components/cargo/AwaitingDialog";
-import { CargoSoundButton } from "@/components/cargo/CargoSoundButton";
 import { DaysPager, useDaysPagination } from "@/components/cargo/Pagination";
 import { msg } from "@/lib/messages";
 
@@ -190,7 +189,6 @@ aria-disabled={locked}
   return (
     <div className="min-h-screen">
       <AppHeader profile="remessa">
-        <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
         <HeaderActionsMenu>
         <DropdownMenuItem onSelect={() => setImportText(true)}>
           <ClipboardPaste className="h-4 w-4" /> {msg("Importar cargas")}</DropdownMenuItem>
@@ -301,10 +299,17 @@ aria-disabled={locked}
                 </div>
               ))}
               {!historyGroups.length && (
-                <p className="py-6 text-center text-sm text-muted-foreground">{msg("Nenhuma carga aguardando Remessa")}</p>
-              )}
-            </div>
-          </section>
+  <p className="py-6 text-center text-sm text-muted-foreground">{msg("Nenhuma carga aguardando Remessa")}</p>
+)}
+</div>
+<DaysPager
+page={histPager.page}
+totalPages={histPager.totalPages}
+perPage={histPager.perPage}
+onPage={histPager.setPage}
+onPerPage={histPager.setPerPage}
+/>
+</section>
         )}
 
       </main>
