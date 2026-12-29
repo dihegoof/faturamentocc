@@ -95,7 +95,7 @@ export function HistoryStrip<T extends { load_date: string; id: string }>({
           <div key={day}>
             <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
               {new Date(day + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">{list.length} {msg("carga(s)")}</span>
+              <span className="ml-2 text-sm font-normal normal-case text-muted-foreground">{list.length} {msg("carga(s)")}</span>
             </div>
             <div className="flex gap-3 overflow-x-auto pb-3">
               {list.map((i) => (
