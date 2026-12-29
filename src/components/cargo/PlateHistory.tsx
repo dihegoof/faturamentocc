@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { SimplePager } from "./Pagination";
 import { fetchPlateHistory } from "@/lib/cargo-api";
 import { normalizePlate, fmtNum } from "@/lib/cargo";
 import { msg } from "@/lib/messages";
 
 
 export function PlateHistory({ plate, limit = 5 }: { plate: string; limit?: number }) {
+  const [page, setPage] = useState(1);
   const { data: rows = [], isLoading, isError } = useQuery({
     queryKey: ["plate-history", plate, limit],
     queryFn: () => fetchPlateHistory(plate, limit),
@@ -20,7 +23,7 @@ export function PlateHistory({ plate, limit = 5 }: { plate: string; limit?: numb
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">{msg("Últimas")}{" "}{limit} {msg("cargas da placa")}</p>
-      {ordered.map((row) => (
+      {ordered.slice((page - 1) * 5, page * 5).map((row) => (
         <div key={`${row.load_date}-${row.load_number}`} className="rounded-md border bg-card p-3">
           <p className="mb-1 text-xs text-muted-foreground">
             {new Date(row.load_date + "T12:00:00").toLocaleDateString("pt-BR")}
@@ -31,6 +34,13 @@ export function PlateHistory({ plate, limit = 5 }: { plate: string; limit?: numb
           </div>
         </div>
       ))}
+
+      <SimplePager
+  page={Math.min(page, Math.max(1, Math.ceil(ordered.length / 5)))}
+  totalPages={Math.ceil(ordered.length / 5)}
+  onPage={setPage}
+/>
+      
     </div>
   );
 }
