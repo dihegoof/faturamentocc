@@ -36,6 +36,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PackageOpen } from "lucide-react";
 import { CargoSoundButton } from "@/components/cargo/CargoSoundButton";
+import { DaysPager, useDaysPagination } from "@/components/cargo/Pagination";
 import { DevolucoesListaModal } from "@/components/cargo/DevolucoesListaModal";
 import { DevolucoesModal } from "@/components/cargo/DevolucoesModal";
 import {
@@ -320,6 +321,9 @@ aria-disabled={locked}
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   })();
 
+  const histPager = useDaysPagination(historyGroups.length);
+  const historyPageGroups = historyGroups.slice(histPager.start, histPager.start + histPager.perPage);
+
   return (
     <div className="min-h-screen">
       <AppHeader profile="faturamento">
@@ -440,7 +444,7 @@ aria-disabled={locked}
             </Popover>
           </div>
           <div className="space-y-5">
-            {historyGroups.map(([dia, lista]) => (
+            {historyPageGroups.map(([dia, lista]) => (
               <div key={dia}>
                 <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
                   {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
@@ -459,6 +463,13 @@ aria-disabled={locked}
               <p className="py-6 text-center text-sm text-muted-foreground">{msg("Nenhuma carga")}</p>
             )}
           </div>
+          <DaysPager
+  page={histPager.page}
+  totalPages={histPager.totalPages}
+  perPage={histPager.perPage}
+  onPage={histPager.setPage}
+  onPerPage={histPager.setPerPage}
+/>
         </section>
       </main>
 
