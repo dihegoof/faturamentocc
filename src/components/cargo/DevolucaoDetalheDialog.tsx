@@ -151,18 +151,6 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
                 : msg("Liberada após validação da remessa")
             }
           />
-          {observacaoLiberada && (
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                size="sm"
-                disabled={salvando || observacao.trim() === (devolucao.observacao ?? "")}
-                onClick={() => void salvarObservacao()}
-              >
-                <Save className="mr-1 h-4 w-4" />
-                {msg("Salvar observação")}</Button>
-            </div>
-          )}
         </section>
 
         <section className="space-y-3 rounded-lg border p-3">
@@ -203,11 +191,19 @@ export function DevolucaoDetalheDialog({ devolucao, open, onOpenChange, perfil }
           )}
         </section>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <ExcluirDevolucaoButton
             numeroNfd={devolucao.numeroNfd}
             onExcluida={() => onOpenChange(false)}
           />
+          <Button
+            type="button"
+            disabled={salvando || observacao.trim() === (devolucao.observacao ?? "")}
+            onClick={() => void salvarObservacao()}
+          >
+            <Save className="mr-1 h-4 w-4" />
+            {msg("Salvar observação")}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
