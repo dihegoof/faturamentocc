@@ -35,7 +35,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PackageOpen } from "lucide-react";
-import { CargoSoundButton } from "@/components/cargo/CargoSoundButton";
 import { DaysPager, useDaysPagination } from "@/components/cargo/Pagination";
 import { DevolucoesListaModal } from "@/components/cargo/DevolucoesListaModal";
 import { DevolucoesModal } from "@/components/cargo/DevolucoesModal";
@@ -327,7 +326,6 @@ aria-disabled={locked}
   return (
     <div className="min-h-screen">
       <AppHeader profile="faturamento">
-        <CargoSoundButton enabled={sound.enabled} blocked={sound.blocked} onToggle={sound.toggle} />
         <HeaderActionsMenu>
         <DropdownMenuItem onSelect={() => setLiqOpen(true)}>
           <Download className="h-4 w-4" /> {msg("Liquidação")}</DropdownMenuItem>
