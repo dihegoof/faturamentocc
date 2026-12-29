@@ -5,6 +5,21 @@ import { msg } from "@/lib/messages";
 
 
 export type CargoNotificationKind = "imported" | "error";
+
+/** Preferência de som compartilhada entre o menu de perfil e o botão de som das telas. */
+export const SOUND_EVENT = "cargo-sound-changed";
+const SOUND_KEY = "cargo-sound-enabled";
+
+export function getSoundEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  return window.localStorage.getItem(SOUND_KEY) !== "0";
+}
+
+export function setSoundEnabled(enabled: boolean): void {
+  window.localStorage.setItem(SOUND_KEY, enabled ? "1" : "0");
+  window.dispatchEvent(new Event(SOUND_EVENT));
+}
+
 export type CargoNotificationEvent = "INSERT" | "UPDATE" | "DELETE";
 
 /** Decide quais mudanças merecem aviso em cada setor, sem depender da tela aberta no outro setor. */
@@ -63,9 +78,9 @@ function loadLabel(load: CargoLoad | null): string {
 }
 
 export function useCargoNotifications(profile: Profile) {
-  const [enabled, setEnabled] = useState(true);
+  const [enabled, setEnabled] = useState(getSoundEnabled);
   const [blocked, setBlocked] = useState(false);
-  const enabledRef = useRef(true);
+  const enabledRef = useRef(getSoundEnabled());
   const blockedRef = useRef(false);
   const contextRef = useRef<AudioContext | null>(null);
   const importTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -140,6 +155,16 @@ export function useCargoNotifications(profile: Profile) {
       void ring("imported");
     }, 450);
   }, [profile, ring]);
+
+  useEffect(() => {
+  const sync = () => {
+    enabledRef.current = getSoundEnabled();
+    setEnabled(enabledRef.current);
+  };
+  window.addEventListener(SOUND_EVENT, sync);
+  return () => window.removeEventListener(SOUND_EVENT, sync);
+}, []);
+
 
   useEffect(() => {
     const unlock = () => {
