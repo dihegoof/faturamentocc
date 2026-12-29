@@ -323,6 +323,7 @@ onPerPage={histPager.setPerPage}
       <ImportTextDialog open={importText} onOpenChange={setImportText} />
       <ImportMBDialog open={mb} onOpenChange={setMb} />
       <DevolucoesListaModal
+        perfil="remessa"
         open={devolucoesOpen}
         onOpenChange={setDevolucoesOpen}
         onAddDevolucao={() => setDevOpen(true)}
