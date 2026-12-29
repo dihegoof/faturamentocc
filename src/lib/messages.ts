@@ -211,7 +211,7 @@ export const MESSAGES = {
   "Anterior": "Anterior",
   "Próxima": "Próxima",
   "Página {page} de {total}": "Página {page} de {total}",
-  "Dias por página": "Dias por página",
+  "Dias por página": "Exibição em dias:",
   "Meu perfil": "Meu perfil",
   "Avisos sonoros": "Avisos sonoros",
   "Editar perfil": "Editar perfil",
