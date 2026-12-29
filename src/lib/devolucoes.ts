@@ -93,7 +93,7 @@ function extrairNfReferenciada(text: string): string {
   if (adicionais < 0) return "";
   const campo = text.slice(adicionais).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
   const referencia = campo.match(
-    /\b(?:REF\.?\s+(?:SUA\s+)?NF|NF\s+(?:DE\s+)?REFERENCIA(?:DA)?|DEVOLUCAO\s+(?:TOTAL\s+)?NF)\s*[:.]?\s*(\d[\d.]*)(?:\s*-\s*(\d+))?/,
+    /\b(?:REF\.?\s+(?:SUA\s+)?NF|NF\s+(?:DE\s+)?REFERENCIA(?:DA)?|DEVOLUCAO\s+(?:TOTAL\s+|PARCIAL\s+)?NF)\s*[:.]?\s*(\d[\d.]*)(?:\s*-\s*(\d+))?/,
   );
   if (!referencia) return "";
   return `${referencia[1]?.replace(/\./g, "") ?? ""}${referencia[2] ? `-${referencia[2]}` : ""}`;
@@ -136,7 +136,7 @@ export function parseNFDText(text: string, clients: Client[], catalog: CatalogRo
     descricaoAnterior = "";
     const catalogMatch = matchCatalogProduct(linha.descricao, catalog);
     products.push({
-      sku_nfd: catalogMatch?.code ?? null,
+      sku_nfd: catalogMatch?.sap_code ?? catalogMatch?.code ?? null,
       descricao_nfd: linha.descricao,
       qtd_devolvida: linha.quantidade,
       produto_id: catalogMatch?.id ?? null,
