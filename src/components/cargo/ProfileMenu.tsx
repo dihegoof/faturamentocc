@@ -25,6 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AppUser } from "@/lib/auth";
 import { msg } from "@/lib/messages";
 import { getSoundEnabled, setSoundEnabled, SOUND_EVENT } from "@/hooks/use-cargo-notifications";
+import { loadPreferences } from "@/lib/preferences";
 
 const PROFILE_LABEL: Record<AppUser["profile"], "Administrador" | "Faturamento" | "Remessa"> = {
   admin: "Administrador",
@@ -57,6 +58,7 @@ export function ProfileMenu({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    void loadPreferences();
     setSound(getSoundEnabled());
     const sync = () => setSound(getSoundEnabled());
     window.addEventListener(SOUND_EVENT, sync);
