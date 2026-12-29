@@ -9,9 +9,9 @@ export type StatusDevolucao =
   | "entrada_realizada";
 
 export const STATUS_DEVOLUCAO: Record<StatusDevolucao, { rotulo: string; classe: string }> = {
-  aguardando_validacao: { rotulo: msg("Aguardando Remessa"), classe: "bg-amber-100 text-amber-900" },
-  validada_pendente_entrada: { rotulo: msg("Pendente de entrada"), classe: "bg-blue-100 text-blue-900" },
-  entrada_realizada: { rotulo: msg("Entrada confirmada"), classe: "bg-emerald-200 text-emerald-950" },
+aguardando_validacao: { rotulo: msg("Aguardando confirmação de descarga"), classe: "bg-zinc-200 text-zinc-800" },
+validada_pendente_entrada: { rotulo: msg("Descarga confirmada, entrada pendente"), classe: "bg-red-100 text-red-900" },
+entrada_realizada: { rotulo: msg("Descarga e entrada confirmadas"), classe: "bg-emerald-100 text-emerald-900" },
 };
 
 export type DevolucaoLinha = {
