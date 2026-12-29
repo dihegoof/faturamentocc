@@ -541,6 +541,7 @@ aria-disabled={locked}
         initialDate={today}
       />
       <DevolucoesListaModal
+        perfil="faturamento"
         open={devolucoesOpen}
         onOpenChange={setDevolucoesOpen}
         onAddDevolucao={() => {
