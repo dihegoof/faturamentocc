@@ -285,7 +285,7 @@ aria-disabled={locked}
                 <div key={dia}>
                   <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
                     {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
-                    <span className="ml-2 text-sm font-normal text-muted-foreground">{lista.length} {msg("carga(s)")}</span>
+                    <span className="ml-2 text-sm font-normal normal-case text-muted-foreground">{lista.length} {msg("carga(s)")}</span>
                   </div>
                   <div className="flex gap-3 overflow-x-auto pb-3">
                     {lista.map((l) => (
