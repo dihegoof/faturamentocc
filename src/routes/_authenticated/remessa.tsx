@@ -203,7 +203,7 @@ aria-disabled={locked}
         {(searching || todays.length > 0) && (
           <section>
             <div className="mb-2 flex items-center gap-2">
-              <h2 className="font-display text-lg font-bold uppercase">
+              <h2 className="font-display text-3xl font-bold uppercase">
                 {searching ? msg("Resultados ({length})", { "length": results.length }) : msg("Cargas de hoje ({length})", { "length": dayList.length })}
               </h2>
               {!searching && (
@@ -227,7 +227,7 @@ aria-disabled={locked}
         )}
         {!searching && upcomingVisible.length > 0 && (
           <section>
-            <h2 className="mb-1 font-display text-lg font-bold uppercase">{msg("Próximos dias (")}{upcomingVisible.length})</h2>
+            <h2 className="mb-1 font-display text-3xl font-bold uppercase">{msg("Próximos dias (")}{upcomingVisible.length})</h2>
             <p className="mb-2 text-sm text-muted-foreground">
               {msg("Cargas previstas seguem bloqueadas até a importação")}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -240,7 +240,7 @@ aria-disabled={locked}
         {!searching && (
           <section className="rounded-lg border border-border/70 p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <h2 className="mr-auto font-display text-lg font-bold uppercase">
+              <h2 className="mr-auto font-display text-3xl font-bold uppercase">
                 {msg("Histórico de cargas previstas aguardando Remessa")}</h2>
               <Popover open={histAberto} onOpenChange={setHistAberto}>
                 <PopoverTrigger asChild>
@@ -285,7 +285,7 @@ aria-disabled={locked}
             <div className="space-y-5">
               {historyPageGroups.map(([dia, lista]) => (
                 <div key={dia}>
-                  <div className="mb-2 border-b pb-1 font-display text-2xl font-bold capitalize">
+                  <div className="mb-2 border-b pb-1 font-display text-[28px] font-bold capitalize">
                     {new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
                     <span className="ml-2 text-sm font-normal normal-case text-muted-foreground">{lista.length} {msg("carga(s)")}</span>
                   </div>
