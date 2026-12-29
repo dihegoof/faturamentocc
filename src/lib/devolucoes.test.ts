@@ -90,7 +90,7 @@ describe("leitura da NFD", () => {
     expect(resultado.destino).toBe("MCDONALD'S - Jacareí - SP");
     expect(resultado.products).toHaveLength(1);
     expect(resultado.products[0]).toMatchObject({
-      sku_nfd: "00000",
+      sku_nfd: "92877",
       produto_id: "item-generico",
       qtd_devolvida: 150,
     });
@@ -109,7 +109,7 @@ describe("leitura da NFD", () => {
 
     const resultado = parseNFDText(texto, clients, catalog);
 
-    expect(resultado.products[0]?.sku_nfd).toBe("00000");
+    expect(resultado.products[0]?.sku_nfd).toBe("92877");
     expect(resultado.products[0]?.produto_id).toBe("item-generico");
     expect(resultado.products[0]?.qtd_devolvida).toBe(2);
   });
