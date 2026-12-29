@@ -2,22 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { CargoLoad, Profile } from "@/lib/cargo";
 import { msg } from "@/lib/messages";
-
+import { getPreferences, loadPreferences, savePreferences, PREFERENCES_EVENT } from "@/lib/preferences";
 
 export type CargoNotificationKind = "imported" | "error";
 
-/** Preferência de som compartilhada entre o menu de perfil e o botão de som das telas. */
-export const SOUND_EVENT = "cargo-sound-changed";
-const SOUND_KEY = "cargo-sound-enabled";
+export const SOUND_EVENT = PREFERENCES_EVENT;
 
 export function getSoundEnabled(): boolean {
-  if (typeof window === "undefined") return true;
-  return window.localStorage.getItem(SOUND_KEY) !== "0";
+  return getPreferences().sound_enabled;
 }
 
 export function setSoundEnabled(enabled: boolean): void {
-  window.localStorage.setItem(SOUND_KEY, enabled ? "1" : "0");
-  window.dispatchEvent(new Event(SOUND_EVENT));
+  void savePreferences({ sound_enabled: enabled });
 }
 
 export type CargoNotificationEvent = "INSERT" | "UPDATE" | "DELETE";
@@ -157,6 +153,7 @@ export function useCargoNotifications(profile: Profile) {
   }, [profile, ring]);
 
   useEffect(() => {
+  void loadPreferences();
   const sync = () => {
     enabledRef.current = getSoundEnabled();
     setEnabled(enabledRef.current);
