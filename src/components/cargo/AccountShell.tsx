@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { getCurrentUser, canAccess, homeFor, type AppUser } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { ReportFooter } from "@/components/cargo/ReportFooter";
+import { ProfileMenu } from "@/components/cargo/ProfileMenu";
 import { HeaderSlotProvider, useHeaderSlot } from "@/components/cargo/AppHeader";
 import { msg } from "@/lib/messages";
 
@@ -51,18 +50,21 @@ function ShellInner({ children }: { children: ReactNode }) {
   }, [navigate, path]);
 
   // Botão Sair vai para o cabeçalho vermelho (para todos).
-  const setTrailing = slot?.setTrailing;
-  useEffect(() => {
-    if (!setTrailing) return;
-    setTrailing(
-      <Button variant="ghost" size="sm" onClick={logout} className="text-primary-foreground hover:bg-primary-foreground/15">
-        <LogOut className="size-4" />
-        {msg("Sair")}</Button>,
-    );
-    return () => setTrailing(null);
-    // logout é recriado a cada render, mas usa só qc e navigate, estáveis.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setTrailing]);
+  // Menu de perfil (bonequinho) vai para o cabeçalho vermelho (para todos).
+const setTrailing = slot?.setTrailing;
+useEffect(() => {
+  if (!setTrailing || !user) return;
+  setTrailing(
+    <ProfileMenu
+      user={user}
+      onLogout={logout}
+      onNameChange={(name) => setUser((u) => (u ? { ...u, display_name: name } : u))}
+    />,
+  );
+  return () => setTrailing(null);
+  // logout é recriado a cada render, mas usa só qc e navigate, estáveis.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [setTrailing, user]);
 
   if (!user || !allowed(user, path))
     return <p className="p-6 text-muted-foreground">{msg("Carregando conta…")}</p>;
