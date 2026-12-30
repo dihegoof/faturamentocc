@@ -83,7 +83,7 @@ export function CteDialog({
 
   return (
     <Dialog open={!!loads?.length} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent overlayClassName="z-[75]" className="z-[80] max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{msg("Solicitar CT-e manual")}</DialogTitle>
         </DialogHeader>
