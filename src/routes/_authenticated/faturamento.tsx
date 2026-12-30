@@ -14,6 +14,7 @@ import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SearchBox } from "@/components/cargo/SearchBox";
+import { executarComandoBusca } from "@/lib/comandos-busca";
 import { Button } from "@/components/ui/button";
 import { PlateHistory } from "@/components/cargo/PlateHistory";
 import { AgendaImportDialog } from "@/components/cargo/AgendaImportDialog";
@@ -339,7 +340,15 @@ aria-disabled={locked}
         </HeaderActionsMenu>
       </AppHeader>
       <main className="mx-auto max-w-[1500px] space-y-6 p-4 md:p-6">
-        <SearchBox value={q} onChange={setQ} />
+        <SearchBox
+          value={q}
+          onChange={setQ}
+          onEnter={() => {
+            void executarComandoBusca(q, range, meName).then((executou) => {
+              if (executou) setQ("");
+            });
+          }}
+        />
         <LiquidationPending user={meName} />
 
         <section>
