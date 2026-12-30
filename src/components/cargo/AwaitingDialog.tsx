@@ -61,7 +61,14 @@ export function AwaitingDialog({
 
   return (
     <>
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        // Com o modal da carga aberto por cima, clique fora fecha só ele.
+        if (!o && observando) return;
+        onOpenChange(o);
+      }}
+    >
       <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
