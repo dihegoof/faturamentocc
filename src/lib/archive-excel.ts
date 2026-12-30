@@ -58,7 +58,7 @@ function crc32(data: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function zipStore(files: { name: string; data: Uint8Array }[]): Blob {
+export function zipStore(files: { name: string; data: Uint8Array }[], type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"): Blob {
   const enc = new TextEncoder();
   const chunks: Uint8Array[] = [];
   const central: Uint8Array[] = [];
@@ -96,9 +96,7 @@ function zipStore(files: { name: string; data: Uint8Array }[]): Blob {
   end.setUint16(10, files.length, true);
   end.setUint32(12, centralSize, true);
   end.setUint32(16, offset, true);
-  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)] as BlobPart[], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type });
 }
 
 export function buildXlsx(sheets: ExcelSheet[]): Blob {
