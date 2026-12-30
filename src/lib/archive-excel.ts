@@ -70,6 +70,8 @@ export function zipStore(files: { name: string; data: Uint8Array }[], type = "ap
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true);
     local.setUint16(6, 0x0800, true); // nomes em UTF-8
+    local.setUint16(10, 0, true); // hora (DOS)
+    local.setUint16(12, 0x21, true); // data (DOS): 1980-01-01, zero quebra o Word
     local.setUint32(14, crc, true);
     local.setUint32(18, f.data.length, true);
     local.setUint32(22, f.data.length, true);
@@ -78,7 +80,10 @@ export function zipStore(files: { name: string; data: Uint8Array }[], type = "ap
 
     const cen = new DataView(new ArrayBuffer(46));
     cen.setUint32(0, 0x02014b50, true);
-    cen.setUint16(4, 20, true);
+    cen.setUint16(4, 0x0314, true); // versão de origem: Unix 2.0
+    cen.setUint16(12, 0, true); // hora (DOS)
+    cen.setUint16(14, 0x21, true); // data (DOS)
+    cen.setUint32(38, 0x81a40000, true); // atributos externos: arquivo 0644
     cen.setUint16(6, 20, true);
     cen.setUint16(8, 0x0800, true);
     cen.setUint32(16, crc, true);
