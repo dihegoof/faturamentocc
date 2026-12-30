@@ -173,7 +173,7 @@ export function LoadModal({
   return (
     <>
       <Dialog open={plateHistoryOpen && !!load} onOpenChange={setPlateHistoryOpen}>
-        <DialogContent className="max-h-[75vh] max-w-sm overflow-y-auto">
+        <DialogContent overlayClassName="z-[75]" className="z-[80] max-h-[75vh] max-w-sm overflow-y-auto">
           <DialogHeader><DialogTitle>{msg("Histórico de paletes")}</DialogTitle></DialogHeader>
           {load?.plate && <PlateHistory plate={load.plate} limit={50} />}
         </DialogContent>
@@ -416,7 +416,7 @@ export function LoadModal({
       </Dialog>
 
       <Dialog open={logOpen && !!load} onOpenChange={setLogOpen}>
-        <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
+        <DialogContent overlayClassName="z-[75]" className="z-[80] max-h-[85vh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">
               {msg("Ações - carga")}{" "}{load?.load_number}
@@ -1112,7 +1112,7 @@ function ObservationDialog({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent overlayClassName="z-[75]" className="z-[80] max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">
             {msg("Observação - carga")}{" "}{load?.load_number}
@@ -1183,7 +1183,7 @@ function DeleteDialog({
 
   return (
     <Dialog open={!!load} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent overlayClassName="z-[75]" className="z-[80] max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
   {desvincular ? msg("Desvincular carga") : msg("Excluir carga")}{" "}{load?.load_number}
@@ -1290,7 +1290,7 @@ function CarrierDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="max-w-sm">
+      <DialogContent overlayClassName="z-[75]" className="z-[80] max-w-sm">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">
             {msg("Trocar transportadora")}</DialogTitle>
