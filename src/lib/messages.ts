@@ -212,7 +212,6 @@ export const MESSAGES = {
   "Agenda importada. Baixar a capa de canhotos de {data}, transportes {tpInicial} a {tpFinal}?": "Agenda importada. Baixar a capa de canhotos de {data}, transportes {tpInicial} a {tpFinal}?",
   "Agora não": "Agora não",
   "Baixar capa": "Baixar capa",
-  "Gerando…": "Gerando…",
   "Capa de canhotos baixada.": "Capa de canhotos baixada.",
   "Não foi possível gerar a capa de canhotos.": "Não foi possível gerar a capa de canhotos.",
   "Aguardando confirmação de descarga": "Aguardando confirmação de descarga",
