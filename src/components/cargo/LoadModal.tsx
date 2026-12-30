@@ -41,12 +41,15 @@ export function LoadModal({
   load: loadProp,
   onClose,
   profile,
+  readOnly = false,
   loads = [],
   onDtChanged,
 }: {
   load: CargoLoad | null;
   onClose: () => void;
   profile: Profile;
+  /** Só observação: sem editar, excluir ou mudar status. */
+  readOnly?: boolean;
   loads?: CargoLoad[];
 
   onDtChanged?: (info: {
@@ -80,7 +83,7 @@ export function LoadModal({
   // O card mostra os dados atuais; ao clicar no olho, mostra os anteriores sem poder editá-los.
   const load = showingOriginal && originalLoad ? originalLoad : loadProp;
   // Liquidação encerra a operação, mas o card completo continua disponível para consulta.
-  const canEdit = !showingOriginal && !loadProp?.liquidated_at;
+  const canEdit = !readOnly && !showingOriginal && !loadProp?.liquidated_at;
   const isOpen = !!load;
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
