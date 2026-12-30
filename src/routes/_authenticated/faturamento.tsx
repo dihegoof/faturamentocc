@@ -537,6 +537,7 @@ aria-disabled={locked}
         onClose={() => setMbDtFor(null)}
       />
       <AwaitingDialog
+        profile="faturamento"
         open={awaitingOpen}
         onOpenChange={setAwaitingOpen}
         loads={awaiting}
