@@ -323,6 +323,7 @@ onPerPage={histPager.setPerPage}
 
       </main>
       <AwaitingDialog
+        profile="remessa"
         open={awaitingOpen}
         onOpenChange={setAwaitingOpen}
         loads={pendingsVisible}
