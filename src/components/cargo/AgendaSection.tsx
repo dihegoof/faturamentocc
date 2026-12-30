@@ -8,6 +8,8 @@ import { fetchAgendaImports, importAgenda } from "@/lib/cargo-api";
 import { parseAgenda, type ParsedAgenda } from "@/lib/cargo";
 import { readAgendaSheet } from "@/lib/xlsx-read";
 import { msg } from "@/lib/messages";
+import { CapaCanhotosDialog, dadosCapaDaAgenda } from "@/components/cargo/CapaCanhotosDialog";
+import type { DadosCapaCanhotos } from "@/lib/capa-canhotos";
 
 
 /**
@@ -19,6 +21,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<{ loads: ParsedAgenda[]; fileName: string } | null>(null);
+  const [capa, setCapa] = useState<DadosCapaCanhotos | null>(null);
 
   const { data: imports = [] } = useQuery({
     queryKey: ["agenda-imports"],
@@ -29,7 +32,8 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
   const send = useMutation({
     mutationFn: (p: { loads: ParsedAgenda[]; fileName: string }) =>
       importAgenda(p.loads, { fileName: p.fileName, uploadedBy }),
-    onSuccess: (r) => {
+    onSuccess: (r, p) => {
+      setCapa(dadosCapaDaAgenda(p.loads));
       toast.success(msg("{created} carga(s) criada(s) porém {matched} já existia(m)", { "created": r.created, "matched": r.matched }));
       if (r.warnings.length) toast.warning(msg("{length} aviso(s) na agenda", { "length": r.warnings.length }));
       setPreview(null);
@@ -171,6 +175,7 @@ export function AgendaSection({ uploadedBy }: { uploadedBy?: string | undefined 
           )}
         </DialogContent>
       </Dialog>
+          <CapaCanhotosDialog dados={capa} onClose={() => setCapa(null)} />
     </section>
   );
 }
