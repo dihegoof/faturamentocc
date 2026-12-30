@@ -679,7 +679,7 @@ function DtSwapDialog({
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+      <DialogContent overlayClassName="z-[75]" className="z-[80] max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{msg("Troca de transporte")}</DialogTitle>
         </DialogHeader>
