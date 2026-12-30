@@ -87,6 +87,16 @@ export function LoadModal({
   const isOpen = !!load;
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  // Diálogos que já estavam abertos quando este modal abriu (ex.: o caderninho):
+  // clicar fora fecha este modal, sem mexer neles. Só os abertos depois
+  // (submodais deste) seguram o clique.
+  const dialogosAnterioresRef = useRef<Set<HTMLElement>>(new Set());
+  useEffect(() => {
+    if (!isOpen) return;
+    dialogosAnterioresRef.current = new Set(
+      document.querySelectorAll<HTMLElement>('[role="dialog"]'),
+    );
+  }, [isOpen]);
 
   useEffect(() => setShowOriginal(false), [load?.id]);
 
@@ -103,7 +113,10 @@ export function LoadModal({
     const sync = () => {
       const mine = contentRef.current;
       const otherOpen = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].some(
-        (d) => d !== mine && !mine?.contains(d),
+        (d) =>
+          d !== mine &&
+          !mine?.contains(d) &&
+          !dialogosAnterioresRef.current.has(d),
       );
       if (mine) mine.inert = otherOpen;
       if (overlayRef.current) overlayRef.current.inert = otherOpen;
@@ -169,7 +182,7 @@ export function LoadModal({
         {load && (
           <div
             ref={overlayRef}
-            className="fixed inset-0 z-40 bg-black/60 pointer-events-auto"
+            className="fixed inset-0 z-[60] bg-black/60 pointer-events-auto"
             aria-hidden="true"
           />
         )}
@@ -177,14 +190,14 @@ export function LoadModal({
           ref={contentRef}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={(e) => {
-            const outrosAbertos = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].some(
-              (d) => d !== contentRef.current,
+            const submodalAberto = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].some(
+              (d) => d !== contentRef.current && !dialogosAnterioresRef.current.has(d),
             );
-            if (outrosAbertos) e.preventDefault();
+            if (submodalAberto) e.preventDefault();
           }}
           onFocusOutside={(e) => e.preventDefault()}
           className={cn(
-            "max-h-[92vh] max-w-3xl overflow-y-auto transition-colors",
+            "z-[70] max-h-[92vh] max-w-3xl overflow-y-auto transition-colors",
             showingOriginal && "border-destructive/30 bg-tone-corte",
           )}
         >
