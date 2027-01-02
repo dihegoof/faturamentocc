@@ -1,3 +1,4 @@
+import { createElement, type ComponentProps, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,18 +47,20 @@ const baseLoad: CargoLoad = {
   has_exit: null,
 };
 
-function withQuery(children: React.ReactNode) {
+function withQuery(children: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  return createElement(QueryClientProvider, { client: qc }, children);
+}
+
+function renderLoadModal(props: ComponentProps<typeof LoadModal>) {
+  return render(withQuery(createElement(LoadModal, props)));
 }
 
 describe("carga cancelada definitivamente", () => {
   beforeEach(() => updateLoad.mockClear());
 
   it("usuário do Faturamento cancela pelo motivo pré-definido dentro de Erro, com confirmação", () => {
-    render(withQuery(
-      <LoadModal load={baseLoad} onClose={() => {}} profile="faturamento" />,
-    ));
+    renderLoadModal({ load: baseLoad, onClose: () => {}, profile: "faturamento" });
 
     fireEvent.click(screen.getByRole("button", { name: /^Erro$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Carga cancelada definitivamente" }));
@@ -78,9 +81,7 @@ describe("carga cancelada definitivamente", () => {
   });
 
   it("usuário da Remessa não vê o cancelamento definitivo", () => {
-    render(withQuery(
-      <LoadModal load={baseLoad} onClose={() => {}} profile="remessa" />,
-    ));
+    renderLoadModal({ load: baseLoad, onClose: () => {}, profile: "remessa" });
 
     expect(screen.queryByRole("button", { name: /^Erro$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Carga cancelada definitivamente" }))
@@ -98,15 +99,13 @@ describe("carga cancelada definitivamente", () => {
       pallet_order: null,
       invoice_numbers: null,
     };
-    render(withQuery(
-      <LoadModal
-        load={awaiting}
-        onClose={() => {}}
-        profile="faturamento"
-        readOnly
-        canCancel
-      />,
-    ));
+    renderLoadModal({
+      load: awaiting,
+      onClose: () => {},
+      profile: "faturamento",
+      readOnly: true,
+      canCancel: true,
+    });
 
     expect(screen.getByRole("button", { name: "Faturada" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Observação" })).not.toBeInTheDocument();
@@ -127,17 +126,15 @@ describe("carga cancelada definitivamente", () => {
   });
 
   it("carga cancelada abre só para consulta", () => {
-    render(withQuery(
-      <LoadModal
-        load={{
-          ...baseLoad,
-          status: "cancelada",
-          corte_reason: "Carga cancelada definitivamente",
-        }}
-        onClose={() => {}}
-        profile="faturamento"
-      />,
-    ));
+    renderLoadModal({
+      load: {
+        ...baseLoad,
+        status: "cancelada",
+        corte_reason: "Carga cancelada definitivamente",
+      },
+      onClose: () => {},
+      profile: "faturamento",
+    });
 
     expect(screen.getByText("Carga cancelada definitivamente")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ações" })).toBeEnabled();
