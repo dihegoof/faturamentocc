@@ -50,8 +50,11 @@ describe("pendência da virada e pallets", () => {
   it("virou o dia sem finalizar = pendência; de lá só vai para finalizada", () => {
     expect(isOverdue({ status: "impressa", created_at: "2026-11-14T12:00:00", has_exit: null }, Date.parse(now))).toBe(true);
     expect(isOverdue({ status: "finalizada", created_at: "2026-11-14T12:00:00", has_exit: true }, Date.parse(now))).toBe(false);
-    expect(allowedNextStatuses("erro_virada")).toEqual(["finalizada"]);
+    expect(isOverdue({ status: "cancelada", created_at: "2026-11-14T12:00:00", has_exit: null }, Date.parse(now))).toBe(false);
+    expect(allowedNextStatuses("erro_virada")).toEqual(["finalizada", "cancelada"]);
+    expect(allowedNextStatuses("cancelada")).toEqual([]);
     expect(statusLabel("erro_virada")).toBe("Pendência");
+    expect(statusLabel("cancelada")).toBe("Cancelada");
   });
 
   it("resumo de pallets da placa", () => {

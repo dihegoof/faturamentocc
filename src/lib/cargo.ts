@@ -1,20 +1,32 @@
 import { msg } from "@/lib/messages";
-export type CargoStatus = "pendente" | "faturado" | "impressa" | "corte" | "finalizada";
+
+export type CargoStatus =
+  | "pendente"
+  | "faturado"
+  | "impressa"
+  | "corte"
+  | "cancelada"
+  | "finalizada";
 
 export const STATUSES: { key: CargoStatus; label: string; tone: string }[] = [
   { key: "pendente", label: msg("Pendente"), tone: "status-pendente" },
   { key: "faturado", label: msg("Faturado"), tone: "status-faturado" },
   { key: "impressa", label: msg("Impressa ag. CT-e"), tone: "status-impressa" },
   { key: "corte", label: msg("Erro"), tone: "status-corte" },
+  { key: "cancelada", label: msg("Cancelada"), tone: "status-cancelada" },
   { key: "finalizada", label: msg("Finalizada"), tone: "status-finalizada" },
 ];
+
+export const CARGA_CANCELADA_REASON = "Carga cancelada definitivamente" as const;
+export const isCancelled = (l: Pick<CargoLoad, "status">) => l.status === "cancelada";
 
 export const statusLabel = (s: string) =>
   s === "erro_virada" ? msg("Pendência") : (STATUSES.find((x) => x.key === s)?.label ?? s);
 
 /** Pendência da virada só pode ir para finalizada; os demais seguem livres entre os status. */
 export function allowedNextStatuses(current: string): string[] {
-  if (current === "erro_virada") return ["finalizada"];
+  if (current === "cancelada") return [];
+  if (current === "erro_virada") return ["finalizada", "cancelada"];
   return STATUSES.map((s) => s.key).filter((k) => k !== current);
 }
 
@@ -216,10 +228,10 @@ export function validateLoadDestination<T extends DestinationDirectoryEntry>(
   const suggestion = nameMatches.find((client) => normalizeCenter(client.center_code) !== center);
   const suggestionText = suggestion
     ? msg(" Para \"{destination}\", o cadastro aponta {center} - {name}.", {
-        destination,
-        center: normalizeCenter(suggestion.center_code) || msg("cliente sem centro"),
-        name: suggestion.name,
-      })
+      destination,
+      center: normalizeCenter(suggestion.center_code) || msg("cliente sem centro"),
+      name: suggestion.name,
+    })
     : "";
 
   if (!destination) {
@@ -798,16 +810,19 @@ export const showsInToday = (l: Pick<CargoLoad, "load_date">, today: string) => 
  */
 export const isFutureLoad = (
   l: Pick<CargoLoad, "load_date"> &
-    Partial<Pick<CargoLoad, "created_at" | "linked_at" | "source" | "wait_started_at">>,
+    Partial<Pick<CargoLoad, "created_at" | "linked_at" | "source" | "status" | "wait_started_at">>,
   today: string,
 ) => {
+  if (l.status === "cancelada") return false;
   if (l.load_date <= today) return false;
   if (importedToday(l, today)) return false;
   return true;
 };
 
-/** Ainda aguardando a Remessa: fora das listas principais. */
-export const isAgendaLocked = (l: Pick<CargoLoad, "plate" | "carrier">) => !l.plate && !l.carrier;
+/** Ainda aguardando a Remessa: fora das listas principais. Cancelada só fica para consulta. */
+export const isAgendaLocked = (
+  l: Pick<CargoLoad, "plate" | "carrier"> & Partial<Pick<CargoLoad, "status">>,
+) => l.status !== "cancelada" && !l.plate && !l.carrier;
 
 const IMPORT_PENDING_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Verdadeiro nas primeiras 24 horas depois da importação. */
@@ -819,6 +834,7 @@ export const isRecentlyImported = (
   return Number.isFinite(createdAt) && now - createdAt < IMPORT_PENDING_AFTER_MS;
 };
 /** Vira pendência 24 horas após a importação, exceto se finalizada com saída. */
+/** Vira pendência 24 horas após a importação, exceto finalizada com saída ou cancelada. */
 export const isOverdue = (
   l: Pick<CargoLoad, "created_at" | "status" | "has_exit">,
   now = Date.now(),
@@ -826,13 +842,17 @@ export const isOverdue = (
   const createdAt = Date.parse(l.created_at);
   if (!Number.isFinite(createdAt)) return false;
   const passouUmDia = now - createdAt >= IMPORT_PENDING_AFTER_MS;
-  const finalizadaComSaida = l.status === "finalizada" && l.has_exit === true;
-  return passouUmDia && !finalizadaComSaida;
+  const encerrada =
+    l.status === "cancelada" || (l.status === "finalizada" && l.has_exit === true);
+  return passouUmDia && !encerrada;
 };
 
 /** O cronômetro só faz sentido em carga do dia que ainda está em andamento. */
 export const countsTime = (l: Pick<CargoLoad, "load_date" | "status">, today: string) =>
-  l.load_date <= today && l.status !== "finalizada" && l.status !== "pendente_remessa";
+  l.load_date <= today &&
+  l.status !== "finalizada" &&
+  l.status !== "cancelada" &&
+  l.status !== "pendente_remessa";
 
 /** Motivo do card bloqueado, para o title. */
 export function lockReason(l: Pick<CargoLoad, "plate" | "carrier" | "load_date">, today: string): string | null {
@@ -871,7 +891,7 @@ export function sortByReadiness<T extends Pick<CargoLoad, "plate" | "carrier" | 
 ): T[] {
   const rank = (l: T) => {
     if (isAgendaLocked(l)) return 3;
-    if (l.status === "finalizada") return 1;
+    if (l.status === "finalizada" || l.status === "cancelada") return 1;
     if (isFutureLoad(l, today)) return 2;
     return 0;
   };
@@ -882,8 +902,10 @@ export function sortByReadiness<T extends Pick<CargoLoad, "plate" | "carrier" | 
   });
 }
 
-export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt">,) =>
-  (l.source ?? "").toUpperCase() === "MB" && !(l.dt ?? "").trim();
+export const needsMbDt = (l: Pick<CargoLoad, "source" | "dt" | "status">) =>
+  l.status !== "cancelada" &&
+  (l.source ?? "").toUpperCase() === "MB" &&
+  !(l.dt ?? "").trim();
 
 /** Destinatários separados por ";" (o Outlook reconhece os contatos com ";"). */
 export function mailtoHref(to: string[], cc: string[], subject: string, body: string, senderEmail?: string | null) {
@@ -1029,7 +1051,7 @@ export function buildImportEmail(loads: ParsedLoad[]) {
           normalizePlate(l.plate || "") || "—",
           cell(l.dt),
         ].join(" | "),
-    // Quebra suave: o Outlook não deve criar outro parágrafo entre SKUs.
+      // Quebra suave: o Outlook não deve criar outro parágrafo entre SKUs.
     ).join("\u2028"),
   );
 
@@ -1171,10 +1193,8 @@ export function liquidationLabel(criterios: LiquidationCriteria): string {
   return partes.length ? partes.join(" | ") : "Todos transportes pendentes de liquidação";
 }
 
-/** Aguardando Remessa: mesma regra do bloqueio da agenda. */
 export const isAwaitingRemessa = (l: Pick<CargoLoad, "plate" | "carrier">) => isAgendaLocked(l);
 
-/** Ordem da lista: pendente > erro > faturada > imp. ag. CT-e > finalizada sem saída > finalizada com saída > liquidada. */
 export function statusOrderRank(
   l: Pick<CargoLoad, "status" | "has_exit"> & { liquidated_at?: string | null },
 ): number {
@@ -1186,7 +1206,8 @@ export function statusOrderRank(
     if (l.liquidated_at) return 6;
     return l.has_exit === false ? 4 : 5;
   }
-  return 7;
+  if (l.status === "cancelada") return 7;
+  return 8;
 }
 
 /** Ordena: status, mantendo a ordem original dentro de cada grupo. */

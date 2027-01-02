@@ -156,8 +156,15 @@ export function LoadTile({
 
       <div className="mt-2 text-sm font-semibold">{fmtNum(load.pallets)} {msg("paletes")}</div>
 
-      {load.status === "corte" && load.corte_reason && (
-        <div className="mt-2 rounded bg-destructive px-2 py-1 text-xs font-semibold text-destructive-foreground">
+      {(load.status === "corte" || load.status === "cancelada") && load.corte_reason && (
+        <div
+          className={cn(
+            "mt-2 rounded px-2 py-1 text-xs font-semibold",
+            load.status === "cancelada"
+              ? "bg-red-800 text-white ring-1 ring-white/40"
+              : "bg-destructive text-destructive-foreground",
+          )}
+        >
           {load.corte_reason}
         </div>
       )}
@@ -170,7 +177,8 @@ export function LoadTile({
         </div>
       ) : (
         showTime &&
-        load.status !== "finalizada" && (
+        load.status !== "finalizada" &&
+        load.status !== "cancelada" && (
           <div className="mt-2">
             <WaitTimer since={load.wait_started_at} now={now} />
           </div>

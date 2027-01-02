@@ -76,6 +76,7 @@ function Remessa() {
     "faturado",
     "impressa",
     "corte",
+    "cancelada",
     "finalizada",
   ]);
   const byStatus = (l: CargoLoad) => isStatusVisible(l, selectedStatuses);

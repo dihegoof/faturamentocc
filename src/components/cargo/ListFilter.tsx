@@ -15,6 +15,7 @@ const STATUS_OPTIONS = [
   { key: "impressa", label: msg("Impressa / aguardando CT-e") },
   { key: "finalizada", label: msg("Finalizada com saída") },
   { key: "corte", label: msg("Erro") },
+  { key: "cancelada", label: msg("Cancelada") },
 ] as const;
 
 const ALL_STATUSES: string[] = STATUS_OPTIONS.map((option) => option.key);

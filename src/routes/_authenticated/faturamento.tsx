@@ -134,6 +134,7 @@ function Faturamento() {
     "impressa",
     "finalizada",
     "corte",
+    "cancelada",
   ]);
 
   const { data: agendaOn = false } = useQuery({ queryKey: ["agenda-sync"], queryFn: agendaSyncOn });
@@ -176,6 +177,7 @@ function Faturamento() {
             !hojeIds.has(l.id) &&
             !isAgendaLocked(l) &&
             !isFutureLoad(l, today) &&
+            l.status !== "cancelada" &&
             !(l.status === "finalizada" && l.has_exit === true) &&
             diaDeEntrada(l) < today,
         ),
@@ -197,19 +199,19 @@ function Faturamento() {
     () => sortByStatusOrder(sortByReadiness(range, today)),
     [range, today],
   );
-  
+
   const results = useMemo(() => {
-  if (!q.trim()) return visibleToday;
-  const hojeIds = new Set(todays.map((l) => l.id));
-  return sortByStatusOrder(
-    range.filter(
-      (load) =>
-        matchesSearch(load, q) &&
-        (isStatusVisible(load, selectedStatuses) || isAgendaLocked(load)),
-    ),
-    // Na busca, cargas de hoje vêm antes do histórico.
-  ).sort((a, b) => Number(hojeIds.has(b.id)) - Number(hojeIds.has(a.id)));
-}, [range, q, todays, visibleToday, selectedStatuses]);
+    if (!q.trim()) return visibleToday;
+    const hojeIds = new Set(todays.map((l) => l.id));
+    return sortByStatusOrder(
+      range.filter(
+        (load) =>
+          matchesSearch(load, q) &&
+          (isStatusVisible(load, selectedStatuses) || isAgendaLocked(load)),
+      ),
+      // Na busca, cargas de hoje vêm antes do histórico.
+    ).sort((a, b) => Number(hojeIds.has(b.id)) - Number(hojeIds.has(a.id)));
+  }, [range, q, todays, visibleToday, selectedStatuses]);
 
   const openLoad = (l: CargoLoad) => {
     setOpenId(l.id);
@@ -223,32 +225,32 @@ function Faturamento() {
     }));
   };
 
-const tile = (l: CargoLoad, inDayList = false) => {
-  const locked = !!locks[l.id] || isAgendaLocked(l) || isFutureLoad(l, today);
-  const atrasada = l.load_date < today;
-  const buscando = !!q.trim();
-  const daHoje = todays.some((t) => t.id === l.id);
-  return (
-    <div className="space-y-1">
-      {buscando ? (
-        <p
-          className={cn("rounded px-2 py-1 text-xs font-bold", toneFor(l))}
-        >
-          {daHoje
-            ? msg("Carga de hoje")
-            : l.load_date > today
-              ? msg("Próximos dias — não é de hoje")
-              : msg("Histórico — não é de hoje")}
-          {" • "}
-          {br(l.load_date)}
-          {daHoje && atrasada ? ` ${msg("(atrasada)")}` : ""}
-        </p>
-      ) : (
-        inDayList &&
-        atrasada && (
-          <p className="px-1 text-xs font-semibold text-red-600">{msg("Previsto para")}{" "}{br(l.load_date)} {msg("(atrasada)")}</p>
-        )
-      )}
+  const tile = (l: CargoLoad, inDayList = false) => {
+    const locked = !!locks[l.id] || isAgendaLocked(l) || isFutureLoad(l, today);
+    const atrasada = l.load_date < today;
+    const buscando = !!q.trim();
+    const daHoje = todays.some((t) => t.id === l.id);
+    return (
+      <div className="space-y-1">
+        {buscando ? (
+          <p
+            className={cn("rounded px-2 py-1 text-xs font-bold", toneFor(l))}
+          >
+            {daHoje
+              ? msg("Carga de hoje")
+              : l.load_date > today
+                ? msg("Próximos dias — não é de hoje")
+                : msg("Histórico — não é de hoje")}
+            {" • "}
+            {br(l.load_date)}
+            {daHoje && atrasada ? ` ${msg("(atrasada)")}` : ""}
+          </p>
+        ) : (
+          inDayList &&
+          atrasada && (
+            <p className="px-1 text-xs font-semibold text-red-600">{msg("Previsto para")}{" "}{br(l.load_date)} {msg("(atrasada)")}</p>
+          )
+        )}
         <div className="flex items-start gap-1.5">
           <LoadTile
             load={l}
@@ -260,12 +262,12 @@ const tile = (l: CargoLoad, inDayList = false) => {
             paletesAcima={excedePaletesHistorico(l.pallets, historico[l.plate ?? ""] ?? [], l)}
             onOpen={() => { if (!locked) openLoad(l); }}
             className={cn(
-  "min-w-0 flex-1",
-  locked && "cursor-not-allowed opacity-55 saturate-50",
-)}
-aria-disabled={locked}
-/>
-{inDayList && (!buscando || daHoje) && l.status === "finalizada" && l.has_exit === false && (
+              "min-w-0 flex-1",
+              locked && "cursor-not-allowed opacity-55 saturate-50",
+            )}
+            aria-disabled={locked}
+          />
+          {inDayList && (!buscando || daHoje) && l.status === "finalizada" && l.has_exit === false && (
             <button
               type="button"
               onClick={() => registerExit(l)}
@@ -328,15 +330,15 @@ aria-disabled={locked}
     <div className="min-h-screen">
       <AppHeader profile="faturamento">
         <HeaderActionsMenu>
-        <DropdownMenuItem onSelect={() => setLiqOpen(true)}>
-          <Download className="h-4 w-4" /> {msg("Liquidação")}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setDevolucoesOpen(true)}>
-        <PackageOpen className="h-4 w-4" />
-          {msg("Devoluções")}</DropdownMenuItem>
-        {agendaOn && (
-          <DropdownMenuItem onSelect={() => setAgendaOpen(true)}>
-            <CalendarPlus className="h-4 w-4" /> {msg("Importar agenda")}</DropdownMenuItem>
-        )}
+          <DropdownMenuItem onSelect={() => setLiqOpen(true)}>
+            <Download className="h-4 w-4" /> {msg("Liquidação")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDevolucoesOpen(true)}>
+            <PackageOpen className="h-4 w-4" />
+            {msg("Devoluções")}</DropdownMenuItem>
+          {agendaOn && (
+            <DropdownMenuItem onSelect={() => setAgendaOpen(true)}>
+              <CalendarPlus className="h-4 w-4" /> {msg("Importar agenda")}</DropdownMenuItem>
+          )}
         </HeaderActionsMenu>
       </AppHeader>
       <main className="mx-auto max-w-[1500px] space-y-6 p-4 md:p-6">
@@ -471,12 +473,12 @@ aria-disabled={locked}
             )}
           </div>
           <DaysPager
-  page={histPager.page}
-  totalPages={histPager.totalPages}
-  perPage={histPager.perPage}
-  onPage={histPager.setPage}
-  onPerPage={histPager.setPerPage}
-/>
+            page={histPager.page}
+            totalPages={histPager.totalPages}
+            perPage={histPager.perPage}
+            onPage={histPager.setPage}
+            onPerPage={histPager.setPerPage}
+          />
         </section>
       </main>
 

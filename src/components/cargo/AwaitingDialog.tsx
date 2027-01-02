@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { sortByReadiness, todayISO, type CargoLoad, type Profile } from "@/lib/cargo";
 import { msg } from "@/lib/messages";
 
-
 export function AwaitingButton({
   loads,
   onOpen,
@@ -61,54 +60,55 @@ export function AwaitingDialog({
 
   return (
     <>
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        // Com o modal da carga aberto por cima, clique fora fecha só ele.
-        if (!o && observando) return;
-        onOpenChange(o);
-      }}
-    >
-      <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl">
-            {msg("Aguardando Remessa")}{" "}{loads.length > 0 && `(${loads.length})`}
-          </DialogTitle>
-        </DialogHeader>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          // Com o modal da carga aberto por cima, clique fora fecha só ele.
+          if (!o && observando) return;
+          onOpenChange(o);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">
+              {msg("Aguardando Remessa")}{" "}{loads.length > 0 && `(${loads.length})`}
+            </DialogTitle>
+          </DialogHeader>
 
-        <p className="text-sm text-muted-foreground">
-          {msg("Cargas futuras incluidas a partir de uma agenda de programação, serão exibidas aqui")}</p>
+          <p className="text-sm text-muted-foreground">
+            {msg("Cargas futuras incluidas a partir de uma agenda de programação, serão exibidas aqui")}</p>
 
-        {ordenadas.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {msg("Nenhum dado disponível")}</p>
-        ) : (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visiveis.map((l) => (
-                <LoadTile
-                  key={l.id}
-                  load={l}
-                  profile={profile}
-                  now={now}
-                  colored
-                  showTime={false}
-                  onOpen={() => setObservando(l)}
-                  className="opacity-90"
-                />
-              ))}
-            </div>
-            <SimplePager page={paginaAtual} totalPages={totalPaginas} onPage={setPagina} />
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
-    <LoadModal
-      load={observando}
-      onClose={() => setObservando(null)}
-      profile={profile}
-      readOnly
-    />
+          {ordenadas.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {msg("Nenhum dado disponível")}</p>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {visiveis.map((l) => (
+                  <LoadTile
+                    key={l.id}
+                    load={l}
+                    profile={profile}
+                    now={now}
+                    colored
+                    showTime={false}
+                    onOpen={() => setObservando(l)}
+                    className="opacity-90"
+                  />
+                ))}
+              </div>
+              <SimplePager page={paginaAtual} totalPages={totalPaginas} onPage={setPagina} />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      <LoadModal
+        load={observando}
+        onClose={() => setObservando(null)}
+        profile={profile}
+        readOnly
+        canCancel={profile === "faturamento"}
+      />
     </>
   );
 }

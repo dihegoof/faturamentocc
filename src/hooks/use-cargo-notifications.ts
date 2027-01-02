@@ -34,7 +34,8 @@ export function cargoNotificationForEvent(
     return newRemessaLoad || linkedByRemessa ? "imported" : null;
   }
 
-  const hasError = next.status === "corte" && !!next.corte_reason?.trim();
+  const hasError =
+  (next.status === "corte" || next.status === "cancelada") && !!next.corte_reason?.trim();
   const errorChanged = previous.status !== next.status || previous.corte_reason !== next.corte_reason;
   return event === "UPDATE" && hasError && errorChanged ? "error" : null;
 }
