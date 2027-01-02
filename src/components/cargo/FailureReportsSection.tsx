@@ -14,6 +14,7 @@ import {
 } from "@/lib/failure-reports";
 import { replyToFailureReport } from "@/lib/failure-reports.functions";
 import { StatusText } from "@/components/cargo/ReportFooter";
+import { TONE_CLASS } from "@/components/cargo/tones";
 import { msg } from "@/lib/messages";
 
 function reportState(report: FailureReport) {
@@ -23,9 +24,9 @@ function reportState(report: FailureReport) {
 }
 
 const cardClasses = {
-  pendente: "border-red-300 bg-red-50 hover:bg-red-100",
-  respondida: "border-amber-300 bg-amber-50 hover:bg-amber-100",
-  validada: "border-green-300 bg-green-50 hover:bg-green-100",
+  pendente: TONE_CLASS["corte"]!,
+  respondida: TONE_CLASS["impressa"]!,
+  validada: TONE_CLASS["concluida"]!,
 } as const;
 
 const stateOrder = { pendente: 0, respondida: 1, validada: 2 } as const;
@@ -144,13 +145,13 @@ export function FailureReportsSection() {
                     setReplyText("");
                     setDeleting(false);
                   }}
-                  className={`rounded-xl border p-3 text-left text-sm transition-colors ${cardClasses[reportState(report)]}`}
+                  className={`rounded-lg p-3 text-left text-sm shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${cardClasses[reportState(report)]}`}
                 >
                   <div className="truncate font-semibold">{report.reporter}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
+                  <div className="mt-1 text-xs opacity-80">
                     {fmtDate(report.created_at)}
                   </div>
-                  <div className="mt-1 truncate text-xs text-muted-foreground">
+                  <div className="mt-1 truncate text-xs opacity-80">
                     {report.route}
                   </div>
                 </button>
@@ -185,8 +186,8 @@ export function FailureReportsSection() {
               </div>
 
               {selected.admin_response && (
-                <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
-                  <div className="mb-1 text-xs font-semibold text-amber-800">
+                <div className={`rounded-md p-3 text-sm ${TONE_CLASS["impressa"]}`}>
+                  <div className="mb-1 text-xs font-semibold opacity-80">
                     {msg("Resposta enviada")}
                     {selected.responded_at && ` · ${fmtDate(selected.responded_at)}`}
                   </div>

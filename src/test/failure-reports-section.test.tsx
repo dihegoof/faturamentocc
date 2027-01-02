@@ -112,9 +112,9 @@ describe("cards de relatos de falha", () => {
     const respondida = screen.getByRole("button", { name: /Respondida/ });
     const validada = screen.getByRole("button", { name: /Validada/ });
 
-    expect(pendente).toHaveClass("bg-red-50");
-    expect(respondida).toHaveClass("bg-amber-50");
-    expect(validada).toHaveClass("bg-green-50");
+    expect(pendente).toHaveClass("bg-tone-corte");
+    expect(respondida).toHaveClass("bg-tone-impressa");
+    expect(validada).toHaveClass("bg-green-700");
     expect(
       pendente.compareDocumentPosition(respondida) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
