@@ -50,7 +50,7 @@ const SECOES: Record<string, { titulo: string; detalhe: string }> = {
   },
   falhas: {
     titulo: msg("Relatos de falha"),
-    detalhe: msg("Falhas relatadas pelos usuários no rodapé das telas. Veja quem enviou, quando e em qual tela, e marque como resolvido."),
+    detalhe: msg("Falhas relatadas pelos usuários no rodapé das telas. Veja quem enviou, quando e em qual tela, responda por e-mail, exclua ou marque como validado."),
   },
   arquivo: {
     titulo: msg("Retenção e arquivo morto"),

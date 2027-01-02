@@ -53,4 +53,15 @@ export async function resolveReport(id: string) {
   if (error) throw error;
 }
 
+export async function deleteReport(id: string) {
+  const { data, error } = await supabase
+    .from("failure_reports")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error(msg("Relato não encontrado."));
+}
+
+
 export const fmtDate = (iso: string) => new Date(iso).toLocaleString("pt-BR");

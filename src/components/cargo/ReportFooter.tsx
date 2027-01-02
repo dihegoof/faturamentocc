@@ -12,7 +12,7 @@ import { msg } from "@/lib/messages";
 
 export function StatusText({ status }: { status: string }) {
   const done = status === "resolvida";
-  return <span className={cn("text-xs font-semibold", done ? "text-green-700" : "text-amber-700")}>{done ? msg("Resolvida") : msg("Aberta")}</span>;
+  return <span className={cn("text-xs font-semibold", done ? "text-green-700" : "text-amber-700")}>{done ? msg("Validada") : msg("Aberta")}</span>;
 }
 
 export function ReportFooter({ reporter }: { reporter: string }) {
