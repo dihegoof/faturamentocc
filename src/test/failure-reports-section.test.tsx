@@ -12,6 +12,8 @@ const report = {
   status: "aberta",
   created_at: "2027-01-02T12:00:00.000Z",
   resolved_at: null,
+  responded_at: null,
+  admin_response: null,
 };
 
 const fetchAllReports = vi.fn();
@@ -41,6 +43,12 @@ function renderSection() {
   );
 }
 
+async function openList() {
+  renderSection();
+  fireEvent.click(screen.getByRole("button", { name: /Ver relatos/ }));
+  return screen.findByRole("button", { name: /Usuário Teste/ });
+}
+
 describe("cards de relatos de falha", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -50,14 +58,23 @@ describe("cards de relatos de falha", () => {
     replyToFailureReport.mockResolvedValue({ success: true });
   });
 
-  it("mostra Excluir, Responder e Validado nessa ordem", async () => {
-    renderSection();
-    fireEvent.click(screen.getByRole("button", { name: /Ver relatos/ }));
+  it("card mostra só nome, data e tela; solicitação e botões ficam no modal", async () => {
+    const card = await openList();
 
-    const excluir = await screen.findByRole("button", { name: "Excluir" });
+    expect(card).toHaveTextContent("Usuário Teste");
+    expect(card).toHaveTextContent(report.created_at);
+    expect(card).toHaveTextContent("/faturamento");
+    expect(card).not.toHaveTextContent(report.description);
+    expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Responder" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Validado" })).not.toBeInTheDocument();
+
+    fireEvent.click(card);
+
+    expect(await screen.findByText(report.description)).toBeVisible();
+    const excluir = screen.getByRole("button", { name: "Excluir" });
     const responder = screen.getByRole("button", { name: "Responder" });
     const validado = screen.getByRole("button", { name: "Validado" });
-
     expect(
       excluir.compareDocumentPosition(responder) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -69,9 +86,46 @@ describe("cards de relatos de falha", () => {
     await waitFor(() => expect(resolveReport).toHaveBeenCalledWith(report.id));
   });
 
-  it("responde pelo modal sem abrir o card", async () => {
+  it("ordena e colore pendente, respondida e validada", async () => {
+    fetchAllReports.mockResolvedValue([
+      {
+        ...report,
+        id: "33333333-3333-4333-8333-333333333333",
+        reporter: "Validada",
+        status: "resolvida",
+        resolved_at: report.created_at,
+      },
+      {
+        ...report,
+        id: "44444444-4444-4444-8444-444444444444",
+        reporter: "Respondida",
+        responded_at: report.created_at,
+        admin_response: "Já respondi.",
+      },
+      { ...report, reporter: "Pendente" },
+    ]);
+
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: /Ver relatos/ }));
+
+    const pendente = await screen.findByRole("button", { name: /Pendente/ });
+    const respondida = screen.getByRole("button", { name: /Respondida/ });
+    const validada = screen.getByRole("button", { name: /Validada/ });
+
+    expect(pendente).toHaveClass("bg-red-50");
+    expect(respondida).toHaveClass("bg-amber-50");
+    expect(validada).toHaveClass("bg-green-50");
+    expect(
+      pendente.compareDocumentPosition(respondida) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      respondida.compareDocumentPosition(validada) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("responde dentro do modal do relato", async () => {
+    const card = await openList();
+    fireEvent.click(card);
     fireEvent.click(await screen.findByRole("button", { name: "Responder" }));
 
     fireEvent.change(screen.getByPlaceholderText("Digite a resposta para o usuário…"), {
@@ -87,8 +141,8 @@ describe("cards de relatos de falha", () => {
   });
 
   it("exclui somente depois da confirmação", async () => {
-    renderSection();
-    fireEvent.click(screen.getByRole("button", { name: /Ver relatos/ }));
+    const card = await openList();
+    fireEvent.click(card);
     fireEvent.click(await screen.findByRole("button", { name: "Excluir" }));
 
     expect(deleteReport).not.toHaveBeenCalled();

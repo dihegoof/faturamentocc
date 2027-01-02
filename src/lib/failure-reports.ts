@@ -13,6 +13,8 @@ export interface FailureReport {
   status: string;
   created_at: string;
   resolved_at: string | null;
+  responded_at?: string | null;
+  admin_response?: string | null;
 }
 
 export async function fetchMyReports(): Promise<FailureReport[]> {

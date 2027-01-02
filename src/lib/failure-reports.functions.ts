@@ -107,5 +107,18 @@ export const replyToFailureReport = createServerFn({ method: "POST" })
       );
     }
 
+    const { error: updateError } = await supabaseAdmin
+      .from("failure_reports")
+      .update({
+        responded_at: new Date().toISOString(),
+        admin_response: data.message,
+      } as never)
+      .eq("id", data.id);
+    if (updateError) {
+      throw new Error(
+        msg("Resposta enviada para o e-mail do usuário.") + ` ${updateError.message}`,
+      );
+    }
+
     return { success: true };
   });

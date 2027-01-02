@@ -6,13 +6,23 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_REPORT, fetchMyReports, fmtDate, sendReport } from "@/lib/failure-reports";
-import { cn } from "@/lib/utils";
 import { msg } from "@/lib/messages";
 
 
-export function StatusText({ status }: { status: string }) {
-  const done = status === "resolvida";
-  return <span className={cn("text-xs font-semibold", done ? "text-green-700" : "text-amber-700")}>{done ? msg("Validada") : msg("Aberta")}</span>;
+export function StatusText({
+  status,
+  respondedAt,
+}: {
+  status: string;
+  respondedAt?: string | null | undefined;
+}) {
+  if (status === "resolvida") {
+    return <span className="text-xs font-semibold text-green-700">{msg("Validada")}</span>;
+  }
+  if (respondedAt) {
+    return <span className="text-xs font-semibold text-amber-700">{msg("Respondida")}</span>;
+  }
+  return <span className="text-xs font-semibold text-red-700">{msg("Pendente")}</span>;
 }
 
 export function ReportFooter({ reporter }: { reporter: string }) {
@@ -53,7 +63,7 @@ export function ReportFooter({ reporter }: { reporter: string }) {
                 <div key={r.id} className="rounded border p-2 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{fmtDate(r.created_at)} · {r.route}</span>
-                    <StatusText status={r.status} />
+                    <StatusText status={r.status} respondedAt={r.responded_at} />
                   </div>
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap">{r.description}</p>
                 </div>
